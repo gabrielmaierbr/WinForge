@@ -8,9 +8,10 @@ public sealed class UnattendSecrets
 {
     private readonly Dictionary<string, string> _localAccountPasswords;
 
-    public UnattendSecrets(IReadOnlyDictionary<string, string>? localAccountPasswords = null, string? domainJoinPassword = null)
+    public UnattendSecrets(IReadOnlyDictionary<string, string>? localAccountPasswords = null, string? domainJoinPassword = null, string? wifiPassword = null)
     {
         DomainJoinPassword = string.IsNullOrEmpty(domainJoinPassword) ? null : domainJoinPassword;
+        WifiPassword = string.IsNullOrEmpty(wifiPassword) ? null : wifiPassword;
         _localAccountPasswords = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (localAccountPasswords is not null)
         {
@@ -25,6 +26,9 @@ public sealed class UnattendSecrets
 
     /// <summary>Senha da conta usada para ingressar no domínio durante a instalação.</summary>
     public string? DomainJoinPassword { get; }
+
+    /// <summary>Senha da rede Wi-Fi configurada na instalação.</summary>
+    public string? WifiPassword { get; }
 
     public bool TryGetLocalAccountPassword(string userName, out string password) =>
         _localAccountPasswords.TryGetValue(userName, out password!);

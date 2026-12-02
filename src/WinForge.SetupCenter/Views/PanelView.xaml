@@ -433,7 +433,7 @@
                 <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,3" FontSize="13" Text="{Binding MembershipText}" />
               </Grid>
               <TextBlock Style="{StaticResource Field}" Text="Novo nome" />
-              <ui:TextBox Width="320" HorizontalAlignment="Left" ClearButtonEnabled="False" MaxLength="15" CharacterCasing="Upper"
+              <ui:TextBox Width="320" HorizontalAlignment="Left" ClearButtonEnabled="False" MaxLength="15"
                           Text="{Binding NewComputerName, UpdateSourceTrigger=PropertyChanged}" />
               <StackPanel Visibility="{Binding IsDomainJoined, Converter={StaticResource BoolToVis}}">
                 <TextBlock Style="{StaticResource Field}" Text="Conta do domínio" />

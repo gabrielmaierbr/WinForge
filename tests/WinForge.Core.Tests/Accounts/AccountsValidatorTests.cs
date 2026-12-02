@@ -46,9 +46,9 @@ public class AccountsValidatorTests
     }
 
     [Fact]
-    public void NewAccount_RequiresPasswordChangeByDefault()
+    public void NewAccount_SemTrocaDeSenhaPorPadrao()
     {
-        Assert.True(new LocalAccountDefinition("x").RequirePasswordChangeAtFirstLogon);
+        Assert.False(new LocalAccountDefinition("x").RequirePasswordChangeAtFirstLogon);
     }
 
     [Fact]
@@ -66,11 +66,11 @@ public class AccountsValidatorTests
     }
 
     [Fact]
-    public void Validate_NoAdministrator_ReturnsError()
+    public void Validate_PrimeiroNaoAdministrador_ReturnsError()
     {
-        var report = AccountsValidator.Validate(Predefined(new LocalAccountDefinition("usuario")));
+        var report = AccountsValidator.Validate(Predefined(new LocalAccountDefinition("usuario"), Admin()));
 
-        Assert.Contains("accounts.noAdministrator", Codes(report));
+        Assert.Contains("accounts.firstNotAdministrator", Codes(report));
     }
 
     [Fact]
@@ -111,16 +111,11 @@ public class AccountsValidatorTests
     }
 
     [Fact]
-    public void Validate_PasswordChangeDisabled_ReturnsWarningOnly()
+    public void Validate_PasswordChangeDisabled_SemAviso()
     {
         var account = new LocalAccountDefinition("tecnico", Group: LocalAccountGroup.Administrators,
             RequirePasswordChangeAtFirstLogon: false);
 
-        var report = AccountsValidator.Validate(Predefined(account));
-
-        var issue = Assert.Single(report.Issues);
-        Assert.Equal("accounts.passwordChange.disabled", issue.Code);
-        Assert.Equal(ValidationSeverity.Warning, issue.Severity);
-        Assert.True(report.IsValid);
+        Assert.Empty(AccountsValidator.Validate(Predefined(account)).Issues);
     }
 }

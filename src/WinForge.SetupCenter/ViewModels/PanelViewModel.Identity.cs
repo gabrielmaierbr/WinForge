@@ -209,7 +209,7 @@ public sealed partial class PanelViewModel
             account = DomainInput.NormalizeAccount(RenameAccount, domain);
         }
 
-        var confirm = System.Windows.MessageBox.Show($"Trocar o nome do computador para {name.ToUpperInvariant()}?\n\nO novo nome vale depois de reiniciar.",
+        var confirm = System.Windows.MessageBox.Show($"Trocar o nome do computador para {name}?\n\nO novo nome vale depois de reiniciar.",
             "WinForge Setup Center", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
         if (confirm != System.Windows.MessageBoxResult.Yes)
         {

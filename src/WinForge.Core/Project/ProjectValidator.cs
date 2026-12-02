@@ -25,6 +25,7 @@ public static partial class ProjectValidator
         ValidateComputerName(project.ComputerName, issues);
         ValidateDomainJoin(project, issues);
         ValidateTimeZone(project.TimeZone, issues);
+        ValidateWifi(project.Wifi, issues);
         issues.AddRange(AccountsValidator.Validate(project.Accounts).Issues);
         ValidateDebloat(project.Debloat, issues);
         ValidateSourceIso(project.SourceIso, issues);
@@ -32,6 +33,7 @@ public static partial class ProjectValidator
         issues.AddRange(ApplicationsValidator.Validate(project.Applications));
         ValidateWallpaper(project.Personalization.DesktopWallpaper, "personalization.desktopWallpaper", "área de trabalho", issues);
         ValidateWallpaper(project.Personalization.LockScreenWallpaper, "personalization.lockScreenWallpaper", "tela de bloqueio", issues);
+        ValidateColors(project.Personalization, issues);
 
         return new ValidationReport(issues);
     }
@@ -57,6 +59,41 @@ public static partial class ProjectValidator
         if (project.Target.Edition is { } edition && edition.StartsWith("Core", StringComparison.OrdinalIgnoreCase))
         {
             issues.Add(Error("domain.home", "domain", "A edição Home não ingressa em domínio. Escolha a edição Pro ou superior em ISO de origem."));
+        }
+    }
+
+    private static void ValidateWifi(WifiSettings wifi, List<ValidationIssue> issues)
+    {
+        if (wifi.Mode != WifiMode.Configure)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(wifi.Ssid))
+        {
+            issues.Add(Error("wifi.ssid.empty", "wifi", "Informe o nome da rede Wi-Fi (SSID)."));
+        }
+        else if (WifiSettings.SsidBytes(wifi.Ssid) > WifiSettings.MaxSsidBytes || wifi.Ssid.Any(char.IsControl))
+        {
+            issues.Add(Error("wifi.ssid.invalid", "wifi", $"O nome da rede pode ter no máximo {WifiSettings.MaxSsidBytes} caracteres."));
+        }
+    }
+
+    private static void ValidateColors(Personalization.PersonalizationSettings p, List<ValidationIssue> issues)
+    {
+        if (p.AccentColor is not null && Personalization.HexColor.Normalize(p.AccentColor) is null)
+        {
+            issues.Add(Error("personalization.accent.invalid", "personalization.accentColor", "Cor de destaque inválida. Use o formato #RRGGBB."));
+        }
+
+        if (p.WallpaperColor is not null && Personalization.HexColor.Normalize(p.WallpaperColor) is null)
+        {
+            issues.Add(Error("personalization.wallpaperColor.invalid", "personalization.wallpaperColor", "Cor do papel de parede inválida. Use o formato #RRGGBB."));
+        }
+
+        if (p.WallpaperColor is not null && p.DesktopWallpaper is not null)
+        {
+            issues.Add(Error("personalization.wallpaper.both", "personalization.wallpaperColor", "Escolha imagem ou cor sólida para a área de trabalho, não as duas."));
         }
     }
 

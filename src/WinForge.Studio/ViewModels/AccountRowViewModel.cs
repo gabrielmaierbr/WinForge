@@ -26,15 +26,41 @@ public sealed partial class AccountRowViewModel : ObservableObject
     private CatalogOption _group = Groups[0];
 
     [ObservableProperty]
-    private bool _requirePasswordChange = true;
+    private bool _requirePasswordChange;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PasswordMismatch))]
+    [NotifyPropertyChangedFor(nameof(PasswordMismatch), nameof(HasPassword))]
     private string _password = string.Empty;
+
+    /// <summary>Primeira conta: sempre Administrador (grupo travado).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChooseGroup))]
+    private bool _isFirst;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PasswordMismatch))]
     private string _confirmPassword = string.Empty;
+
+    /// <summary>Senha em branco é permitida; aí não há o que trocar no primeiro logon.</summary>
+    public bool HasPassword => Password.Length > 0;
+
+    public bool CanChooseGroup => !IsFirst;
+
+    partial void OnPasswordChanged(string value)
+    {
+        if (value.Length == 0)
+        {
+            RequirePasswordChange = false;
+        }
+    }
+
+    partial void OnIsFirstChanged(bool value)
+    {
+        if (value)
+        {
+            Group = Groups[1];
+        }
+    }
 
     public bool PasswordMismatch => ConfirmPassword.Length > 0 && !string.Equals(Password, ConfirmPassword, StringComparison.Ordinal);
 
@@ -46,7 +72,7 @@ public sealed partial class AccountRowViewModel : ObservableObject
             UserName = definition.UserName,
             DisplayName = definition.DisplayName ?? string.Empty,
             Group = definition.Group == LocalAccountGroup.Administrators ? Groups[1] : Groups[0],
-            RequirePasswordChange = definition.RequirePasswordChangeAtFirstLogon,
+            // Senhas não são salvas no projeto: a linha volta sem senha, então sem troca obrigatória.
         };
     }
 
@@ -54,7 +80,7 @@ public sealed partial class AccountRowViewModel : ObservableObject
         UserName,
         string.IsNullOrWhiteSpace(DisplayName) ? null : DisplayName.Trim(),
         Group.Id == nameof(LocalAccountGroup.Administrators) ? LocalAccountGroup.Administrators : LocalAccountGroup.Users,
-        RequirePasswordChange);
+        RequirePasswordChange && HasPassword);
 
     public override string ToString() => $"Conta '{UserName}'";
 }

@@ -45,6 +45,8 @@ public sealed partial class AccountsViewModel : ObservableObject
 
     public ObservableCollection<AccountRowViewModel> Rows { get; } = [];
 
+    public bool HasMediaSummary => MediaSummary.Length > 0;
+
     public ObservableCollection<ValidationIssue> Issues { get; } = [];
 
     public bool IsInteractive
@@ -88,7 +90,8 @@ public sealed partial class AccountsViewModel : ObservableObject
         Rows.Where(static r => !string.IsNullOrWhiteSpace(r.UserName) && r.Password.Length > 0)
             .GroupBy(static r => r.UserName.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(static g => g.Key, static g => g.First().Password, StringComparer.OrdinalIgnoreCase),
-        _session.DomainJoinPassword);
+        _session.DomainJoinPassword,
+        _session.WifiPassword);
 
     /// <summary>Problemas de senha (não fazem parte do modelo persistido).</summary>
     public IReadOnlyList<ValidationIssue> GetPasswordIssues()
@@ -102,12 +105,7 @@ public sealed partial class AccountsViewModel : ObservableObject
         foreach (var row in Rows)
         {
             var label = string.IsNullOrWhiteSpace(row.UserName) ? "(sem nome)" : row.UserName;
-            if (row.Password.Length == 0)
-            {
-                issues.Add(new ValidationIssue("accounts.password.empty", "accounts",
-                    $"Informe a senha da conta '{label}'.", ValidationSeverity.Error));
-            }
-            else if (!string.Equals(row.Password, row.ConfirmPassword, StringComparison.Ordinal))
+            if (!string.Equals(row.Password, row.ConfirmPassword, StringComparison.Ordinal))
             {
                 issues.Add(new ValidationIssue("accounts.password.mismatch", "accounts",
                     $"A confirmação de senha da conta '{label}' não confere.", ValidationSeverity.Error));
@@ -120,13 +118,7 @@ public sealed partial class AccountsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAddAccount))]
     private void AddAccount()
     {
-        var row = new AccountRowViewModel();
-        if (Rows.Count == 0)
-        {
-            row.Group = AccountRowViewModel.Groups[1];
-        }
-
-        Rows.Add(row);
+        Rows.Add(new AccountRowViewModel());
     }
 
     private bool CanAddAccount() => Rows.Count < AccountsSettings.MaxPredefinedAccounts;
@@ -160,6 +152,12 @@ public sealed partial class AccountsViewModel : ObservableObject
         foreach (AccountRowViewModel row in e.NewItems ?? Array.Empty<AccountRowViewModel>())
         {
             row.PropertyChanged += OnRowPropertyChanged;
+        }
+
+        // O primeiro usuário é sempre Administrador; o grupo só se escolhe a partir do segundo.
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            Rows[i].IsFirst = i == 0;
         }
 
         AddAccountCommand.NotifyCanExecuteChanged();
@@ -217,23 +215,21 @@ public sealed partial class AccountsViewModel : ObservableObject
 
         HasIssues = Issues.Count > 0;
 
-        var count = Mode == AccountCreationMode.Predefined ? Rows.Count : 0;
-        if (count == 0 && _session.Project.DomainJoin.JoinsDuringSetup)
+        if (Mode == AccountCreationMode.Predefined)
+        {
+            MediaSummary = string.Empty;
+        }
+        else if (_session.Project.DomainJoin.JoinsDuringSetup)
         {
             MediaSummary = "A senha da conta do domínio vai dentro da ISO (Windows e idioma). Guarde a ISO em local seguro";
             MediaSummarySeverity = InfoBarSeverity.Warning;
         }
-        else if (count == 0)
+        else
         {
             MediaSummary = "Suas informações não são compartilhadas e nem salvas na ISO";
             MediaSummarySeverity = InfoBarSeverity.Success;
         }
-        else
-        {
-            var temporary = Rows.Count(static r => r.RequirePasswordChange);
-            MediaSummary = $"A ISO vai conter {count} senha(s) ocultada(s) — ocultar não é criptografar. "
-                + $"{temporary} de {count} exigirão troca no primeiro logon. Guarde a ISO ou o pendrive em local seguro.";
-            MediaSummarySeverity = InfoBarSeverity.Warning;
-        }
+
+        OnPropertyChanged(nameof(HasMediaSummary));
     }
 }

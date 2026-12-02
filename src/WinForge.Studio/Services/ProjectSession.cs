@@ -38,6 +38,9 @@ public sealed partial class ProjectSession : ObservableObject
     /// <summary>Senha da conta do domínio para ingressar na instalação. Só em memória: nunca vai para o projeto.</summary>
     public string DomainJoinPassword { get; set; } = string.Empty;
 
+    /// <summary>Senha do Wi-Fi configurado na instalação. Só em memória: nunca vai para o projeto.</summary>
+    public string WifiPassword { get; set; } = string.Empty;
+
     /// <summary>Disparado quando o projeto inteiro é trocado (novo/abrir); as telas recarregam.</summary>
     public event EventHandler? ProjectReplaced;
 
@@ -54,6 +57,7 @@ public sealed partial class ProjectSession : ObservableObject
         Project = project;
         FilePath = filePath;
         DomainJoinPassword = string.Empty;
+        WifiPassword = string.Empty;
         SourceDocument = null;
         SourceFileName = null;
         IsDirty = false;

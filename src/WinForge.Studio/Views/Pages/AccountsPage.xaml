@@ -37,6 +37,7 @@
     </Border>
 
     <ui:InfoBar Margin="0,16,0,0" IsOpen="True" IsClosable="False"
+                Visibility="{Binding HasMediaSummary, Converter={StaticResource BoolToVis}}"
                 Message="{Binding MediaSummary}" Severity="{Binding MediaSummarySeverity}" />
 
     <!-- Contas predefinidas -->
@@ -72,11 +73,12 @@
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="4">
                   <TextBlock Style="{StaticResource WfFieldLabel}" Text="Grupo" />
-                  <ComboBox ItemsSource="{x:Static vm:AccountRowViewModel.Groups}" SelectedItem="{Binding Group}" DisplayMemberPath="DisplayName" />
+                  <ComboBox ItemsSource="{x:Static vm:AccountRowViewModel.Groups}" SelectedItem="{Binding Group}" DisplayMemberPath="DisplayName"
+                            IsEnabled="{Binding CanChooseGroup}" />
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Grid.Column="0">
-                  <TextBlock Style="{StaticResource WfFieldLabel}" Text="Senha" />
+                  <TextBlock Style="{StaticResource WfFieldLabel}" Text="Senha (opcional)" />
                   <ui:PasswordBox RevealButtonEnabled="True" PlaceholderText="Senha"
                                   Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
@@ -89,7 +91,7 @@
                            Text="As senhas não conferem" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                            Visibility="{Binding PasswordMismatch, Converter={StaticResource BoolToVis}}" />
 
-                <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" IsChecked="{Binding RequirePasswordChange}"
+                <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" IsChecked="{Binding RequirePasswordChange}" IsEnabled="{Binding HasPassword}"
                           Content="Exigir troca de senha no primeiro logon (recomendado)" />
                 <ui:Button Grid.Row="4" Grid.Column="4" HorizontalAlignment="Right" Content="Remover"
                            Icon="{ui:SymbolIcon Dismiss24}"

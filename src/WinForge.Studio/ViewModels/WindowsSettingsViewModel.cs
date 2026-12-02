@@ -21,6 +21,14 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
         nameof(Keyboard1), nameof(Keyboard2), nameof(Keyboard3),
         nameof(ComputerNameMode), nameof(ComputerName), nameof(TimeZoneCustom), nameof(TimeZone),
         nameof(JoinDomainNow), nameof(DomainName), nameof(DomainAccount),
+        nameof(WifiMode), nameof(WifiSsid), nameof(WifiAuthentication), nameof(WifiHidden),
+    ];
+
+    public static IReadOnlyList<CatalogOption> WifiAuthentications { get; } =
+    [
+        new(nameof(Core.Project.WifiAuthentication.Wpa2Personal), "WPA2-Personal (AES)"),
+        new(nameof(Core.Project.WifiAuthentication.Wpa3Personal), "WPA3-Personal (AES)"),
+        new(nameof(Core.Project.WifiAuthentication.Open), "Aberta (sem senha)"),
     ];
 
     private readonly ProjectSession _session;
@@ -79,6 +87,70 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
         {
             _session.DomainJoinPassword = value ?? string.Empty;
             OnPropertyChanged();
+        }
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWifiDefault), nameof(IsWifiSkip), nameof(IsWifiConfigure))]
+    private WifiMode _wifiMode;
+
+    [ObservableProperty]
+    private string _wifiSsid = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WifiNeedsPassword))]
+    private CatalogOption _wifiAuthentication = WifiAuthentications[0];
+
+    [ObservableProperty]
+    private bool _wifiHidden;
+
+    public bool IsWifiDefault
+    {
+        get => WifiMode == WifiMode.Default;
+        set
+        {
+            if (value)
+            {
+                WifiMode = WifiMode.Default;
+            }
+        }
+    }
+
+    public bool IsWifiSkip
+    {
+        get => WifiMode == WifiMode.Skip;
+        set
+        {
+            if (value)
+            {
+                WifiMode = WifiMode.Skip;
+            }
+        }
+    }
+
+    public bool IsWifiConfigure
+    {
+        get => WifiMode == WifiMode.Configure;
+        set
+        {
+            if (value)
+            {
+                WifiMode = WifiMode.Configure;
+            }
+        }
+    }
+
+    public bool WifiNeedsPassword => WifiAuthentication.Id != nameof(Core.Project.WifiAuthentication.Open);
+
+    /// <summary>Senha do Wi-Fi só em memória (sessão); nunca gravada no projeto.</summary>
+    public string WifiPassword
+    {
+        get => _session.WifiPassword;
+        set
+        {
+            _session.WifiPassword = value ?? string.Empty;
+            OnPropertyChanged();
+            RefreshIssues();
         }
     }
 
@@ -212,7 +284,11 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
             ? new DomainJoinSettings(DomainJoinMode.Now, DomainName.Trim(), DomainAccount.Trim())
             : DomainJoinSettings.Later;
 
-        _session.Update(p => p with { Locale = locale, ComputerName = name, TimeZone = timeZone, DomainJoin = join });
+        var wifi = WifiMode == WifiMode.Configure
+            ? new WifiSettings(WifiMode.Configure, WifiSsid.Trim(), Enum.Parse<WifiAuthentication>(WifiAuthentication.Id), WifiHidden)
+            : new WifiSettings(WifiMode);
+
+        _session.Update(p => p with { Locale = locale, ComputerName = name, TimeZone = timeZone, DomainJoin = join, Wifi = wifi });
         RefreshIssues();
     }
 
@@ -242,6 +318,12 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
         DomainAccount = project.DomainJoin.Account ?? string.Empty;
         OnPropertyChanged(nameof(DomainPassword));
 
+        WifiMode = project.Wifi.Mode;
+        WifiSsid = project.Wifi.Ssid ?? string.Empty;
+        WifiAuthentication = WifiAuthentications.First(a => a.Id == project.Wifi.Authentication.ToString());
+        WifiHidden = project.Wifi.Hidden;
+        OnPropertyChanged(nameof(WifiPassword));
+
         _loading = false;
         RefreshIssues();
     }
@@ -257,9 +339,15 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
 
         foreach (var issue in ProjectValidator.Validate(_session.Project).Issues
                      .Where(static i => i.Field.StartsWith("locale", StringComparison.Ordinal)
-                                        || i.Field.StartsWith("computer", StringComparison.Ordinal)))
+                                        || i.Field.StartsWith("computer", StringComparison.Ordinal)
+                                        || i.Field.StartsWith("wifi", StringComparison.Ordinal)))
         {
             Issues.Add(issue);
+        }
+
+        if (_session.Project.Wifi.NeedsPassword && WifiSettings.CheckPassword(WifiPassword) is { } wifiPassword)
+        {
+            Issues.Add(new ValidationIssue("wifi.password", "wifi", wifiPassword, ValidationSeverity.Error));
         }
 
         HasIssues = Issues.Count > 0;

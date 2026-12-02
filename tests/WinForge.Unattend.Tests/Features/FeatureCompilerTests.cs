@@ -86,7 +86,7 @@ public class FeatureCompilerTests
         var result = Compiler.Compile(source, project);
 
         var shell = Component(result.Document!, Passes.Specialize, Components.ShellSetup);
-        Assert.Equal("FIN-01", Value(shell, "ComputerName"));
+        Assert.Equal("fin-01", Value(shell, "ComputerName"));
         Assert.Equal("E. South America Standard Time", Value(shell, "TimeZone"));
         Assert.NotNull(ComponentLocator.Find(result.Document!, Passes.Specialize, "Microsoft-Windows-Deployment", "amd64"));
         Assert.Contains("schneegans.de", UnattendWriter.ToText(result.Document!), StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public class FeatureCompilerTests
         var project = new WinForgeProject
         {
             Accounts = new AccountsSettings(AccountCreationMode.Predefined,
-                [new LocalAccountDefinition("tecnico", "Técnico TI", LocalAccountGroup.Administrators)]),
+                [new LocalAccountDefinition("tecnico", "Técnico TI", LocalAccountGroup.Administrators, RequirePasswordChangeAtFirstLogon: true)]),
         };
         var secrets = new UnattendSecrets(new Dictionary<string, string> { ["tecnico"] = password });
 
@@ -133,19 +133,22 @@ public class FeatureCompilerTests
     }
 
     [Fact]
-    public void Compile_PredefinedAccountWithoutPassword_Fails()
+    public void Compile_PredefinedAccountWithoutPassword_CriaComSenhaEmBranco()
     {
         var project = new WinForgeProject
         {
             Accounts = new AccountsSettings(AccountCreationMode.Predefined,
-                [new LocalAccountDefinition("tecnico", Group: LocalAccountGroup.Administrators)]),
+                [new LocalAccountDefinition("tecnico", Group: LocalAccountGroup.Administrators, RequirePasswordChangeAtFirstLogon: true)]),
         };
 
         var result = Compiler.Compile(UnattendDocument.CreateEmpty(), project);
 
-        Assert.False(result.Succeeded);
-        Assert.Null(result.Document);
-        Assert.Contains(result.Report.Issues, i => i.Code == "accounts.password.missing");
+        Assert.True(result.Succeeded);
+        var account = Component(result.Document!, Passes.OobeSystem, Components.ShellSetup)
+            .Element(U("UserAccounts"))!.Element(U("LocalAccounts"))!.Element(U("LocalAccount"))!;
+        Assert.True(UnattendPasswordEncoder.TryDecode(Value(account, "Password", "Value")!, UnattendPasswordKind.Password, out var decoded));
+        Assert.Equal(string.Empty, decoded);
+        Assert.DoesNotContain(result.Report.Issues, i => i.Code == "accounts.passwordChange.pending");
     }
 
     [Fact]

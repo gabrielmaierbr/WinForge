@@ -9,7 +9,7 @@ namespace WinForge.Unattend.Features.Handlers;
 
 /// <summary>
 /// Contas locais predefinidas em oobeSystem / Shell-Setup / UserAccounts / LocalAccounts.
-/// Senhas sempre ocultadas (ADR-0004). Modos interativos não alteram o XML.
+/// Senhas sempre ocultadas (ADR-0004); senha em branco é permitida. Modos interativos não alteram o XML.
 /// </summary>
 public sealed class AccountsFeatureHandler : IFeatureHandler
 {
@@ -57,11 +57,10 @@ public sealed class AccountsFeatureHandler : IFeatureHandler
 
         foreach (var account in settings.Accounts)
         {
+            // Sem senha informada = conta com senha em branco (permitido pelo Windows).
             if (!context.Secrets.TryGetLocalAccountPassword(account.UserName, out var password))
             {
-                context.Report(new ValidationIssue("accounts.password.missing", "accounts",
-                    $"Informe a senha da conta '{account.UserName}' para exportar.", ValidationSeverity.Error));
-                continue;
+                password = string.Empty;
             }
 
             var element = new XElement(U("LocalAccount"),
@@ -79,7 +78,7 @@ public sealed class AccountsFeatureHandler : IFeatureHandler
 
             localAccounts.Add(element);
 
-            if (account.RequirePasswordChangeAtFirstLogon)
+            if (account.RequirePasswordChangeAtFirstLogon && password.Length > 0)
             {
                 context.Report(new ValidationIssue("accounts.passwordChange.pending", "accounts",
                     $"A troca obrigatória de senha de '{account.UserName}' ainda depende do teste no notebook (ADR-0011) e não é aplicada nesta versão.",

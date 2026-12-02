@@ -10,6 +10,26 @@
     <Style x:Key="WfOption" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
       <Setter Property="Margin" Value="0,4" />
     </Style>
+    <Style x:Key="WfSwatch" TargetType="Button">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Margin" Value="0,0,6,6" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Box" CornerRadius="4" Background="{TemplateBinding Background}" BorderThickness="1"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" />
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter TargetName="Box" Property="BorderThickness" Value="2" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <DataTemplate x:Key="ExperimentalBadge">
       <Border Margin="8,0,0,0" Style="{StaticResource WfChip}" VerticalAlignment="Center">
         <TextBlock FontSize="11" Text="Experimental" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -19,7 +39,7 @@
 
   <controls:PageShell PreviousPageType="{x:Type pages:AccountsPage}"
                       Title="Personalização"
-                      Subtitle="Preferências do Explorador, barra de tarefas, pesquisa, teclado e papel de parede"
+                      Subtitle="Preferências do Explorador, cores, barra de tarefas, pesquisa, teclado e papel de parede"
                       NextPageType="{x:Type pages:SecurityPage}">
     <StackPanel>
       <TextBlock Style="{StaticResource WfSubtitle}" Margin="0,4,0,0" Text="{Binding Summary}" />
@@ -42,6 +62,39 @@
         </StackPanel>
       </Border>
 
+      <!-- Cores -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Cores" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,0,0,4" Text="Modo de cor" />
+          <ComboBox Width="260" HorizontalAlignment="Left" ItemsSource="{x:Static vm:PersonalizationViewModel.Themes}"
+                    SelectedItem="{Binding ColorTheme}" DisplayMemberPath="Label" />
+          <CheckBox Style="{StaticResource WfOption}" Margin="0,14,0,4" IsChecked="{Binding AccentCustom}" Content="Escolher a cor de destaque" />
+          <StackPanel Margin="28,6,0,6" Visibility="{Binding AccentCustom, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+              <Border Width="32" Height="32" CornerRadius="6" Background="{Binding AccentBrush}" BorderThickness="1"
+                      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" />
+              <ui:TextBox Margin="10,0,0,0" Width="140" MaxLength="7" ClearButtonEnabled="False" VerticalAlignment="Center"
+                          Text="{Binding AccentColor, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{x:Static vm:PersonalizationViewModel.Swatches}" MaxWidth="400" HorizontalAlignment="Left">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Style="{StaticResource WfSwatch}" Background="{Binding Brush}" ToolTip="{Binding Hex}"
+                          Command="{Binding DataContext.PickAccentCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                          CommandParameter="{Binding Hex}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding AccentOnTaskbar}" Content="Mostrar a cor de destaque no Iniciar e na barra de tarefas (modo escuro)" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding AccentOnTitleBars}" Content="Mostrar a cor de destaque nas barras de título e bordas das janelas" />
+        </StackPanel>
+      </Border>
+
       <!-- Papel de parede -->
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Papel de parede" />
       <UniformGrid Columns="2">
@@ -49,7 +102,8 @@
           <DockPanel>
             <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
               <ui:Button Margin="0,0,8,0" Content="Remover" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding ClearDesktopWallpaperCommand}"
-                         Visibility="{Binding HasDesktopWallpaper, Converter={StaticResource BoolToVis}}" />
+                         Visibility="{Binding HasDesktopBackground, Converter={StaticResource BoolToVis}}" />
+              <ui:Button Margin="0,0,8,0" Content="Cor sólida" Icon="{ui:SymbolIcon Color24}" Command="{Binding UseSolidColorCommand}" />
               <ui:Button Appearance="Primary" Content="Escolher imagem" Icon="{ui:SymbolIcon Image24}" Command="{Binding ChooseDesktopWallpaperCommand}" />
             </StackPanel>
           <StackPanel>
@@ -58,16 +112,37 @@
                     Background="{DynamicResource ControlFillColorSecondaryBrush}">
               <Grid>
                 <Image Source="{Binding DesktopPreview}" Stretch="UniformToFill" />
+                <Border Background="{Binding WallpaperColorBrush}"
+                        Visibility="{Binding HasWallpaperColor, Converter={StaticResource BoolToVis}}" />
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Padrão do Windows"
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                           Visibility="{Binding HasDesktopWallpaper, Converter={StaticResource InverseBoolToVis}}" />
+                           Visibility="{Binding HasDesktopBackground, Converter={StaticResource InverseBoolToVis}}" />
               </Grid>
             </Border>
             <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" Text="{Binding DesktopWallpaperName}"
                        Visibility="{Binding HasDesktopWallpaper, Converter={StaticResource BoolToVis}}" />
-            <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,4" Text="Ajuste" />
-            <ComboBox ItemsSource="{Binding Fits}" SelectedItem="{Binding DesktopFit}" DisplayMemberPath="Label"
-                      IsEnabled="{Binding HasDesktopWallpaper}" />
+            <StackPanel Visibility="{Binding HasWallpaperColor, Converter={StaticResource InverseBoolToVis}}">
+              <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,4" Text="Ajuste" />
+              <ComboBox ItemsSource="{Binding Fits}" SelectedItem="{Binding DesktopFit}" DisplayMemberPath="Label"
+                        IsEnabled="{Binding HasDesktopWallpaper}" />
+            </StackPanel>
+            <StackPanel Visibility="{Binding HasWallpaperColor, Converter={StaticResource BoolToVis}}">
+              <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,4" Text="Cor" />
+              <ui:TextBox Width="140" HorizontalAlignment="Left" MaxLength="7" ClearButtonEnabled="False"
+                          Text="{Binding WallpaperColor, UpdateSourceTrigger=PropertyChanged}" />
+              <ItemsControl Margin="0,10,0,0" ItemsSource="{x:Static vm:PersonalizationViewModel.Swatches}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Button Style="{StaticResource WfSwatch}" Width="20" Height="20" Margin="0,0,4,4" Background="{Binding Brush}" ToolTip="{Binding Hex}"
+                            Command="{Binding DataContext.PickWallpaperColorCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                            CommandParameter="{Binding Hex}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
           </StackPanel>
           </DockPanel>
         </Border>

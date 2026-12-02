@@ -127,7 +127,7 @@ public static class DemoData
         public async Task<SystemChangeResult> RenameComputerAsync(string newName, string? account, string? password, CancellationToken cancellationToken)
         {
             await Task.Delay(800, cancellationToken).ConfigureAwait(false);
-            return new SystemChangeResult(true, 0, $"Simulado: o nome passaria a {newName.ToUpperInvariant()}. Reinicie para concluir.");
+            return new SystemChangeResult(true, 0, $"Simulado: o nome passaria a {newName}. Reinicie para concluir.");
         }
     }
 

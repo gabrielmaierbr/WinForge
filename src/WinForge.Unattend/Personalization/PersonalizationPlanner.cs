@@ -102,6 +102,26 @@ public static class PersonalizationPlanner
             Add("accessibility.stickyKeys", DefaultUser, @"Control Panel\Accessibility\StickyKeys", "Flags", Text, "506");
         }
 
+        // Cores (mesmos valores do unattend-generator de C. Schneegans). A cor de destaque e o papel de
+        // parede sólido são aplicados no primeiro logon de cada usuário (ColorThemeFeatureHandler).
+        const string personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+        if (s.ColorTheme != ColorTheme.Preserve)
+        {
+            var light = s.ColorTheme == ColorTheme.Light ? "1" : "0";
+            Add("colors.systemTheme", DefaultUser, personalize, "SystemUsesLightTheme", DWord, light);
+            Add("colors.appsTheme", DefaultUser, personalize, "AppsUseLightTheme", DWord, light);
+        }
+
+        if (s.AccentOnTaskbar)
+        {
+            Add("colors.accentOnTaskbar", DefaultUser, personalize, "ColorPrevalence", DWord, "1");
+        }
+
+        if (s.AccentOnTitleBars)
+        {
+            Add("colors.accentOnTitleBars", DefaultUser, @"Software\Microsoft\Windows\DWM", "ColorPrevalence", DWord, "1");
+        }
+
         return edits;
     }
 }

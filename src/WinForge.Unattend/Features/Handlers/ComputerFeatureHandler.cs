@@ -23,7 +23,7 @@ public sealed class ComputerFeatureHandler : IFeatureHandler
         var name = project.ComputerName.Mode switch
         {
             ComputerNameMode.Random => RandomComputerName,
-            ComputerNameMode.Manual => project.ComputerName.Name!.ToUpperInvariant(),
+            ComputerNameMode.Manual => project.ComputerName.Name!.Trim(),
             _ => null,
         };
 

@@ -42,6 +42,23 @@ public sealed record PersonalizationSettings
 
     public bool DisableStickyKeys { get; init; }
 
+    // Cores
+    public ColorTheme ColorTheme { get; init; }
+
+    /// <summary>Cor de destaque "#RRGGBB". Nulo = não alterar.</summary>
+    public string? AccentColor { get; init; }
+
+    /// <summary>Cor de destaque no Iniciar e na barra de tarefas (o Windows só mostra no modo escuro).</summary>
+    public bool AccentOnTaskbar { get; init; }
+
+    /// <summary>Cor de destaque nas barras de título e bordas das janelas.</summary>
+    public bool AccentOnTitleBars { get; init; }
+
+    /// <summary>Papel de parede de cor sólida "#RRGGBB" (em vez de imagem). Nulo = não alterar.</summary>
+    public string? WallpaperColor { get; init; }
+
+    public bool HasColorChanges => ColorTheme != ColorTheme.Preserve || AccentColor is not null || AccentOnTaskbar || AccentOnTitleBars || WallpaperColor is not null;
+
     // Papel de parede (arquivos do PC do técnico; vão para a ISO). Nulo = padrão do Windows.
     public string? DesktopWallpaper { get; init; }
 

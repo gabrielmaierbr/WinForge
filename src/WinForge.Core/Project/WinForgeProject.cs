@@ -34,6 +34,9 @@ public sealed record WinForgeProject
 
     public TimeZoneSettings TimeZone { get; init; } = TimeZoneSettings.Preserve;
 
+    /// <summary>Wi-Fi na instalação. Padrão: não altera (o Windows oferece a escolha da rede).</summary>
+    public WifiSettings Wifi { get; init; } = WifiSettings.Default;
+
     public AccountsSettings Accounts { get; init; } = AccountsSettings.Default;
 
     public DebloatSettings Debloat { get; init; } = DebloatSettings.None;

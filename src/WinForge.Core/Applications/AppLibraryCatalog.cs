@@ -53,7 +53,9 @@ public static class AppLibraryCatalog
             IconUrl: "https://www.google.com/s2/favicons?sz=64&domain=epicgames.com"),
         new("lib.battlenet", "Battle.net Setup", "Games", ["Blizzard.BattleNet"], RequiresNetwork: true, IconUrl: Google("https://battle.net/")),
         new("lib.eaapp", "EA app", "Games", ["ElectronicArts.EADesktop"], IconUrl: Google("https://help.ea.com/")),
-        new("lib.ubisoft", "Ubisoft Connect", "Games", ["Ubisoft.Connect"], IconUrl: DuckDuckGo("ubisoft.com")),
+        new("lib.ubisoft", "Ubisoft Connect", "Games", ["Ubisoft.Connect"],
+            // Ícone colorido do launcher (repositório do Playnite, MIT), fixado no commit.
+            IconUrl: "https://raw.githubusercontent.com/JosefNemec/PlayniteExtensions/e9b577a0e36c893928a3d6e4324ea613fe015f25/source/Libraries/UplayLibrary/Resources/uplayicon.png"),
         new("lib.parsec", "Parsec", "Games", ["Parsec.Parsec"], IconUrl: Google("https://parsec.app/")),
         new("lib.hydra", "Hydra Launcher", "Games", ["HydraLauncher.Hydra"], IconUrl: Google("https://hydralauncher.gg/")),
 

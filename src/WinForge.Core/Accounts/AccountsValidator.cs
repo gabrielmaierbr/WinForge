@@ -52,10 +52,10 @@ public static class AccountsValidator
                 $"No máximo {AccountsSettings.MaxPredefinedAccounts} contas locais."));
         }
 
-        if (!settings.Accounts.Any(static a => a.Group == LocalAccountGroup.Administrators))
+        if (settings.Accounts[0].Group != LocalAccountGroup.Administrators)
         {
-            issues.Add(Error("accounts.noAdministrator",
-                "Pelo menos uma conta precisa ser Administrador para o Setup Center instalar os aplicativos."));
+            issues.Add(Error("accounts.firstNotAdministrator",
+                "O primeiro usuário precisa ser Administrador."));
         }
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -74,14 +74,6 @@ public static class AccountsValidator
             {
                 issues.Add(Error("accounts.displayName.tooLong",
                     $"Nome de exibição com mais de {MaxDisplayNameLength} caracteres.", field));
-            }
-
-            if (!account.RequirePasswordChangeAtFirstLogon)
-            {
-                issues.Add(new ValidationIssue("accounts.passwordChange.disabled", field,
-                    $"A senha de '{account.UserName}' na ISO continuará válida até alguém trocá-la.",
-                    ValidationSeverity.Warning,
-                    "Marque 'Exigir troca de senha no primeiro logon'."));
             }
         }
 

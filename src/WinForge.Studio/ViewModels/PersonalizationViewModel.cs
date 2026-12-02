@@ -35,10 +35,27 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     [ObservableProperty] private string _summary = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DesktopPreview), nameof(HasDesktopWallpaper), nameof(DesktopWallpaperName))]
+    [NotifyPropertyChangedFor(nameof(DesktopPreview), nameof(HasDesktopWallpaper), nameof(DesktopWallpaperName), nameof(HasDesktopBackground))]
     private string? _desktopWallpaper;
 
     [ObservableProperty] private ChoiceOption<WallpaperFit> _desktopFit;
+
+    [ObservableProperty] private ChoiceOption<Core.Personalization.ColorTheme> _colorTheme;
+
+    [ObservableProperty] private bool _accentCustom;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccentBrush))]
+    private string _accentColor = DefaultAccent;
+
+    [ObservableProperty] private bool _accentOnTaskbar;
+
+    [ObservableProperty] private bool _accentOnTitleBars;
+
+    /// <summary>Cor sólida da área de trabalho; nula = imagem ou padrão do Windows.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWallpaperColor), nameof(WallpaperColorBrush), nameof(HasDesktopBackground))]
+    private string? _wallpaperColor;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LockScreenPreview), nameof(HasLockScreenWallpaper), nameof(LockScreenWallpaperName))]
@@ -50,6 +67,7 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         _session = session;
         _dialogs = dialogs;
         _desktopFit = Fits[0];
+        _colorTheme = Themes[0];
         _taskbarSearch = SearchModes[0];
         _capsLock = LockStates[0];
         _numLock = LockStates[0];
@@ -76,6 +94,66 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         new(WallpaperFit.Span, "Estender (vários monitores)"),
     ];
 
+    private const string DefaultAccent = "#0078D4";
+
+    public static IReadOnlyList<ChoiceOption<Core.Personalization.ColorTheme>> Themes { get; } =
+    [
+        new(Core.Personalization.ColorTheme.Preserve, "Não alterar"),
+        new(Core.Personalization.ColorTheme.Light, "Claro"),
+        new(Core.Personalization.ColorTheme.Dark, "Escuro"),
+    ];
+
+    /// <summary>Paleta de cores do Windows para destaque e papel de parede.</summary>
+    public static IReadOnlyList<ColorSwatch> Swatches { get; } = [.. HexColor.WindowsAccents.Select(static h => new ColorSwatch(h, BrushFor(h)!))];
+
+    public Brush? AccentBrush => BrushFor(AccentColor);
+
+    public bool HasWallpaperColor => WallpaperColor is not null;
+
+    public Brush? WallpaperColorBrush => BrushFor(WallpaperColor);
+
+    /// <summary>Imagem ou cor escolhida (mostra "Remover").</summary>
+    public bool HasDesktopBackground => HasDesktopWallpaper || HasWallpaperColor;
+
+    [RelayCommand]
+    private void PickAccent(string? hex)
+    {
+        if (hex is not null)
+        {
+            AccentColor = hex;
+        }
+    }
+
+    [RelayCommand]
+    private void PickWallpaperColor(string? hex)
+    {
+        if (hex is not null)
+        {
+            DesktopWallpaper = null;
+            WallpaperColor = hex;
+        }
+    }
+
+    [RelayCommand]
+    private void UseSolidColor()
+    {
+        DesktopWallpaper = null;
+        WallpaperColor ??= "#000000";
+    }
+
+    private static SolidColorBrush? BrushFor(string? hex)
+    {
+        if (HexColor.Normalize(hex) is not { } n)
+        {
+            return null;
+        }
+
+        var (r, g, b) = HexColor.Parse(n);
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
     private const string ImageFilter = "Imagens (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp";
 
     public bool HasDesktopWallpaper => DesktopWallpaper is not null;
@@ -95,12 +173,17 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     {
         if (_dialogs.OpenFile(ImageFilter, "Escolher o papel de parede da área de trabalho") is { } path)
         {
+            WallpaperColor = null;
             DesktopWallpaper = path;
         }
     }
 
     [RelayCommand]
-    private void ClearDesktopWallpaper() => DesktopWallpaper = null;
+    private void ClearDesktopWallpaper()
+    {
+        DesktopWallpaper = null;
+        WallpaperColor = null;
+    }
 
     [RelayCommand]
     private void ChooseLockScreenWallpaper()
@@ -175,6 +258,11 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         DesktopWallpaper = DesktopWallpaper,
         WallpaperFit = DesktopFit.Value,
         LockScreenWallpaper = LockScreenWallpaper,
+        ColorTheme = ColorTheme.Value,
+        AccentColor = AccentCustom ? HexColor.Normalize(AccentColor) ?? AccentColor.Trim() : null,
+        AccentOnTaskbar = AccentOnTaskbar,
+        AccentOnTitleBars = AccentOnTitleBars,
+        WallpaperColor = WallpaperColor is null ? null : HexColor.Normalize(WallpaperColor) ?? WallpaperColor.Trim(),
     };
 
     private void Push()
@@ -206,6 +294,12 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         DesktopWallpaper = s.DesktopWallpaper;
         DesktopFit = Fits.First(o => o.Value == s.WallpaperFit);
         LockScreenWallpaper = s.LockScreenWallpaper;
+        ColorTheme = Themes.First(o => o.Value == s.ColorTheme);
+        AccentCustom = s.AccentColor is not null;
+        AccentColor = s.AccentColor ?? DefaultAccent;
+        AccentOnTaskbar = s.AccentOnTaskbar;
+        AccentOnTitleBars = s.AccentOnTitleBars;
+        WallpaperColor = s.WallpaperColor;
         _loading = false;
         UpdateSummary(s);
     }
