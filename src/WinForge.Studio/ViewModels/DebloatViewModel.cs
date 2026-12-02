@@ -47,7 +47,7 @@ public sealed partial class DebloatViewModel : ObservableObject
     private void SelectAll()
     {
         if (!_dialogs.Confirm("Marcar todos",
-                "Marcar os 59 itens remove também Microsoft Store, Terminal, Bloco de Notas, Paint, Calculadora e recursos de acessibilidade. Continuar?"))
+                $"Marcar os {DebloatCatalog.All.Count} itens remove também Microsoft Store, Terminal, Bloco de Notas, Paint, Calculadora e recursos de acessibilidade. Continuar?"))
         {
             return;
         }

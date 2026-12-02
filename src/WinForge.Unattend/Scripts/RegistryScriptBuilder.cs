@@ -48,7 +48,9 @@ public static class RegistryScriptBuilder
                 $path = Join-Path $roots[$e.Hive] $e.Key
                 try {
                   if (-not (Test-Path -LiteralPath $path)) { New-Item -Path $path -Force | Out-Null }
-                  if ($e.Name -eq '') {
+                  if ($e.Name -eq '' -and $e.Kind -eq 'DWord') {
+                    New-ItemProperty -LiteralPath $path -Name '(default)' -Value ([int]$e.Value) -PropertyType DWord -Force | Out-Null
+                  } elseif ($e.Name -eq '') {
                     Set-Item -LiteralPath $path -Value $e.Value
                   } else {
                     $type = if ($e.Kind -eq 'DWord') { 'DWord' } else { 'String' }

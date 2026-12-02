@@ -39,7 +39,7 @@ public class SecurityTests
     [InlineData(MemoryIntegrityMode.Disable, "0")]
     public void Plan_MemoryIntegrity_WritesHvciEnabled(MemoryIntegrityMode mode, string expected)
     {
-        var edit = Assert.Single(SecurityPlanner.Plan(new SecuritySettings { MemoryIntegrity = mode }).Edits);
+        var edit = SecurityPlanner.Plan(new SecuritySettings { MemoryIntegrity = mode }).Edits[0];
 
         Assert.Equal("Enabled", edit.Name);
         Assert.Equal(expected, edit.Value);
@@ -62,7 +62,8 @@ public class SecurityTests
     {
         var edits = SecurityPlanner.Plan(new SecuritySettings { DisableSmartScreenWindows = true, DisableSmartScreenEdge = true, HideEdgeFirstRun = true }).Edits;
 
-        Assert.Equal(["security.smartScreenWindows", "security.smartScreenEdge", "edge.firstRun"], edits.Select(static e => e.SettingId));
+        Assert.Equal(["security.smartScreenWindows", "security.smartScreenEdge", "edge.firstRun"], edits.Select(static e => e.SettingId).Distinct());
+        Assert.Contains(edits, static e => e.Name == "SmartScreenEnabled" && e.Value == "Off");
     }
 
     [Fact]

@@ -47,6 +47,9 @@ public static class PersonalizationPlanner
         if (s.RemoveEdgeDesktopShortcut)
         {
             Add("desktop.edgeShortcut", Machine, @"SOFTWARE\Policies\Microsoft\EdgeUpdate", "CreateDesktopShortcutDefault", DWord, "0");
+            // Também na área de trabalho de cada usuário, no primeiro logon (como no unattend-generator).
+            Add("desktop.edgeShortcut", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\RunOnce", "WinForgeEdgeShortcut", Text,
+                "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command \"Remove-Item -LiteralPath (Join-Path $env:USERPROFILE 'Desktop\\Microsoft Edge.lnk') -ErrorAction SilentlyContinue\"");
         }
 
         var searchMode = s.TaskbarSearch switch
@@ -100,6 +103,7 @@ public static class PersonalizationPlanner
         {
             // 506 = recurso desligado e atalho Shift×5 desativado.
             Add("accessibility.stickyKeys", DefaultUser, @"Control Panel\Accessibility\StickyKeys", "Flags", Text, "506");
+            Add("accessibility.stickyKeys", LogonScreen, @"Control Panel\Accessibility\StickyKeys", "Flags", Text, "506");
         }
 
         // Cores (mesmos valores do unattend-generator de C. Schneegans). A cor de destaque e o papel de

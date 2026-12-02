@@ -80,10 +80,10 @@ public class DebloatAndEditionHandlerTests
         var script = DebloatScriptBuilder.Build(DebloatCatalog.Resolve(["debloat.calculator", "debloat.internetExplorer", "debloat.recall"]));
 
         Assert.Contains("'Microsoft.WindowsCalculator'", script, StringComparison.Ordinal);
-        Assert.Contains("'Browser.InternetExplorer~'", script, StringComparison.Ordinal);
+        Assert.Contains("'Browser.InternetExplorer'", script, StringComparison.Ordinal);
         Assert.Contains("$features = @('Recall')", script, StringComparison.Ordinal);
         Assert.DoesNotContain("Microsoft.WindowsStore", script, StringComparison.Ordinal);
-        Assert.Contains("$removeOneDriveSetup = $false", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("OneDriveSetup", script, StringComparison.Ordinal);
         Assert.DoesNotContain("*", script.Split("\r\n").Where(static l => l.StartsWith('$')).Aggregate(string.Empty, string.Concat), StringComparison.Ordinal);
     }
 
@@ -92,8 +92,32 @@ public class DebloatAndEditionHandlerTests
     {
         var script = DebloatScriptBuilder.Build(DebloatCatalog.Resolve(["debloat.oneDrive"]));
 
-        Assert.Contains("$removeOneDriveSetup = $true", script, StringComparison.Ordinal);
+        Assert.Contains("'OneDriveSetup' /f", script, StringComparison.Ordinal);
+        Assert.Contains(@"System32\OneDriveSetup.exe", script, StringComparison.Ordinal);
         Assert.Contains("$packages = @()", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Script_ComandosIguaisAoSchneegans()
+    {
+        var script = DebloatScriptBuilder.Build(DebloatCatalog.Resolve(["debloat.calculator", "debloat.recall", "debloat.paint"]));
+
+        Assert.Contains("Remove-AppxProvisionedPackage -AllUsers -Online", script, StringComparison.Ordinal);
+        Assert.Contains("($_.Name -split '~')[0] -eq $name", script, StringComparison.Ordinal);
+        Assert.Contains("-Remove -NoRestart", script, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("debloat.teams", "ConfigureChatAutoInstall")]
+    [InlineData("debloat.outlook", @"UScheduler_Oobe\OutlookUpdate")]
+    [InlineData("debloat.devHome", @"UScheduler_Oobe\DevHomeUpdate")]
+    [InlineData("debloat.copilot", "TurnOffWindowsCopilot")]
+    [InlineData("debloat.copilot", "Microsoft.Windows.Ai.Copilot.Provider")]
+    [InlineData("debloat.notepadModern", "txtfilelegacy")]
+    [InlineData("debloat.internetExplorer", @"LowRegistry\Audio\PolicyConfig\PropertyStore")]
+    public void Script_PassosExtras(string id, string expected)
+    {
+        Assert.Contains(expected, DebloatScriptBuilder.Build(DebloatCatalog.Resolve([id])), StringComparison.Ordinal);
     }
 
     [Fact]

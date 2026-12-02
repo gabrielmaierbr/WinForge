@@ -12,6 +12,8 @@ public static class SecurityPlanner
 {
     private const string Cdm = @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
     private const string EdgePolicy = @"SOFTWARE\Policies\Microsoft\Edge";
+    private const string EdgeRecommended = @"SOFTWARE\Policies\Microsoft\Edge\Recommended";
+    private const string Wtds = @"SOFTWARE\Microsoft\Windows\CurrentVersion\WTDS\Components";
 
     public static (IReadOnlyList<RegistryEdit> Edits, IReadOnlyList<ScriptStep> Steps) Plan(SecuritySettings s)
     {
@@ -29,12 +31,23 @@ public static class SecurityPlanner
 
         if (s.DisableSmartScreenWindows)
         {
-            Add("security.smartScreenWindows", Machine, @"SOFTWARE\Policies\Microsoft\Windows\System", "EnableSmartScreen", DWord, "0");
+            // Mesmos valores do unattend-generator de C. Schneegans.
+            Add("security.smartScreenWindows", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer", "SmartScreenEnabled", Text, "Off");
+            foreach (var name in new[] { "ServiceEnabled", "NotifyMalicious", "NotifyPasswordReuse", "NotifyUnsafeApp" })
+            {
+                Add("security.smartScreenWindows", Machine, Wtds, name, DWord, "0");
+            }
+
+            Add("security.smartScreenWindows", Machine, @"SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Systray", "HideSystray", DWord, "1");
+            Add("security.smartScreenWindows", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\AppHost", "EnableWebContentEvaluation", DWord, "0");
+            Add("security.smartScreenWindows", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\AppHost", "PreventOverride", DWord, "0");
         }
 
         if (s.DisableSmartScreenEdge)
         {
-            Add("security.smartScreenEdge", Machine, EdgePolicy, "SmartScreenEnabled", DWord, "0");
+            // Valor padrão (sem nome) das chaves, como no unattend-generator.
+            Add("security.smartScreenEdge", DefaultUser, @"Software\Microsoft\Edge\SmartScreenEnabled", string.Empty, DWord, "0");
+            Add("security.smartScreenEdge", DefaultUser, @"Software\Microsoft\Edge\SmartScreenPuaEnabled", string.Empty, DWord, "0");
         }
 
         if (s.PreventDeviceEncryption)
@@ -44,8 +57,13 @@ public static class SecurityPlanner
 
         if (s.MemoryIntegrity != MemoryIntegrityMode.Preserve)
         {
-            Add("security.memoryIntegrity", Machine, @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity",
-                "Enabled", DWord, s.MemoryIntegrity == MemoryIntegrityMode.Enable ? "1" : "0");
+            const string hvci = @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
+            Add("security.memoryIntegrity", Machine, hvci, "Enabled", DWord, s.MemoryIntegrity == MemoryIntegrityMode.Enable ? "1" : "0");
+            if (s.MemoryIntegrity == MemoryIntegrityMode.Disable)
+            {
+                Add("security.memoryIntegrity", Machine, hvci, "EnabledBootId", DWord, "0");
+                Add("security.memoryIntegrity", Machine, hvci, "WasEnabledBy", DWord, "0");
+            }
         }
 
         if (s.DisableFastStartup)
@@ -77,17 +95,19 @@ public static class SecurityPlanner
 
         if (s.BlockHardwareApps)
         {
-            Add("system.hardwareApps", Machine, @"SOFTWARE\Policies\Microsoft\Windows\Device Metadata", "PreventDeviceMetadataFromNetwork", DWord, "1");
+            Add("system.hardwareApps", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata", "PreventDeviceMetadataFromNetwork", DWord, "1");
         }
 
         if (s.Suggestions != SuggestionsMode.Preserve)
         {
             foreach (var name in new[]
             {
-                "SilentInstalledAppsEnabled", "SystemPaneSuggestionsEnabled", "SoftLandingEnabled",
-                "SubscribedContent-338388Enabled", "SubscribedContent-338389Enabled",
-                "SubscribedContent-353694Enabled", "SubscribedContent-353696Enabled",
-                "OemPreInstalledAppsEnabled", "PreInstalledAppsEnabled", "PreInstalledAppsEverEnabled",
+                "ContentDeliveryAllowed", "FeatureManagementEnabled", "OEMPreInstalledAppsEnabled",
+                "PreInstalledAppsEnabled", "PreInstalledAppsEverEnabled", "SilentInstalledAppsEnabled",
+                "SoftLandingEnabled", "SubscribedContentEnabled", "SubscribedContent-310093Enabled",
+                "SubscribedContent-338387Enabled", "SubscribedContent-338388Enabled", "SubscribedContent-338389Enabled",
+                "SubscribedContent-338393Enabled", "SubscribedContent-353694Enabled", "SubscribedContent-353696Enabled",
+                "SubscribedContent-353698Enabled", "SystemPaneSuggestionsEnabled",
             })
             {
                 Add("content.suggestions", DefaultUser, Cdm, name, DWord, "0");
@@ -106,12 +126,12 @@ public static class SecurityPlanner
 
         if (s.DisableEdgeStartupBoost)
         {
-            Add("edge.startupBoost", Machine, EdgePolicy, "StartupBoostEnabled", DWord, "0");
+            Add("edge.startupBoost", Machine, EdgeRecommended, "StartupBoostEnabled", DWord, "0");
         }
 
         if (s.DisableEdgeBackgroundMode)
         {
-            Add("edge.background", Machine, EdgePolicy, "BackgroundModeEnabled", DWord, "0");
+            Add("edge.background", Machine, EdgeRecommended, "BackgroundModeEnabled", DWord, "0");
         }
 
         return (edits, steps);

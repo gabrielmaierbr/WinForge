@@ -7,10 +7,10 @@ namespace WinForge.Core.Tests.Debloat;
 public class DebloatCatalogTests
 {
     [Fact]
-    public void All_Has59UniqueValidIds()
+    public void All_Has60UniqueValidIds()
     {
-        Assert.Equal(59, DebloatCatalog.All.Count);
-        Assert.Equal(59, DebloatCatalog.All.Select(static i => i.Id).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(60, DebloatCatalog.All.Count);
+        Assert.Equal(60, DebloatCatalog.All.Select(static i => i.Id).Distinct(StringComparer.Ordinal).Count());
         Assert.All(DebloatCatalog.All, static i => Assert.True(FeatureId.TryParse(i.Id, out _), i.Id));
     }
 
