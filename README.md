@@ -20,7 +20,7 @@ Ferramentas\
   oscdimg.exe                (gera a ISO)
 ```
 
-O Studio avisa na barra de título quando há uma versão nova.
+O Studio verifica novas versões ao abrir (botão ao lado do título). Com um clique ele baixa o zip do Release, confere o SHA-256 publicado pelo GitHub, troca os arquivos e reabre já atualizado; se a pasta não permitir gravação, abre a página de download.
 
 ## Como funciona
 
@@ -71,6 +71,14 @@ O `build.bat` compila, roda os testes e gera os executáveis em `dist\` e o zip 
 | `WinForge.Studio` | Aplicativo principal (WPF UI) |
 | `WinForge.SetupCenter` | Instalação e painel pós-instalação (WPF UI) |
 | `WinForge.Drivers` | Ferramenta avulsa de drivers (WPF UI) |
+
+## Licença
+
+Copyright (C) 2026 gabrielmaierbr
+
+O WinForge é software livre sob a **[GNU General Public License v3.0](LICENSE)**: você pode usar, estudar, modificar e redistribuir, inclusive em empresas, desde que versões modificadas distribuídas também sejam GPL v3 com o código-fonte disponível. Não é permitido transformá-lo em software de código fechado.
+
+O `Ferramentas\oscdimg.exe` incluído no zip é da Microsoft (Windows ADK) e não faz parte desta licença.
 
 ## Estado
 

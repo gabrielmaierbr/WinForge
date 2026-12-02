@@ -25,7 +25,11 @@ public partial class MainWindow : FluentWindow
 
         // A barra de título usa o ViewModel de atualizações; a verificação roda em segundo plano ao abrir.
         TitleBar.DataContext = updates;
-        ContentRendered += async (_, _) => await updates.CheckSilentlyAsync().ConfigureAwait(true);
+        ContentRendered += async (_, _) =>
+        {
+            await updates.CheckSilentlyAsync().ConfigureAwait(true);
+            await updates.AfterStartupAsync(Environment.GetCommandLineArgs()).ConfigureAwait(true);
+        };
     }
 
     /// <summary>Largura da janela abaixo da qual o menu lateral fica recolhido (só ícones).</summary>

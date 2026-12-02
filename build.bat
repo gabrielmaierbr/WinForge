@@ -100,7 +100,9 @@ set "REL=%~dp0release"
 set "ZIP=%REL%\WinForge-%VERSION%-win-x64.zip"
 if not exist "%REL%" mkdir "%REL%"
 if exist "%ZIP%" del /q "%ZIP%"
-set "ZIPITEMS="WinForge Studio.exe" Ferramentas"
+rem A GPL v3 acompanha os executáveis
+copy /y "%~dp0LICENSE" "%OUT%\LICENSE" >nul
+set "ZIPITEMS="WinForge Studio.exe" Ferramentas LICENSE"
 "%SystemRoot%\System32\tar.exe" -a -c -f "%ZIP%" -C "%OUT%" %ZIPITEMS%
 if errorlevel 1 goto :fail
 

@@ -16,7 +16,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar x:Name="TitleBar" Grid.Row="0" Title="WinForge Studio">
+    <ui:TitleBar x:Name="TitleBar" Grid.Row="0">
       <ui:TitleBar.Icon>
         <ui:ImageIcon Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality">
           <ui:ImageIcon.Source>
@@ -24,17 +24,18 @@
           </ui:ImageIcon.Source>
         </ui:ImageIcon>
       </ui:TitleBar.Icon>
-      <!-- Atualizações: à esquerda do minimizar. Em destaque quando há versão nova no GitHub. -->
-      <ui:TitleBar.TrailingContent>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
-          <ui:Button Padding="10,4" Appearance="Primary" Command="{Binding ClickCommand}" ToolTip="{Binding ToolTip}"
-                     Icon="{ui:SymbolIcon ArrowDownload24}" Content="{Binding ButtonText}"
+      <!-- Atualizações: logo depois do título, alinhado com o logo e o nome. Em destaque quando há versão nova no GitHub. -->
+      <ui:TitleBar.Header>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock VerticalAlignment="Center" FontSize="12" Text="WinForge Studio" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+          <ui:Button Margin="10,0,0,0" Padding="10,3" Appearance="Primary" Command="{Binding ClickCommand}" ToolTip="{Binding ToolTip}"
+                     Icon="{ui:SymbolIcon ArrowDownload20}" Content="{Binding ButtonText}" FontSize="12" VerticalAlignment="Center"
                      Visibility="{Binding HasUpdate, Converter={StaticResource BoolToVis}}" />
-          <ui:Button Padding="8,4" Appearance="Transparent" BorderThickness="0" Command="{Binding ClickCommand}" ToolTip="{Binding ToolTip}"
-                     Icon="{ui:SymbolIcon ArrowSync24}"
+          <ui:Button Margin="6,0,0,0" Padding="6,3" Appearance="Transparent" BorderThickness="0" Command="{Binding ClickCommand}" ToolTip="{Binding ToolTip}"
+                     Icon="{ui:SymbolIcon ArrowSync20}" VerticalAlignment="Center"
                      Visibility="{Binding HasUpdate, Converter={StaticResource InverseBoolToVis}}" />
         </StackPanel>
-      </ui:TitleBar.TrailingContent>
+      </ui:TitleBar.Header>
     </ui:TitleBar>
 
     <ui:NavigationView x:Name="RootNavigation"
