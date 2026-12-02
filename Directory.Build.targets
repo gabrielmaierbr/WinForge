@@ -1,0 +1,10 @@
+<Project>
+  <!-- Todo executável WinForge (WinExe/Exe) usa o mesmo ícone do WinForge Studio: arquivo, janela e barra de tarefas. -->
+  <PropertyGroup Condition="'$(OutputType)' == 'WinExe'">
+    <ApplicationIcon>$(MSBuildThisFileDirectory)assets\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(OutputType)' == 'WinExe' And '$(UseWPF)' == 'true'">
+    <Resource Include="$(MSBuildThisFileDirectory)assets\icon.ico" Link="Assets\icon.ico" />
+    <Resource Include="$(MSBuildThisFileDirectory)assets\logo.png" Link="Assets\logo.png" />
+  </ItemGroup>
+</Project>

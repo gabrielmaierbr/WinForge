@@ -1,0 +1,117 @@
+<UserControl x:Class="WinForge.SetupCenter.Views.QueueView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <!-- Fila enxuta: aplicativo atual, progresso geral e prévia do log; cabe com qualquer quantidade de apps. -->
+  <Grid Margin="32,12,32,28">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <StackPanel>
+      <Border Margin="0,0,0,12" Padding="10,4" CornerRadius="10" HorizontalAlignment="Left"
+              Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+              Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
+        <TextBlock FontSize="12" Text="Modo demonstração — nada é instalado" />
+      </Border>
+      <TextBlock FontSize="28" FontWeight="SemiBold" Text="{Binding Title}" />
+      <TextBlock Margin="0,6,0,0" FontSize="14" TextWrapping="Wrap" Text="{Binding Subtitle}"
+                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+    </StackPanel>
+
+    <!-- Aplicativo atual -->
+    <Border Grid.Row="1" Margin="0,20,0,0" Padding="18,14" CornerRadius="8" BorderThickness="1"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+            Visibility="{Binding HasCurrent, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <TextBlock FontSize="12" Text="Instalando agora" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,2,0,10" TextTrimming="CharacterEllipsis" Text="{Binding CurrentName}" />
+        <ProgressBar Height="4" IsIndeterminate="True" />
+      </StackPanel>
+    </Border>
+
+    <!-- Progresso geral -->
+    <StackPanel Grid.Row="2" Margin="0,18,0,0">
+      <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Progress, Mode=OneWay}" />
+      <Grid Margin="0,8,0,0">
+        <TextBlock Text="{Binding ProgressText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock HorizontalAlignment="Right" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                   Text="{Binding Progress, StringFormat={}{0:0}%}" />
+      </Grid>
+    </StackPanel>
+
+    <!-- Oferta de drivers (entre runtimes e programas) e aplicativo que precisa de atenção -->
+    <StackPanel Grid.Row="3">
+    <Border Margin="0,16,0,0" Padding="18,14" CornerRadius="8" BorderThickness="1"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+            Visibility="{Binding IsDriverOfferVisible, Converter={StaticResource BoolToVis}}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="16,0,0,0">
+          <ui:Button Margin="0,0,8,0" Content="Pular" Command="{Binding SkipDriversCommand}" />
+          <ui:Button Appearance="Primary" Content="Restaurar drivers" Icon="{ui:SymbolIcon Wrench24}" Command="{Binding RestoreOfferedDriversCommand}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock FontSize="15" FontWeight="SemiBold" Text="Restaurar os drivers do backup?" />
+          <TextBlock FontSize="13" Margin="0,4,0,0" Text="{Binding DriverOfferText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <StackPanel Visibility="{Binding IsOtherModel, Converter={StaticResource BoolToVis}}">
+            <TextBlock FontSize="13" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                       Text="O backup é de outro modelo de computador. Drivers de outro modelo podem não funcionar aqui." />
+            <CheckBox Margin="0,6,0,0" Content="Entendo e quero restaurar mesmo assim" IsChecked="{Binding ConfirmOtherModel}" />
+          </StackPanel>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Border Margin="0,16,0,0" Padding="18,12" CornerRadius="8" BorderThickness="1"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource SystemFillColorCriticalBrush}"
+            Visibility="{Binding HasAttentionItem, Converter={StaticResource BoolToVis}}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ui:SymbolIcon Symbol="ErrorCircle24" FontSize="20" Margin="0,0,12,0" VerticalAlignment="Center"
+                       Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock FontSize="15" Text="{Binding AttentionItem.Name}" />
+          <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding AttentionItem.StatusLabel}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <ui:Button Margin="0,0,8,0" Content="Já está instalado" Command="{Binding ConfirmInstalledCommand}" CommandParameter="{Binding AttentionItem}"
+                     Visibility="{Binding AttentionItem.CanConfirm, Converter={StaticResource BoolToVis}}" />
+          <ui:Button Margin="0,0,8,0" Content="Ignorar" Command="{Binding SkipCommand}" CommandParameter="{Binding AttentionItem}" />
+          <ui:Button Appearance="Primary" Content="Repetir" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RetryCommand}" CommandParameter="{Binding AttentionItem}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    </StackPanel>
+
+    <!-- Prévia do log -->
+    <TextBox x:Name="Log" Grid.Row="4" Margin="0,16,0,0" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+             VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+             FontFamily="Cascadia Mono, Consolas" FontSize="13"
+             Text="{Binding LogText, Mode=OneWay}" TextChanged="OnLogChanged" />
+
+    <Grid Grid.Row="5" Margin="0,16,0,0">
+      <ui:Button HorizontalAlignment="Left" Content="Ver logs" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding OpenLogsCommand}" />
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+        <ui:Button Margin="0,0,8,0" Content="Pausar após o atual" Command="{Binding PauseCommand}"
+                   Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
+        <ui:Button Margin="0,0,8,0" Content="Retomar fila" Command="{Binding ResumeCommand}"
+                   Visibility="{Binding PauseRequested, Converter={StaticResource BoolToVis}}" />
+        <ui:Button Margin="0,0,8,0" Content="Cancelar restantes" Command="{Binding CancelRemainingCommand}" />
+        <ui:Button Appearance="Primary" Content="Continuar" Icon="{ui:SymbolIcon ArrowRight24}" Command="{Binding ContinueCommand}"
+                   Visibility="{Binding CanContinue, Converter={StaticResource BoolToVis}}" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

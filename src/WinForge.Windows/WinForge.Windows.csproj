@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>WinForge.Windows</RootNamespace>
+    <!-- Necessário para o código gerado por LibraryImport (P/Invoke do WinVerifyTrust). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WinForge.Core\WinForge.Core.csproj" />
+    <ProjectReference Include="..\WinForge.Application\WinForge.Application.csproj" />
+  </ItemGroup>
+
+</Project>

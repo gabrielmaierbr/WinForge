@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WinForge.Application/WinForge.Application.csproj" />
+    <Project Path="src/WinForge.Core/WinForge.Core.csproj" />
+    <Project Path="src/WinForge.Deployment/WinForge.Deployment.csproj" />
+    <Project Path="src/WinForge.Drivers/WinForge.Drivers.csproj" />
+    <Project Path="src/WinForge.SetupCenter/WinForge.SetupCenter.csproj" />
+    <Project Path="src/WinForge.Studio/WinForge.Studio.csproj" />
+    <Project Path="src/WinForge.Unattend/WinForge.Unattend.csproj" />
+    <Project Path="src/WinForge.Windows/WinForge.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WinForge.Application.Tests/WinForge.Application.Tests.csproj" />
+    <Project Path="tests/WinForge.Core.Tests/WinForge.Core.Tests.csproj" />
+    <Project Path="tests/WinForge.Deployment.Tests/WinForge.Deployment.Tests.csproj" />
+    <Project Path="tests/WinForge.Unattend.Tests/WinForge.Unattend.Tests.csproj" />
+  </Folder>
+</Solution>

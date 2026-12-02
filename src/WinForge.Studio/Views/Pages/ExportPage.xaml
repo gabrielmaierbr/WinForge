@@ -1,0 +1,47 @@
+<Page x:Class="WinForge.Studio.Views.Pages.ExportPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+      xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      Title="Revisar e exportar">
+  <controls:PageShell PreviousPageType="{x:Type pages:DriversPage}"
+                      Title="Revisar"
+                      Subtitle=""
+                      NextPageType="{x:Type pages:BuildIsoPage}"
+                      IsFinal="True">
+    <StackPanel>
+
+
+    <Border Style="{StaticResource WfCard}" Margin="0,16,0,0" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
+      <StackPanel>
+        <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="Antes de exportar" />
+        <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
+      </StackPanel>
+    </Border>
+
+    <Grid Margin="0,24,0,12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0" VerticalAlignment="Center" Text="Prévia do autounattend.xml" />
+      <ui:Button Grid.Column="1" Content="Atualizar prévia" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RefreshCommand}" />
+      <ui:Button Grid.Column="2" Margin="12,0,0,0" Content="Exportar só o XML"
+                 Icon="{ui:SymbolIcon Save24}" Command="{Binding ExportCommand}" />
+    </Grid>
+
+    <ui:InfoBar Margin="0,0,0,12" IsClosable="False"
+                IsOpen="{Binding HasStatus}"
+                Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
+
+    <Border Style="{StaticResource WfCard}" Padding="0">
+      <TextBox IsReadOnly="True" Text="{Binding PreviewText, Mode=OneWay}" FontFamily="Cascadia Mono, Consolas"
+               FontSize="12.5" TextWrapping="NoWrap" MinHeight="260" MaxHeight="520" BorderThickness="0"
+               Background="Transparent" Padding="16"
+               VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
+    </Border>
+    </StackPanel>
+  </controls:PageShell>
+</Page>

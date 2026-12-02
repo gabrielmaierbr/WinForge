@@ -1,0 +1,143 @@
+<Page x:Class="WinForge.Studio.Views.Pages.PersonalizationPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+      xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      xmlns:vm="clr-namespace:WinForge.Studio.ViewModels"
+      Title="Personalização">
+  <Page.Resources>
+    <Style x:Key="WfOption" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+      <Setter Property="Margin" Value="0,4" />
+    </Style>
+    <DataTemplate x:Key="ExperimentalBadge">
+      <Border Margin="8,0,0,0" Style="{StaticResource WfChip}" VerticalAlignment="Center">
+        <TextBlock FontSize="11" Text="Experimental" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+      </Border>
+    </DataTemplate>
+  </Page.Resources>
+
+  <controls:PageShell PreviousPageType="{x:Type pages:AccountsPage}"
+                      Title="Personalização"
+                      Subtitle="Preferências do Explorador, barra de tarefas, pesquisa, teclado e papel de parede"
+                      NextPageType="{x:Type pages:SecurityPage}">
+    <StackPanel>
+      <TextBlock Style="{StaticResource WfSubtitle}" Margin="0,4,0,0" Text="{Binding Summary}" />
+
+      <!-- Explorador e área de trabalho -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Explorador e área de trabalho" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ShowFileExtensions}" Content="Mostrar extensões de arquivos (.exe, .txt...)" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding OpenExplorerToThisPc}" Content="Abrir o Explorador em &quot;Este Computador&quot;" />
+          <StackPanel Orientation="Horizontal">
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ClassicContextMenu}" Content="Menu de contexto clássico (botão direito do Windows 10)" />
+            <ContentPresenter ContentTemplate="{StaticResource ExperimentalBadge}" />
+          </StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableMouseAcceleration}" Content="Desativar a aceleração do ponteiro do mouse (precisão aprimorada)" />
+          <StackPanel Orientation="Horizontal">
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding RemoveEdgeDesktopShortcut}" Content="Remover o atalho do Edge da área de trabalho" />
+            <ContentPresenter ContentTemplate="{StaticResource ExperimentalBadge}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Papel de parede -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Papel de parede" />
+      <UniformGrid Columns="2">
+        <Border Style="{StaticResource WfCard}" Margin="0,0,6,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+              <ui:Button Margin="0,0,8,0" Content="Remover" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding ClearDesktopWallpaperCommand}"
+                         Visibility="{Binding HasDesktopWallpaper, Converter={StaticResource BoolToVis}}" />
+              <ui:Button Appearance="Primary" Content="Escolher imagem" Icon="{ui:SymbolIcon Image24}" Command="{Binding ChooseDesktopWallpaperCommand}" />
+            </StackPanel>
+          <StackPanel>
+            <TextBlock FontWeight="SemiBold" Text="Área de trabalho" />
+            <Border Margin="0,10,0,0" Height="150" CornerRadius="6" ClipToBounds="True"
+                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
+              <Grid>
+                <Image Source="{Binding DesktopPreview}" Stretch="UniformToFill" />
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Padrão do Windows"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                           Visibility="{Binding HasDesktopWallpaper, Converter={StaticResource InverseBoolToVis}}" />
+              </Grid>
+            </Border>
+            <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" Text="{Binding DesktopWallpaperName}"
+                       Visibility="{Binding HasDesktopWallpaper, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,4" Text="Ajuste" />
+            <ComboBox ItemsSource="{Binding Fits}" SelectedItem="{Binding DesktopFit}" DisplayMemberPath="Label"
+                      IsEnabled="{Binding HasDesktopWallpaper}" />
+          </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource WfCard}" Margin="6,0,0,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+              <ui:Button Margin="0,0,8,0" Content="Remover" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding ClearLockScreenWallpaperCommand}"
+                         Visibility="{Binding HasLockScreenWallpaper, Converter={StaticResource BoolToVis}}" />
+              <ui:Button Appearance="Primary" Content="Escolher imagem" Icon="{ui:SymbolIcon Image24}" Command="{Binding ChooseLockScreenWallpaperCommand}" />
+            </StackPanel>
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="Tela de bloqueio" />
+              <ContentPresenter Margin="8,0,0,0" ContentTemplate="{StaticResource ExperimentalBadge}" />
+            </StackPanel>
+            <Border Margin="0,10,0,0" Height="150" CornerRadius="6" ClipToBounds="True"
+                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
+              <Grid>
+                <Image Source="{Binding LockScreenPreview}" Stretch="UniformToFill" />
+                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Padrão do Windows"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                           Visibility="{Binding HasLockScreenWallpaper, Converter={StaticResource InverseBoolToVis}}" />
+              </Grid>
+            </Border>
+            <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" Text="{Binding LockScreenWallpaperName}"
+                       Visibility="{Binding HasLockScreenWallpaper, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Style="{StaticResource WfHint}" Margin="0,10,0,0" TextWrapping="Wrap" Text="Pode não ser aplicada no Windows Home" />
+          </StackPanel>
+          </DockPanel>
+        </Border>
+      </UniformGrid>
+
+      <!-- Barra de tarefas -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Barra de tarefas e pesquisa" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Pesquisa na barra de tarefas" />
+          <ComboBox Width="360" HorizontalAlignment="Left" Margin="0,0,0,10"
+                    ItemsSource="{x:Static vm:PersonalizationViewModel.SearchModes}" SelectedItem="{Binding TaskbarSearch}" DisplayMemberPath="Label" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding AlignTaskbarLeft}" Content="Alinhar o botão Iniciar à esquerda" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding HideTaskViewButton}" Content="Ocultar o botão Visão de Tarefas" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableWidgets}" Content="Desativar Widgets (política do computador)" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ShowEndTaskInTaskbar}" Content="Mostrar &quot;Finalizar tarefa&quot; no menu da barra de tarefas" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableWebSearch}" Content="Não mostrar resultados da web (Bing) na pesquisa do Windows" />
+        </StackPanel>
+      </Border>
+
+      <!-- Teclado -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Teclado e acessibilidade" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <controls:AdaptiveUniformGrid MaxColumns="3" MinColumnWidth="220">
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Caps Lock ao iniciar" />
+              <ComboBox ItemsSource="{x:Static vm:PersonalizationViewModel.LockStates}" SelectedItem="{Binding CapsLock}" DisplayMemberPath="Label" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Num Lock ao iniciar" />
+              <ComboBox ItemsSource="{x:Static vm:PersonalizationViewModel.LockStates}" SelectedItem="{Binding NumLock}" DisplayMemberPath="Label" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Scroll Lock ao iniciar" />
+              <ComboBox ItemsSource="{x:Static vm:PersonalizationViewModel.LockStates}" SelectedItem="{Binding ScrollLock}" DisplayMemberPath="Label" />
+            </StackPanel>
+          </controls:AdaptiveUniformGrid>
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,0,0,10"
+                     Text="Se alguma tecla for alterada, as que estiverem em &quot;Não alterar&quot; começam desligadas. O firmware do computador pode influenciar o Num Lock." />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableStickyKeys}" Content="Desativar Teclas de Aderência (e o atalho de pressionar Shift cinco vezes)" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </controls:PageShell>
+</Page>

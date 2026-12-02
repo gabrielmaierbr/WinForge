@@ -1,0 +1,96 @@
+<Page x:Class="WinForge.Studio.Views.Pages.IsoSourcePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+      xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      Title="ISO de origem">
+  <controls:PageShell Title="ISO de origem"
+                      Subtitle="Escolha a ISO oficial do Windows"
+                      NextPageType="{x:Type pages:WindowsPage}"
+                      IsBusy="{Binding IsReading}">
+    <StackPanel>
+
+    <Grid Margin="0,8,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <ui:TextBox IsReadOnly="True" PlaceholderText="Nenhuma ISO escolhida" Icon="{ui:SymbolIcon Storage24}"
+                  Text="{Binding IsoPath, Mode=OneWay}" />
+      <ui:Button Grid.Column="1" Margin="12,0,0,0" Appearance="Primary" Content="Escolher ISO"
+                 Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding SelectIsoCommand}" />
+      <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="Ler novamente"
+                 Visibility="{Binding HasIsoPath, Converter={StaticResource BoolToVis}}"
+                 Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding InspectCommand}" />
+    </Grid>
+
+    <ui:InfoBar Margin="0,16,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
+                Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
+
+    <StackPanel Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Mídia" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <TextBlock TextWrapping="Wrap" Text="{Binding Summary}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:Button Content="Calcular SHA-256" Icon="{ui:SymbolIcon Shield24}" Command="{Binding ComputeHashCommand}" />
+            <TextBox Grid.Column="1" Margin="12,0,0,0" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                     VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas" Text="{Binding Sha256, Mode=OneWay}" />
+            <ui:ProgressRing Grid.Column="2" Margin="12,0,0,0" IsIndeterminate="True" Height="22" Width="22" VerticalAlignment="Center"
+                             Visibility="{Binding IsHashing, Converter={StaticResource BoolToVis}}" />
+          </Grid>
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0"
+                     Text="Compare o SHA-256 com o publicado pela Microsoft na página de download para confirmar que a ISO é oficial." />
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource WfCard}" Margin="0,12,0,0" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
+        <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
+      </Border>
+
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Edição que será instalada" />
+      <ListBox ItemsSource="{Binding Editions}" SelectedItem="{Binding SelectedEdition}" Background="Transparent" BorderThickness="0"
+               ItemContainerStyle="{StaticResource WfSelectableListItem}" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="40" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock VerticalAlignment="Center" FontSize="13" Text="{Binding Index, StringFormat=#{0}}"
+                         Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+              <StackPanel Grid.Column="1">
+                <TextBlock FontWeight="SemiBold" FontSize="14" Text="{Binding Label}" />
+                <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                  <Run Text="{Binding EditionId, Mode=OneWay}" />
+                  <Run Text=" · build " />
+                  <Run Text="{Binding FullBuild, Mode=OneWay}" />
+                  <Run Text=" · " />
+                  <Run Text="{Binding Architecture, Mode=OneWay}" />
+                  <Run Text=" · padrão " />
+                  <Run Text="{Binding DefaultLanguage, Mode=OneWay}" />
+                </TextBlock>
+              </StackPanel>
+              <Border Grid.Column="2" Style="{StaticResource WfChip}" VerticalAlignment="Center"
+                      Visibility="{Binding IsWindows11, Converter={StaticResource BoolToVis}}">
+                <TextBlock FontSize="11" Text="Windows 11" />
+              </Border>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0"
+                 Text="Home não ingressa em domínio nem hospeda Área de Trabalho Remota." />
+    </StackPanel>
+    </StackPanel>
+  </controls:PageShell>
+</Page>

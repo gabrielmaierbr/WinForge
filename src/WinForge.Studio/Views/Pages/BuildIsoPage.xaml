@@ -1,0 +1,111 @@
+<Page x:Class="WinForge.Studio.Views.Pages.BuildIsoPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+      xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      Title="Gerar ISO">
+  <controls:PageShell PreviousPageType="{x:Type pages:ExportPage}"
+                      Title="Gerar ISO"
+                      Subtitle="">
+    <StackPanel>
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Resumo" />
+      <Border Style="{StaticResource WfCard}">
+        <ItemsControl ItemsSource="{Binding Summary}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Symbol="Circle24" FontSize="9" Margin="0,4,10,0" VerticalAlignment="Top"
+                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+
+      <Border Style="{StaticResource WfCard}" Margin="0,12,0,0" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
+        <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
+      </Border>
+
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Arquivo de saída" />
+      <Border Style="{StaticResource WfCard}" IsEnabled="{Binding IsIdle}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Pasta" />
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:TextBox IsReadOnly="True" PlaceholderText="Escolha a pasta" Icon="{ui:SymbolIcon Folder24}" Text="{Binding OutputFolder, Mode=OneWay}" />
+            <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Escolher pasta" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseOutputFolderCommand}" />
+          </Grid>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Nome do arquivo" />
+          <ui:TextBox Text="{Binding OutputFileName, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0"
+                     Text="Precisa de espaço livre de cerca de duas vezes o tamanho da ISO mais os instaladores (pasta de trabalho temporária + ISO final)." />
+        </StackPanel>
+      </Border>
+
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Ferramentas" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Oscdimg" />
+              <TextBlock Style="{StaticResource WfHint}" Text="{Binding OscdimgPath, TargetNullValue=Não encontrado}" />
+            </StackPanel>
+            <ui:Button Grid.Column="1" Content="Localizar" Command="{Binding LocateOscdimgCommand}" />
+          </Grid>
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="WinForge Setup Center" />
+              <TextBlock Style="{StaticResource WfHint}" Text="{Binding SetupCenterPath, TargetNullValue=Não encontrado}" />
+            </StackPanel>
+            <ui:Button Grid.Column="1" Content="Localizar" Command="{Binding LocateSetupCenterCommand}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Style="{StaticResource WfCard}" Margin="0,16,0,0" Visibility="{Binding HasWeakening, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+          <TextBlock FontWeight="SemiBold" Text="Confirmação de segurança" />
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,4,0,8" Text="{Binding WeakeningText}" />
+          <CheckBox IsChecked="{Binding ConfirmWeakening}" Content="Entendo que essas opções reduzem a proteção do Windows e quero mantê-las." />
+        </StackPanel>
+      </Border>
+
+      <Grid Margin="0,20,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Visibility="{Binding IsBuilding, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="{Binding StageText}" />
+          <ProgressBar Margin="0,6,0,0" Height="6" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}" IsIndeterminate="{Binding IsIndeterminate}" />
+        </StackPanel>
+        <ui:Button Grid.Column="1" Margin="0,0,8,0" Content="Cancelar" Command="{Binding CancelCommand}"
+                   Visibility="{Binding IsBuilding, Converter={StaticResource BoolToVis}}" />
+        <ui:Button Grid.Column="2" Appearance="Primary" MinWidth="160" Content="Gerar ISO" Icon="{ui:SymbolIcon ArrowExportLtr24}" Command="{Binding BuildCommand}" />
+      </Grid>
+
+      <ui:InfoBar Margin="0,16,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
+                  Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
+      <ui:Button Margin="0,8,0,0" Content="Abrir pasta da ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenOutputFolderCommand}"
+                 Visibility="{Binding LastOutput, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
+    </StackPanel>
+  </controls:PageShell>
+</Page>

@@ -1,0 +1,97 @@
+using System.Globalization;
+using System.Text;
+using WinForge.Unattend.Personalization;
+
+namespace WinForge.Unattend.Scripts;
+
+/// <summary>
+/// Script do specialize que grava valores de registro planejados (perfil padrão carregado
+/// temporariamente, HKLM, tela de logon) e passos fixos. ASCII; log por valor.
+/// </summary>
+public static class RegistryScriptBuilder
+{
+    public static string Build(string title, string logFileName, IReadOnlyList<RegistryEdit> edits, IReadOnlyCollection<ScriptStep> steps)
+    {
+        ArgumentNullException.ThrowIfNull(edits);
+        ArgumentNullException.ThrowIfNull(steps);
+        var sb = new StringBuilder();
+        sb.AppendLine(CultureInfo.InvariantCulture, $"# Gerado pelo WinForge ({title}). Nao editar. Gravar na midia em UTF-8 com BOM.");
+        sb.AppendLine("$ErrorActionPreference = 'Continue'");
+        sb.AppendLine("$logDir = Join-Path $env:ProgramData 'WinForge\\Logs'");
+        sb.AppendLine("New-Item -ItemType Directory -Force -Path $logDir | Out-Null");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"$log = Join-Path $logDir {Q(logFileName)}");
+        sb.AppendLine("function Write-WfLog([string]$message) { ('{0:o} {1}' -f (Get-Date), $message) | Add-Content -Path $log -Encoding UTF8 }");
+        sb.AppendLine();
+        sb.AppendLine("$edits = @(");
+        foreach (var e in edits)
+        {
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  @{{ Id = {Q(e.SettingId)}; Hive = {Q(e.Hive.ToString())}; Key = {Q(e.Key)}; Name = {Q(e.Name)}; Kind = {Q(e.Kind.ToString())}; Value = {Q(e.Value)} }}");
+        }
+
+        sb.AppendLine(")");
+        sb.AppendLine("""
+            $roots = @{
+              DefaultUser = 'Registry::HKEY_USERS\WinForgeDefault'
+              Machine     = 'Registry::HKEY_LOCAL_MACHINE'
+              LogonScreen = 'Registry::HKEY_USERS\.DEFAULT'
+            }
+
+            $needsDefault = @($edits | Where-Object { $_.Hive -eq 'DefaultUser' }).Count -gt 0
+            if ($needsDefault) {
+              $hive = Join-Path $env:SystemDrive 'Users\Default\NTUSER.DAT'
+              & reg.exe load 'HKU\WinForgeDefault' $hive | Out-Null
+              if ($LASTEXITCODE -ne 0) { Write-WfLog "Falha ao carregar o perfil padrao: $hive" }
+            }
+
+            try {
+              foreach ($e in $edits) {
+                $path = Join-Path $roots[$e.Hive] $e.Key
+                try {
+                  if (-not (Test-Path -LiteralPath $path)) { New-Item -Path $path -Force | Out-Null }
+                  if ($e.Name -eq '') {
+                    Set-Item -LiteralPath $path -Value $e.Value
+                  } else {
+                    $type = if ($e.Kind -eq 'DWord') { 'DWord' } else { 'String' }
+                    $value = if ($e.Kind -eq 'DWord') { [int]$e.Value } else { [string]$e.Value }
+                    New-ItemProperty -LiteralPath $path -Name $e.Name -Value $value -PropertyType $type -Force | Out-Null
+                  }
+                  Write-WfLog ("OK {0}: {1}\{2}\{3} = {4}" -f $e.Id, $e.Hive, $e.Key, $e.Name, $e.Value)
+                } catch {
+                  Write-WfLog ("FALHA {0}: {1}\{2}\{3} - {4}" -f $e.Id, $e.Hive, $e.Key, $e.Name, $_.Exception.Message)
+                }
+              }
+            } finally {
+              if ($needsDefault) {
+                [GC]::Collect()
+                [GC]::WaitForPendingFinalizers()
+                & reg.exe unload 'HKU\WinForgeDefault' | Out-Null
+              }
+            }
+            """);
+
+        if (steps.Contains(ScriptStep.RemoveEdgeDesktopShortcut))
+        {
+            sb.AppendLine("""
+
+                $lnk = Join-Path $env:PUBLIC 'Desktop\Microsoft Edge.lnk'
+                if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force; Write-WfLog 'Atalho do Edge removido da area de trabalho publica' }
+                """);
+        }
+
+        if (steps.Contains(ScriptStep.EnableRemoteDesktopFirewallRules))
+        {
+            sb.AppendLine("""
+
+                # Grupo "Area de Trabalho Remota" pelo identificador neutro (independe do idioma).
+                try { Enable-NetFirewallRule -Group '@FirewallAPI.dll,-28752' -ErrorAction Stop; Write-WfLog 'Firewall: regras de Area de Trabalho Remota ativadas' }
+                catch { Write-WfLog "Firewall: falha ao ativar regras de RDP - $($_.Exception.Message)" }
+                """);
+        }
+
+        sb.AppendLine();
+        sb.AppendLine(CultureInfo.InvariantCulture, $"Write-WfLog {Q("Fim: " + title)}");
+        return sb.ToString().Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal);
+    }
+
+    private static string Q(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
+}

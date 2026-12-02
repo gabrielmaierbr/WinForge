@@ -1,0 +1,93 @@
+<Page x:Class="WinForge.Studio.Views.Pages.HomePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+      xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      Title="Início">
+  <controls:PageShell Title="Bem-vindo ao WinForge Studio"
+                      Subtitle="Crie o arquivo de resposta do Windows, inclua seus instaladores e gere uma ISO personalizada. A ISO original nunca é modificada."
+                      NextPageType="{x:Type pages:IsoSourcePage}"
+                      NextLabel="Começar">
+    <StackPanel>
+
+    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Projeto" />
+    <Border Style="{StaticResource WfCard}" Margin="0,0,12,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,24,0">
+          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Nome do projeto" />
+          <ui:TextBox MaxWidth="420" HorizontalAlignment="Left" MinWidth="320"
+                      Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+        <!-- Ações do projeto numa linha, alinhadas à direita; a principal (Salvar) fica na ponta. -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+          <ui:Button Margin="0,0,8,0" Content="Novo" Icon="{ui:SymbolIcon DocumentAdd24}" Command="{Binding NewProjectCommand}" />
+          <ui:Button Margin="0,0,8,0" Content="Abrir" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenProjectCommand}" />
+          <ui:Button Margin="0,0,8,0" Content="Importar XML" Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportXmlCommand}" />
+          <ui:Button Margin="0,0,8,0" Content="Salvar como" Icon="{ui:SymbolIcon SaveEdit24}" Command="{Binding SaveProjectAsCommand}" />
+          <ui:Button Appearance="Primary" Content="Salvar" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveProjectCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ui:InfoBar Margin="0,12,12,0" IsClosable="False" IsOpen="{Binding HasStatus}"
+                Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
+
+    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Como funciona" />
+    <ItemsControl ItemsSource="{Binding Steps}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <controls:AdaptiveUniformGrid MaxColumns="4" MinColumnWidth="230" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <ui:CardAction Margin="0,0,12,12" Padding="16" IsChevronVisible="False"
+                         VerticalAlignment="Stretch" VerticalContentAlignment="Top"
+                         Command="{Binding DataContext.OpenStepCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                         CommandParameter="{Binding}">
+            <StackPanel>
+              <Grid>
+                <Border Style="{StaticResource WfStepBadge}" HorizontalAlignment="Left">
+                  <TextBlock Text="{Binding Number}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                </Border>
+                <ui:SymbolIcon Symbol="{Binding Icon}" FontSize="22" HorizontalAlignment="Right"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+              </Grid>
+              <TextBlock Margin="0,14,0,0" FontSize="15" FontWeight="SemiBold" Text="{Binding Title}"
+                         Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+              <TextBlock Margin="0,6,0,0" FontSize="12.5" TextWrapping="Wrap" MinHeight="52" Text="{Binding Description}"
+                         Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+              <Border Style="{StaticResource WfChip}" Margin="0,10,0,0">
+                <TextBlock FontSize="11" Text="{Binding Stage}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+              </Border>
+            </StackPanel>
+          </ui:CardAction>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Depois da instalação do Windows" />
+    <Border Style="{StaticResource WfCard}" Margin="0,0,12,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ui:SymbolIcon Symbol="Desktop24" FontSize="32" Margin="0,0,20,0" VerticalAlignment="Center"
+                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        <StackPanel Grid.Column="1">
+          <TextBlock FontSize="15" FontWeight="SemiBold" Text="WinForge Setup Center"
+                     Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+          <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Style="{StaticResource WfSubtitle}"
+                     Text="No primeiro acesso à área de trabalho, instala os aplicativos escolhidos em fila, mostra o progresso e oferece um painel opcional de rede, nome do computador, domínio, diagnóstico e BitLocker." />
+        </StackPanel>
+      </Grid>
+    </Border>
+    </StackPanel>
+  </controls:PageShell>
+</Page>

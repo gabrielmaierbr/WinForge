@@ -1,0 +1,95 @@
+<Page x:Class="WinForge.Studio.Views.Pages.DriversPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+      xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      xmlns:vm="clr-namespace:WinForge.Studio.ViewModels"
+      Title="Drivers">
+  <controls:PageShell Title="Drivers"
+                      Subtitle=""
+                      NextPageType="{x:Type pages:ExportPage}"
+                      PreviousPageType="{x:Type pages:ApplicationsPage}"
+                      IsBusy="{Binding IsBusy}">
+    <StackPanel>
+      <ui:InfoBar Margin="0,4,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
+                  Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
+
+      <!-- Backup deste computador -->
+      <Grid Margin="0,16,0,12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0" VerticalAlignment="Center" Text="Backup deste computador" />
+        <ui:Button Grid.Column="1" Content="Listar drivers" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ListCommand}" />
+      </Grid>
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <TextBlock TextWrapping="Wrap" Text="{Binding InventorySummary, TargetNullValue='Clique em Listar drivers para ver os drivers de terceiros instalados neste computador.'}" />
+
+          <StackPanel Visibility="{Binding HasDrivers, Converter={StaticResource BoolToVis}}">
+            <Grid Margin="0,12,0,6">
+              <TextBlock Style="{StaticResource WfHint}" VerticalAlignment="Center" Text="{Binding SelectionText}" />
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <ui:Button Margin="0,0,8,0" Padding="10,4" Content="Marcar todos" Command="{Binding SelectAllCommand}" CommandParameter="all" />
+                <ui:Button Padding="10,4" Content="Desmarcar todos" Command="{Binding SelectAllCommand}" CommandParameter="none" />
+              </StackPanel>
+            </Grid>
+            <Border MaxHeight="360" BorderThickness="1" CornerRadius="6" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Drivers}" Margin="8,4">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:DriverRowViewModel}">
+                      <CheckBox Margin="0,4" IsChecked="{Binding IsSelected}">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Name}" />
+                          <TextBlock Style="{StaticResource WfHint}" Text="{Binding Details}" />
+                        </StackPanel>
+                      </CheckBox>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Border>
+
+            <Grid Margin="0,16,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ui:TextBox IsReadOnly="True" PlaceholderText="Escolha onde salvar"
+                          Icon="{ui:SymbolIcon Folder24}" Text="{Binding DestinationFolder, Mode=OneWay}" />
+              <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Escolher pasta" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseDestinationCommand}" />
+              <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Primary" Content="Fazer backup" Icon="{ui:SymbolIcon Save24}" Command="{Binding ExportCommand}" />
+            </Grid>
+            <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                       Text="{Binding DestinationWarning}" Visibility="{Binding HasDestinationWarning, Converter={StaticResource BoolToVis}}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Backup na ISO -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Levar um backup na ISO" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <TextBlock TextWrapping="Wrap" Text="Depois de instalar o Windows, o Setup Center oferece restaurar estes drivers" />
+          <StackPanel Margin="0,12,0,0" Visibility="{Binding HasIncludedBackup, Converter={StaticResource BoolToVis}}">
+            <TextBlock FontWeight="SemiBold" Text="{Binding IncludedSummary}" />
+            <TextBlock Style="{StaticResource WfHint}" Text="{Binding IncludedBackup}" />
+            <TextBlock Style="{StaticResource WfHint}" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       Text="{Binding IncludedProblems}" />
+          </StackPanel>
+          <StackPanel Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+            <ui:Button Margin="0,0,8,0" Content="Não levar" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding RemoveBackupCommand}"
+                       Visibility="{Binding HasIncludedBackup, Converter={StaticResource BoolToVis}}" />
+            <ui:Button Margin="0,0,8,0" Content="Usar o backup que acabei de fazer" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding UseLastBackupCommand}"
+                       Visibility="{Binding CanUseLastBackup, Converter={StaticResource BoolToVis}}" />
+            <ui:Button Appearance="Primary" Content="Escolher backup" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseBackupCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </controls:PageShell>
+</Page>

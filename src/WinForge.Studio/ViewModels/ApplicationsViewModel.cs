@@ -1,0 +1,408 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Net.Http;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using WinForge.Application.Installers;
+using WinForge.Core.Applications;
+using WinForge.Core.Validation;
+using WinForge.Studio.Services;
+using WinForge.Windows.Installers;
+using WinForge.Windows.Security;
+using Wpf.Ui.Controls;
+
+namespace WinForge.Studio.ViewModels;
+
+/// <summary>
+/// Aplicativos: biblioteca (winget download na criação), pasta local e fila única.
+/// Nada vem marcado. Nada é executado neste computador.
+/// </summary>
+public sealed partial class ApplicationsViewModel : ObservableObject
+{
+    private readonly IToastService _toast;
+    private readonly ProjectSession _session;
+    private readonly IDialogService _dialogs;
+    private readonly PackageFolderImportService _importer;
+    private bool _loading;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SelectFolderCommand), nameof(RefreshFolderCommand), nameof(DownloadSelectedCommand))]
+    private bool _isBusy;
+
+    [ObservableProperty]
+    private string? _installerFolder;
+
+    [ObservableProperty]
+    private string _folderNotes = string.Empty;
+
+    [ObservableProperty]
+    private string _summary = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    private StatusMessage? _status;
+
+    [ObservableProperty]
+    private bool _hasIssues;
+
+    [ObservableProperty]
+    private bool _hasRows;
+
+    public ApplicationsViewModel(ProjectSession session, IDialogService dialogs, PackageFolderImportService importer, IToastService toast)
+    {
+        _toast = toast;
+        ArgumentNullException.ThrowIfNull(session);
+        _session = session;
+        _dialogs = dialogs;
+        _importer = importer;
+        foreach (var app in AppLibraryCatalog.All)
+        {
+            var item = new LibraryItemViewModel(app);
+            item.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(LibraryItemViewModel.IsSelected))
+                {
+                    DownloadSelectedCommand.NotifyCanExecuteChanged();
+                }
+            };
+            Library.Add(item);
+        }
+
+        foreach (var category in AppLibraryCatalog.Categories)
+        {
+            Categories.Add(new LibraryCategoryViewModel(category, [.. Library.Where(i => i.App.Category == category)]));
+        }
+
+        session.ProjectReplaced += (_, _) => Load();
+        Load();        _ = LoadWebIconsAsync();
+    }
+
+    /// <summary>Ícones dos sites (só exibição). Já em cache: carrega sem rede.</summary>
+    private async Task LoadWebIconsAsync()
+    {
+        var tasks = Library.Where(static i => i.App.IconUrl is not null)
+            .Select(async item => item.WebIcon = await WebIconService.LoadAsync(item.App.IconUrl!, CancellationToken.None).ConfigureAwait(true));
+        await Task.WhenAll(tasks).ConfigureAwait(true);
+    }
+
+    public ObservableCollection<LibraryItemViewModel> Library { get; } = [];
+
+    public ObservableCollection<LibraryCategoryViewModel> Categories { get; } = [];
+
+    public ObservableCollection<PackageRowViewModel> Rows { get; } = [];
+
+    public ObservableCollection<ValidationIssue> Issues { get; } = [];
+
+    public bool HasStatus => Status is not null;
+
+    public string CacheFolder { get; } = WingetDownloadService.DefaultCacheRoot;
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task SelectFolderAsync()
+    {
+        var folder = _dialogs.OpenFolder("Escolher a pasta com os instaladores");
+        if (folder is null)
+        {
+            return;
+        }
+
+        InstallerFolder = folder;
+        await ImportAsync().ConfigureAwait(true);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRefresh))]
+    private Task RefreshFolderAsync() => ImportAsync();
+
+    private bool CanRefresh() => !IsBusy && !string.IsNullOrWhiteSpace(InstallerFolder);
+
+    [RelayCommand(CanExecute = nameof(CanDownload))]
+    private async Task DownloadSelectedAsync()
+    {
+        var pending = Library.Where(static i => i.IsSelected && i.CanSelect).ToList();
+        if (pending.Count == 0)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            if (pending.Any(static i => i.App.Direct is null) && !await WingetDownloadService.IsAvailableAsync(CancellationToken.None).ConfigureAwait(true))
+            {
+                Status = new StatusMessage("winget não encontrado",
+                    "Instale o \"Instalador de Aplicativos\" (App Installer) da Microsoft Store para usar a biblioteca.", InfoBarSeverity.Error);
+                return;
+            }
+
+            var ok = 0;
+            foreach (var item in pending)
+            {
+                var done = 0;
+                var notes = new List<string>();
+                var total = item.App.Direct is null ? item.WingetIds.Count : 1;
+                if (item.App.Direct is { } direct)
+                {
+                    try
+                    {
+                        var progress = new Progress<string>(message => item.Status = message);
+                        var download = await DirectDownloadService.DownloadAsync(item.App.Id, direct, CacheFolder, progress, CancellationToken.None).ConfigureAwait(true);
+                        RemoveRowsFor(DirectInstaller.SourceId(item.App.Id));
+                        var taken = new HashSet<string>(Rows.Select(static r => r.ToPackage().Id), StringComparer.OrdinalIgnoreCase);
+                        AddRow(new PackageRowViewModel(LibraryPackageFactory.CreateDirect(
+                            item.App, download.InstallerPath, download.PackageFolder!, download.SizeBytes, direct.Publisher, taken)));
+                        done = 1;
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException
+                        or TimeoutException or HttpRequestException or TaskCanceledException)
+                    {
+                        notes.Add($"{item.Name}: {ex.Message}");
+                    }
+                }
+
+                for (var i = 0; i < item.WingetIds.Count; i++)
+                {
+                    var wingetId = item.WingetIds[i];
+                    item.Status = item.WingetIds.Count == 1 ? "Baixando…" : $"Baixando {i + 1} de {item.WingetIds.Count}…";
+                    try
+                    {
+                        var download = await WingetDownloadService.DownloadAsync(wingetId, CacheFolder, CancellationToken.None).ConfigureAwait(true);
+                        var manifest = WingetManifestReader.Parse(download.ManifestText);
+                        if (!LibraryPackageFactory.IsSupported(manifest.InstallerType))
+                        {
+                            notes.Add($"{wingetId}: tipo \"{manifest.InstallerType}\" não suportado");
+                            continue;
+                        }
+
+                        var signer = await Task.Run(() => AuthenticodeInspector.GetValidSigner(download.InstallerPath)).ConfigureAwait(true);
+                        RemoveRowsFor(wingetId);
+                        var taken = new HashSet<string>(Rows.Select(static r => r.ToPackage().Id), StringComparer.OrdinalIgnoreCase);
+                        var package = LibraryPackageFactory.Create(item.App, wingetId, manifest, download.InstallerPath, download.SizeBytes, signer, taken, download.PackageFolder);
+                        AddRow(new PackageRowViewModel(package));
+                        if (done == 0)
+                        {
+                            item.InstallerIcon = await LibraryIconService.LoadAsync(wingetId, download.InstallerPath, refresh: true).ConfigureAwait(true) ?? item.InstallerIcon;
+                        }
+
+                        done++;
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or TimeoutException)
+                    {
+                        notes.Add($"{wingetId}: {ex.Message}");
+                    }
+                }
+
+                item.IsDownloaded = done > 0;
+                item.IsSelected = false;
+                item.Status = done == total
+                    ? "Baixado e incluído na fila"
+                    : done == 0 ? "Falhou" : $"Baixado {done} de {total}";
+                if (notes.Count > 0)
+                {
+                    Status = new StatusMessage($"Problemas em {item.Name}", string.Join(" · ", notes), InfoBarSeverity.Warning);
+                }
+
+                ok += done;
+            }
+
+            Push();
+            if (ok > 0)
+            {
+                Status = null;
+                _toast.Success("Download concluído", ok == 1 ? "1 pacote baixado e incluído na fila." : $"{ok} pacotes baixados e incluídos na fila.");
+            }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private bool CanDownload() => !IsBusy && Library.Any(static i => i.IsSelected && i.CanSelect);
+
+    private bool CanRun() => !IsBusy;
+
+    [RelayCommand]
+    private void MoveUp(PackageRowViewModel? row) => Move(row, -1);
+
+    [RelayCommand]
+    private void MoveDown(PackageRowViewModel? row) => Move(row, +1);
+
+    [RelayCommand]
+    private void Remove(PackageRowViewModel? row)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        Rows.Remove(row);
+        foreach (var item in Library.Where(i => i.Owns(row.WingetId)))
+        {
+            item.IsDownloaded = Rows.Any(r => item.Owns(r.WingetId));
+            item.Status = item.IsDownloaded ? item.Status : string.Empty;
+        }
+
+        Renumber();
+        Push();
+    }
+
+    private void Move(PackageRowViewModel? row, int delta)
+    {
+        if (row is null)
+        {
+            return;
+        }
+
+        var index = Rows.IndexOf(row);
+        var target = index + delta;
+        if (index < 0 || target < 0 || target >= Rows.Count)
+        {
+            return;
+        }
+
+        Rows.Move(index, target);
+        Renumber();
+        Push();
+    }
+
+    private async Task ImportAsync()
+    {
+        if (string.IsNullOrWhiteSpace(InstallerFolder))
+        {
+            return;
+        }
+
+        IsBusy = true;
+        Status = new StatusMessage("Lendo a pasta", "Conferindo instaladores e assinaturas digitais. Nada é executado.", InfoBarSeverity.Informational);
+        try
+        {
+            var result = await _importer.ImportAsync(InstallerFolder, CancellationToken.None).ConfigureAwait(true);
+            var current = Rows.Select(static r => r.ToPackage()).ToList();
+            var merged = PackageFolderImportService.Merge(current, result.Packages);
+            ReplaceRows(merged);
+            FolderNotes = string.Join(Environment.NewLine, result.Notes);
+            Push();
+            var count = result.Packages.Count;
+            Status = null;
+            _toast.Success("Pasta lida",
+                count == 1 ? "1 instalador encontrado. Marque o que deve entrar na fila." : $"{count} instaladores encontrados. Marque os que devem entrar na fila.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Status = new StatusMessage("Não foi possível ler a pasta", ex.Message, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void AddRow(PackageRowViewModel row)
+    {
+        row.PropertyChanged += OnRowChanged;
+        Rows.Add(row);
+        Renumber();
+    }
+
+    private void RemoveRowsFor(string wingetId)
+    {
+        foreach (var row in Rows.Where(r => r.WingetId == wingetId).ToList())
+        {
+            Rows.Remove(row);
+        }
+    }
+
+    private void ReplaceRows(IEnumerable<InstallerPackage> packages)
+    {
+        foreach (var row in Rows)
+        {
+            row.PropertyChanged -= OnRowChanged;
+        }
+
+        Rows.Clear();
+        foreach (var p in packages)
+        {
+            AddRow(new PackageRowViewModel(p));
+        }
+    }
+
+    private void Renumber()
+    {
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            Rows[i].Order = i + 1;
+        }
+
+        HasRows = Rows.Count > 0;
+    }
+
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!_loading && e.PropertyName is nameof(PackageRowViewModel.Include) or nameof(PackageRowViewModel.Mode) or nameof(PackageRowViewModel.ArgumentsText))
+        {
+            Push();
+        }
+    }
+
+    private void Push()
+    {
+        var settings = new ApplicationsSettings(InstallerFolder, [.. Rows.Select(static r => r.ToPackage())]);
+        _session.Update(p => p with { Applications = settings });
+        Refresh(settings);
+    }
+
+    private void Load()
+    {
+        _loading = true;
+        var settings = _session.Project.Applications;
+        InstallerFolder = settings.InstallerFolder;
+        ReplaceRows(settings.Packages);
+        var downloaded = new HashSet<string>(settings.Packages.Where(static p => p.WingetId is not null).Select(static p => p.WingetId!), StringComparer.OrdinalIgnoreCase);
+        foreach (var item in Library)
+        {
+            item.IsSelected = false;
+            item.IsDownloaded = item.WingetIds.Any(downloaded.Contains);
+            item.Status = item.IsDownloaded ? "Baixado" : string.Empty;
+        }
+
+        _ = LoadIconsAsync(settings.Packages);
+
+        FolderNotes = string.Empty;
+        Status = null;
+        _loading = false;
+        Refresh(settings);
+    }
+
+    /// <summary>Recupera os ícones já extraídos (ou extrai) dos instaladores da biblioteca no projeto.</summary>
+    private async Task LoadIconsAsync(IReadOnlyList<InstallerPackage> packages)
+    {
+        foreach (var item in Library)
+        {
+            var package = packages.FirstOrDefault(p => item.Owns(p.WingetId));
+            item.InstallerIcon = package is null
+                ? null
+                : await LibraryIconService.LoadAsync(package.WingetId!, package.MainFile, refresh: false).ConfigureAwait(true);
+        }
+    }
+
+    private void Refresh(ApplicationsSettings settings)
+    {
+        var queue = settings.Queue.ToList();
+        Summary = queue.Count switch
+        {
+            0 => "Nenhum aplicativo na fila.",
+            1 => $"1 aplicativo na fila · {PackageRowViewModel.FormatSize(queue.Sum(static p => p.SizeBytes))}",
+            _ => $"{queue.Count} aplicativos na fila · {PackageRowViewModel.FormatSize(queue.Sum(static p => p.SizeBytes))}",
+        };
+
+        Issues.Clear();
+        foreach (var issue in ApplicationsValidator.Validate(settings))
+        {
+            Issues.Add(issue);
+        }
+
+        HasIssues = Issues.Count > 0;
+        RefreshFolderCommand.NotifyCanExecuteChanged();
+    }
+}

@@ -1,0 +1,107 @@
+using System.Globalization;
+using WinForge.Core.Personalization;
+using static WinForge.Unattend.Personalization.RegistryHive;
+using static WinForge.Unattend.Personalization.RegistryValueKind;
+
+namespace WinForge.Unattend.Personalization;
+
+/// <summary>
+/// Converte as escolhas em valores de registro exatos. Opções em Preserve/false não geram nada.
+/// Mecanismos são candidatos (docs/01): validar por build no notebook.
+/// </summary>
+public static class PersonalizationPlanner
+{
+    private const string Advanced = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+
+    public static IReadOnlyList<RegistryEdit> Plan(PersonalizationSettings s)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        var edits = new List<RegistryEdit>();
+
+        void Add(string id, RegistryHive hive, string key, string name, RegistryValueKind kind, string value) =>
+            edits.Add(new RegistryEdit(id, hive, key, name, kind, value));
+
+        if (s.ShowFileExtensions)
+        {
+            Add("explorer.extensions", DefaultUser, Advanced, "HideFileExt", DWord, "0");
+        }
+
+        if (s.OpenExplorerToThisPc)
+        {
+            Add("explorer.thisPc", DefaultUser, Advanced, "LaunchTo", DWord, "1");
+        }
+
+        if (s.ClassicContextMenu)
+        {
+            Add("explorer.classicMenu", DefaultUser,
+                @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", string.Empty, Text, string.Empty);
+        }
+
+        if (s.DisableMouseAcceleration)
+        {
+            Add("mouse.acceleration", DefaultUser, @"Control Panel\Mouse", "MouseSpeed", Text, "0");
+            Add("mouse.acceleration", DefaultUser, @"Control Panel\Mouse", "MouseThreshold1", Text, "0");
+            Add("mouse.acceleration", DefaultUser, @"Control Panel\Mouse", "MouseThreshold2", Text, "0");
+        }
+
+        if (s.RemoveEdgeDesktopShortcut)
+        {
+            Add("desktop.edgeShortcut", Machine, @"SOFTWARE\Policies\Microsoft\EdgeUpdate", "CreateDesktopShortcutDefault", DWord, "0");
+        }
+
+        var searchMode = s.TaskbarSearch switch
+        {
+            TaskbarSearchMode.Hidden => "0",
+            TaskbarSearchMode.IconOnly => "1",
+            TaskbarSearchMode.Full => "2",
+            TaskbarSearchMode.Compact => "3",
+            _ => null,
+        };
+        if (searchMode is not null)
+        {
+            Add("taskbar.search", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", DWord, searchMode);
+        }
+
+        if (s.AlignTaskbarLeft)
+        {
+            Add("taskbar.left", DefaultUser, Advanced, "TaskbarAl", DWord, "0");
+        }
+
+        if (s.HideTaskViewButton)
+        {
+            Add("taskbar.taskView", DefaultUser, Advanced, "ShowTaskViewButton", DWord, "0");
+        }
+
+        if (s.DisableWidgets)
+        {
+            Add("taskbar.widgets", Machine, @"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", DWord, "0");
+        }
+
+        if (s.ShowEndTaskInTaskbar)
+        {
+            Add("taskbar.endTask", DefaultUser, Advanced + @"\TaskbarDeveloperSettings", "TaskbarEndTask", DWord, "1");
+        }
+
+        if (s.DisableWebSearch)
+        {
+            Add("search.bing", DefaultUser, @"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", DWord, "1");
+        }
+
+        if (s.CapsLock != LockKeyState.Preserve || s.NumLock != LockKeyState.Preserve || s.ScrollLock != LockKeyState.Preserve)
+        {
+            // Bits: 1 = Caps, 2 = Num, 4 = Scroll. "Não alterar" conta como desligado neste valor único.
+            var bits = (s.CapsLock == LockKeyState.On ? 1 : 0) | (s.NumLock == LockKeyState.On ? 2 : 0) | (s.ScrollLock == LockKeyState.On ? 4 : 0);
+            var value = bits.ToString(CultureInfo.InvariantCulture);
+            Add("keyboard.lockKeys", DefaultUser, @"Control Panel\Keyboard", "InitialKeyboardIndicators", Text, value);
+            Add("keyboard.lockKeys", LogonScreen, @"Control Panel\Keyboard", "InitialKeyboardIndicators", Text, value);
+        }
+
+        if (s.DisableStickyKeys)
+        {
+            // 506 = recurso desligado e atalho Shift×5 desativado.
+            Add("accessibility.stickyKeys", DefaultUser, @"Control Panel\Accessibility\StickyKeys", "Flags", Text, "506");
+        }
+
+        return edits;
+    }
+}

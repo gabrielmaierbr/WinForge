@@ -1,0 +1,152 @@
+# ============================================================
+# WinForge — .gitignore
+# Nunca versionar: ISOs/imagens do Windows, instaladores de terceiros,
+# segredos/credenciais, binários e artefatos de build.
+# ============================================================
+
+## --- Build .NET / Visual Studio ---
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+dist/
+out/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+_ReSharper*/
+*.DotSettings.user
+.idea/
+*.swp
+project.lock.json
+project.fragment.lock.json
+*.nupkg
+*.snupkg
+.nuget/packages/
+
+## --- Testes / cobertura ---
+TestResults/
+[Tt]est[Rr]esult*/
+coverage/
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+*.trx
+
+## --- Imagens do Windows e mídias (NUNCA no repositório) ---
+*.iso
+*.img
+*.wim
+*.esd
+*.swm
+*.vhd
+*.vhdx
+*.avhdx
+*.vmdk
+*.vdi
+*.qcow2
+*.ova
+*.ovf
+
+## --- Instaladores de terceiros e binários soltos ---
+*.msi
+*.msp
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.cab
+*.exe
+*.dll
+*.pdb
+*.zip
+*.7z
+*.rar
+# Pastas locais de instaladores / staging / workspace — só na raiz do repositório.
+# (Sem a barra inicial elas pegavam src/**/Installers e src/**/Staging, que são código.)
+/Installers/
+/installers/
+/staging/
+/workspace/
+/WinForgeDeployment/
+/$OEM$/
+# Fixtures de teste próprios podem ser liberados explicitamente:
+!tests/fixtures/**
+
+## --- Segredos e credenciais ---
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*.cer
+*.crt
+secrets.json
+*.secrets.json
+appsettings.*.local.json
+credentials*.json
+*.publishsettings
+# Arquivos de resposta e perfis gerados localmente podem conter senhas/chaves
+autounattend.xml
+unattend.xml
+*.winforge.json
+deployment.json
+packages.json
+state.json
+provisioning-profile.json
+report.json
+driver-backup.json
+# Exceções: amostras anonimizadas e fixtures
+!samples/**
+!tests/fixtures/**
+# Blobs de Offline Domain Join e perfis Wi-Fi
+*.odj
+*.djoin
+Wi-Fi-*.xml
+WLANProfile*.xml
+
+## --- Claude Code (configurações locais) ---
+.claude/settings.local.json
+
+## --- Obsidian (estado local do cofre) ---
+vault/**/.obsidian/workspace.json
+vault/**/.obsidian/workspace-mobile.json
+vault/**/.obsidian/cache
+vault/**/.trash/
+
+## --- Imagens soltas na raiz ---
+# Rascunhos/prints colocados na raiz não entram no repositório.
+# Imagens de referência ficam em vault/WinForge/07-Referencias/anexos/ e src/**/Assets/.
+/*.png
+/*.jpg
+/*.jpeg
+/*.gif
+/*.bmp
+/*.webp
+
+## --- Sistema operacional ---
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Documentação e cofre (Obsidian) ficam só no PC do autor; no repositório, só o README
+/docs/
+/vault/
+*.md
+!/README.md
+
+# Pacotes de Release gerados pelo build.bat
+/release/

@@ -1,0 +1,108 @@
+<Page x:Class="WinForge.Studio.Views.Pages.SecurityPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+      xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      xmlns:vm="clr-namespace:WinForge.Studio.ViewModels"
+      Title="Segurança e sistema">
+  <Page.Resources>
+    <Style x:Key="WfOption" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+      <Setter Property="Margin" Value="0,5" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style x:Key="WfRisk" TargetType="TextBlock" BasedOn="{StaticResource WfHint}">
+      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+  </Page.Resources>
+
+  <controls:PageShell PreviousPageType="{x:Type pages:PersonalizationPage}"
+                      Title="Segurança e sistema"
+                      Subtitle=""
+                      NextPageType="{x:Type pages:DebloatPage}">
+    <StackPanel>
+      <ui:InfoBar Margin="0,4,0,0" IsClosable="False" Severity="Warning" IsOpen="{Binding HasWeakening}"
+                  Title="Proteção reduzida" Message="{Binding WeakeningSummary}" />
+
+      <!-- Proteção -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Proteção" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartAppControl}">
+            <StackPanel>
+              <TextBlock Text="Desativar o Controle Inteligente de Aplicativos (Smart App Control)" />
+              <TextBlock Style="{StaticResource WfRisk}" Text="Apps não confiáveis passam a rodar sem bloqueio. Reativar pode exigir reinstalar o Windows." />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartScreenWindows}">
+            <StackPanel>
+              <TextBlock Text="Desativar o SmartScreen do Windows" />
+              <TextBlock Style="{StaticResource WfRisk}" Text="Arquivos e apps baixados deixam de ser verificados por reputação." />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartScreenEdge}">
+            <StackPanel>
+              <TextBlock Text="Desativar o SmartScreen do Edge" />
+              <TextBlock Style="{StaticResource WfRisk}" Text="Sites de phishing e downloads maliciosos deixam de ser bloqueados no Edge." />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding PreventDeviceEncryption}">
+            <StackPanel>
+              <TextBlock Text="Evitar a criptografia automática do dispositivo (BitLocker)" />
+              <TextBlock Style="{StaticResource WfRisk}" Text="Dados ficam legíveis se o disco for furtado. Não descriptografa volumes que já estejam criptografados." />
+            </StackPanel>
+          </CheckBox>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Isolamento de núcleo — Integridade de Memória" />
+          <ComboBox Width="360" HorizontalAlignment="Left"
+                    ItemsSource="{x:Static vm:SecurityViewModel.MemoryIntegrityModes}" SelectedItem="{Binding MemoryIntegrity}" DisplayMemberPath="Label" />
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0"
+                     Text="Desativar reduz a proteção contra código malicioso no kernel. Ativar pode bloquear drivers incompatíveis e exige reinício." />
+        </StackPanel>
+      </Border>
+
+      <!-- Sistema -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Sistema" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFastStartup}" Content="Desativar a inicialização rápida" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding EnableLongPaths}" Content="Ativar caminhos longos (mais de 260 caracteres)" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding EnableRemoteDesktop}">
+            <StackPanel>
+              <TextBlock Text="Ativar a Área de Trabalho Remota (RDP), com autenticação em nível de rede" />
+              <TextBlock Style="{StaticResource WfRisk}" Text="Abre o acesso remoto na rede local. Nunca exponha à internet nem crie redirecionamento de porta." />
+            </StackPanel>
+          </CheckBox>
+          <ui:InfoBar Margin="28,4,0,4" IsClosable="False" Severity="Error" IsOpen="{Binding IsHomeEdition}"
+                      Title="Edição Home" Message="A edição escolhida na ISO não hospeda Área de Trabalho Remota." />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SetRemoteSignedPolicy}">
+            <StackPanel>
+              <TextBlock Text="Definir a política do PowerShell como RemoteSigned" />
+              <TextBlock Style="{StaticResource WfRisk}" Text="Permite rodar scripts locais. Não é uma barreira de segurança; políticas de grupo têm prioridade." />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableWpbt}" Content="Desativar a execução da WPBT (programas injetados pelo firmware do fabricante)" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BlockHardwareApps}" Content="Impedir o download automático de apps associados ao hardware" />
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Plano de energia" />
+          <ComboBox Width="360" HorizontalAlignment="Left"
+                    ItemsSource="{x:Static vm:SecurityViewModel.PowerPlanOptions}" SelectedItem="{Binding PowerPlan}" DisplayMemberPath="Label" />
+        </StackPanel>
+      </Border>
+
+      <!-- Sugestões e Edge -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Sugestões e Microsoft Edge" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Sugestões de aplicativos e conteúdo" />
+          <ComboBox Width="460" HorizontalAlignment="Left" Margin="0,0,0,6"
+                    ItemsSource="{x:Static vm:SecurityViewModel.SuggestionModes}" SelectedItem="{Binding Suggestions}" DisplayMemberPath="Label" />
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,0,0,10"
+                     Text="A opção completa também desliga &quot;Gerenciar dispositivos móveis&quot;; a segunda mantém esse recurso." />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding HideEdgeFirstRun}" Content="Ocultar a experiência inicial do Edge" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeStartupBoost}" Content="Desativar o Startup Boost do Edge" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeBackgroundMode}" Content="Desativar a execução do Edge em segundo plano" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </controls:PageShell>
+</Page>

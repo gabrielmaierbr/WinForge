@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>WinForge.Studio</RootNamespace>
+    <AssemblyName>WinForge.Studio</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="WPF-UI.DependencyInjection" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WinForge.Core\WinForge.Core.csproj" />
+    <ProjectReference Include="..\WinForge.Application\WinForge.Application.csproj" />
+    <ProjectReference Include="..\WinForge.Unattend\WinForge.Unattend.csproj" />
+    <ProjectReference Include="..\WinForge.Deployment\WinForge.Deployment.csproj" />
+    <ProjectReference Include="..\WinForge.Windows\WinForge.Windows.csproj" />
+  </ItemGroup>
+
+</Project>

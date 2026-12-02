@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>WinForge.SetupCenter</RootNamespace>
+    <AssemblyName>WinForge.SetupCenter</AssemblyName>
+    <!-- Release (o .exe distribuído) sempre pede administrador. Em Debug, o modo demonstração roda sem elevação para testes. -->
+    <ApplicationManifest Condition="'$(Configuration)' == 'Release'">app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WinForge.Core\WinForge.Core.csproj" />
+    <ProjectReference Include="..\WinForge.Application\WinForge.Application.csproj" />
+    <ProjectReference Include="..\WinForge.Windows\WinForge.Windows.csproj" />
+  </ItemGroup>
+
+</Project>

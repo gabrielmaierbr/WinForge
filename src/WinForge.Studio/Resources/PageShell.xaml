@@ -1,0 +1,134 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:controls="clr-namespace:WinForge.Studio.Controls">
+
+  <Style TargetType="controls:PageShell">
+    <Setter Property="Focusable" Value="False" />
+    <!-- O conteúdo herda a cor do PageShell (árvore lógica); dentro do Frame o padrão seria preto. -->
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="controls:PageShell">
+          <Grid Margin="36,24,36,36" TextElement.Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+            <!-- Mesma largura útil em todas as telas; sobra de espaço fica à direita -->
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="1120" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <Grid>
+                <TextBlock Style="{StaticResource WfPageTitle}" Text="{TemplateBinding Title}" />
+                <ui:ProgressRing x:Name="BusyRing" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28"
+                                 IsIndeterminate="True" Visibility="Collapsed" />
+              </Grid>
+              <!-- Espaço do subtítulo reservado mesmo quando vazio -->
+              <TextBlock Style="{StaticResource WfSubtitle}" Margin="0,6,0,0" MinHeight="19"
+                         Text="{TemplateBinding Subtitle}" />
+              <ContentPresenter Margin="0,8,0,0" />
+
+              <Border x:Name="Footer" Margin="0,32,0,0" Padding="0,20,0,0" BorderThickness="0,1,0,0"
+                      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                <Grid>
+                  <ui:Button x:Name="PART_Previous" HorizontalAlignment="Left" MinWidth="140"
+                             Content="Anterior" Icon="{ui:SymbolIcon ArrowLeft24}" />
+                  <ui:Button x:Name="PART_Next" HorizontalAlignment="Right" Appearance="Primary" MinWidth="160"
+                             Content="{TemplateBinding NextLabel}" Icon="{ui:SymbolIcon ArrowRight24}" />
+                </Grid>
+              </Border>
+            </StackPanel>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsBusy" Value="True">
+              <Setter TargetName="BusyRing" Property="Visibility" Value="Visible" />
+            </Trigger>
+            <Trigger Property="NextPageType" Value="{x:Null}">
+              <Setter TargetName="PART_Next" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="PreviousPageType" Value="{x:Null}">
+              <Setter TargetName="PART_Previous" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <MultiTrigger>
+              <MultiTrigger.Conditions>
+                <Condition Property="NextPageType" Value="{x:Null}" />
+                <Condition Property="PreviousPageType" Value="{x:Null}" />
+              </MultiTrigger.Conditions>
+              <Setter TargetName="Footer" Property="Visibility" Value="Collapsed" />
+            </MultiTrigger>
+            <Trigger Property="IsFinal" Value="True">
+              <Setter TargetName="PART_Next" Property="Content" Value="Finalizar" />
+              <Setter TargetName="PART_Next" Property="Icon" Value="{ui:SymbolIcon Checkmark24}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Item de lista selecionável com borda de destaque e transição suave -->
+  <Style x:Key="WfSelectableListItem" TargetType="ListBoxItem">
+    <Setter Property="Margin" Value="0,0,0,8" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Grid>
+            <Border CornerRadius="8" BorderThickness="1"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Border x:Name="Hover" CornerRadius="8" Opacity="0"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}" />
+            <Border x:Name="Tint" CornerRadius="8" Opacity="0"
+                    Background="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Border x:Name="Ring" CornerRadius="8" BorderThickness="2" Opacity="0"
+                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+            <ContentPresenter Margin="{TemplateBinding Padding}" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Trigger.EnterActions>
+                <BeginStoryboard>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
+                  </Storyboard>
+                </BeginStoryboard>
+              </Trigger.EnterActions>
+              <Trigger.ExitActions>
+                <BeginStoryboard>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
+                  </Storyboard>
+                </BeginStoryboard>
+              </Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Trigger.EnterActions>
+                <BeginStoryboard>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.22">
+                      <DoubleAnimation.EasingFunction>
+                        <CubicEase EasingMode="EaseOut" />
+                      </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetName="Tint" Storyboard.TargetProperty="Opacity" To="0.16" Duration="0:0:0.22" />
+                  </Storyboard>
+                </BeginStoryboard>
+              </Trigger.EnterActions>
+              <Trigger.ExitActions>
+                <BeginStoryboard>
+                  <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
+                    <DoubleAnimation Storyboard.TargetName="Tint" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2" />
+                  </Storyboard>
+                </BeginStoryboard>
+              </Trigger.ExitActions>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

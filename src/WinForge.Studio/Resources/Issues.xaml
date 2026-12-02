@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:controls="clr-namespace:WinForge.Studio.Controls">
+
+  <BooleanToVisibilityConverter x:Key="BoolToVis" />
+  <controls:InverseBoolToVisibility x:Key="InverseBoolToVis" />
+
+  <Style x:Key="WfFieldLabel" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Margin" Value="0,0,0,6" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+  </Style>
+
+  <Style x:Key="WfHint" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+  </Style>
+
+  <!-- Problema de validação: aviso (amarelo) ou erro (vermelho) -->
+  <DataTemplate x:Key="WfIssueTemplate">
+    <Grid Margin="0,4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <ui:SymbolIcon x:Name="Icon" Symbol="Warning24" FontSize="16" Margin="0,1,10,0" VerticalAlignment="Top"
+                     Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+      <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap"
+                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Grid>
+    <DataTemplate.Triggers>
+      <DataTrigger Binding="{Binding Severity}" Value="Error">
+        <Setter TargetName="Icon" Property="Symbol" Value="ErrorCircle24" />
+        <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+</ResourceDictionary>
