@@ -1,0 +1,62 @@
+﻿<Page x:Class="WinForge.Studio.Views.Pages.UsbPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+      xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      Title="Pendrive">
+  <controls:PageShell PreviousPageType="{x:Type pages:BuildIsoPage}"
+                      Title="Pendrive"
+                      Subtitle="Opcional"
+                      IsBusy="{Binding IsListingUsb}">
+    <StackPanel>
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="ISO" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel IsEnabled="{Binding UsbIdle}">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:TextBox IsReadOnly="True" PlaceholderText="Escolha a ISO" Icon="{ui:SymbolIcon Document24}" Text="{Binding UsbIsoPath, Mode=OneWay}" />
+            <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Escolher ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseUsbIsoCommand}" />
+          </Grid>
+          <ui:Button Margin="0,10,0,0" Content="Usar a ISO gerada" Icon="{ui:SymbolIcon ArrowExportLtr24}" Command="{Binding UseGeneratedIsoCommand}"
+                     ToolTip="{Binding GeneratedIso}"
+                     Visibility="{Binding CanUseGeneratedIso, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Pendrive" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <Grid IsEnabled="{Binding UsbIdle}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ComboBox ItemsSource="{Binding UsbDisks}" SelectedItem="{Binding SelectedUsbDisk}" DisplayMemberPath="Label" />
+            <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshUsbCommand}" />
+          </Grid>
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0" Text="{Binding UsbListText}"
+                     Visibility="{Binding UsbListText, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
+          <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding UsbProblem}"
+                     Visibility="{Binding HasUsbProblem, Converter={StaticResource BoolToVis}}" />
+          <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Visibility="{Binding IsWritingUsb, Converter={StaticResource BoolToVis}}">
+              <TextBlock Text="{Binding UsbStageText}" />
+              <ProgressBar Margin="0,6,0,0" Height="6" Minimum="0" Maximum="100" Value="{Binding UsbPercent, Mode=OneWay}" IsIndeterminate="{Binding UsbIndeterminate}" />
+            </StackPanel>
+            <ui:Button Grid.Column="1" Appearance="Primary" MinWidth="160" Content="Criar pendrive" Icon="{ui:SymbolIcon UsbStick24}" Command="{Binding WriteUsbCommand}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+      <ui:InfoBar Margin="0,12,0,0" IsClosable="False" IsOpen="{Binding HasUsbStatus}"
+                  Title="{Binding UsbStatus.Title}" Message="{Binding UsbStatus.Message}" Severity="{Binding UsbStatus.Severity}" />
+    </StackPanel>
+  </controls:PageShell>
+</Page>

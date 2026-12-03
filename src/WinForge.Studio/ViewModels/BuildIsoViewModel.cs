@@ -10,9 +10,11 @@ using WinForge.Core.Validation;
 using WinForge.Deployment.Build;
 using WinForge.Deployment.Iso;
 using WinForge.Studio.Services;
+using WinForge.Studio.Views.Pages;
 using WinForge.Unattend.Features;
 using WinForge.Unattend.Personalization;
 using WinForge.Unattend.Xml;
+using Wpf.Ui;
 using Wpf.Ui.Controls;
 
 namespace WinForge.Studio.ViewModels;
@@ -28,6 +30,8 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     private readonly AccountsViewModel _accounts;
     private readonly IsoBuildPipeline _pipeline;
     private readonly IDialogService _dialogs;
+    private readonly UsbViewModel _usb;
+    private readonly INavigationService _navigation;
     private CompileResult? _compiled;
     private CancellationTokenSource? _cts;
     private string? _lastSourceIso;
@@ -45,10 +49,23 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     private string _outputFileName = "WinForge.iso";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MissingOscdimg), nameof(HasMissingTools))]
     private string? _oscdimgPath;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MissingSetupCenter), nameof(HasMissingTools))]
     private string? _setupCenterPath;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MissingSetupCenter), nameof(HasMissingTools))]
+    private bool _needsSetupCenter;
+
+    /// <summary>O card de ferramentas só aparece quando falta alguma (o build.bat já as coloca ao lado do Studio).</summary>
+    public bool MissingOscdimg => OscdimgPath is null;
+
+    public bool MissingSetupCenter => NeedsSetupCenter && SetupCenterPath is null;
+
+    public bool HasMissingTools => MissingOscdimg || MissingSetupCenter;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
@@ -62,7 +79,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     private bool _confirmWeakening;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BuildCommand), nameof(CancelCommand), nameof(WriteUsbCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BuildCommand), nameof(CancelCommand))]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     private bool _isBuilding;
 
@@ -89,7 +106,8 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string? _lastOutput;
 
-    public BuildIsoViewModel(ProjectSession session, AccountsViewModel accounts, IsoBuildPipeline pipeline, IDialogService dialogs, IToastService toast)
+    public BuildIsoViewModel(ProjectSession session, AccountsViewModel accounts, IsoBuildPipeline pipeline, IDialogService dialogs, IToastService toast,
+        UsbViewModel usb, INavigationService navigation)
     {
         _toast = toast;
         ArgumentNullException.ThrowIfNull(session);
@@ -97,7 +115,24 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         _accounts = accounts;
         _pipeline = pipeline;
         _dialogs = dialogs;
+        _usb = usb;
+        _navigation = navigation;
+        session.PropertyChanged += (_, _) => OnPropertyChanged(nameof(ProjectName));
     }
+
+    partial void OnIsBuildingChanged(bool value) => _usb.IsIsoBuilding = value;
+
+    partial void OnLastOutputChanged(string? value)
+    {
+        if (value is not null)
+        {
+            _usb.OfferGeneratedIso(value);
+        }
+    }
+
+    /// <summary>Etapa opcional seguinte: gravar a ISO num pendrive.</summary>
+    [RelayCommand]
+    private void OpenUsb() => _navigation.Navigate(typeof(UsbPage));
 
     public ObservableCollection<string> Summary { get; } = [];
 
@@ -126,7 +161,6 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
             OutputFileName = DefaultOutputName(iso.Path);
         }
 
-        ListUsbOnce();
         OscdimgPath ??= OscdimgLocator.Find();
         SetupCenterPath ??= FindSetupCenter();
 
@@ -156,6 +190,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
             issues.Add(new ValidationIssue("build.noDriverBackup", "drivers", $"Backup de drivers não encontrado em {drivers}. Escolha outro em Drivers ou remova.", ValidationSeverity.Error));
         }
 
+        NeedsSetupCenter = project.NeedsSetupCenter;
         if (project.NeedsSetupCenter && SetupCenterPath is null)
         {
             issues.Add(new ValidationIssue("build.noSetupCenter", "build",

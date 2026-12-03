@@ -7,7 +7,9 @@
       Title="Gerar ISO">
   <controls:PageShell PreviousPageType="{x:Type pages:ExportPage}"
                       Title="Gerar ISO"
-                      Subtitle="">
+                      Subtitle=""
+                      NextPageType="{x:Type pages:UsbPage}"
+                      NextLabel="Pendrive">
     <StackPanel>
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Resumo" />
       <Border Style="{StaticResource WfCard}">
@@ -51,33 +53,29 @@
         </StackPanel>
       </Border>
 
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Ferramentas" />
-      <Border Style="{StaticResource WfCard}">
-        <StackPanel>
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="Oscdimg" />
-              <TextBlock Style="{StaticResource WfHint}" Text="{Binding OscdimgPath, TargetNullValue=Não encontrado}" />
-            </StackPanel>
-            <ui:Button Grid.Column="1" Content="Localizar" Command="{Binding LocateOscdimgCommand}" />
-          </Grid>
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-              <TextBlock Text="WinForge Setup Center" />
-              <TextBlock Style="{StaticResource WfHint}" Text="{Binding SetupCenterPath, TargetNullValue=Não encontrado}" />
-            </StackPanel>
-            <ui:Button Grid.Column="1" Content="Localizar" Command="{Binding LocateSetupCenterCommand}" />
-          </Grid>
-        </StackPanel>
-      </Border>
+      <StackPanel Visibility="{Binding HasMissingTools, Converter={StaticResource BoolToVis}}">
+        <TextBlock Style="{StaticResource WfSectionTitle}" Text="Ferramentas" />
+        <Border Style="{StaticResource WfCard}">
+          <StackPanel>
+            <Grid Visibility="{Binding MissingOscdimg, Converter={StaticResource BoolToVis}}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock VerticalAlignment="Center" Text="Oscdimg não encontrado" />
+              <ui:Button Grid.Column="1" Content="Localizar" Command="{Binding LocateOscdimgCommand}" />
+            </Grid>
+            <Grid Margin="0,12,0,0" Visibility="{Binding MissingSetupCenter, Converter={StaticResource BoolToVis}}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock VerticalAlignment="Center" Text="WinForge Setup Center não encontrado" />
+              <ui:Button Grid.Column="1" Content="Localizar" Command="{Binding LocateSetupCenterCommand}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
 
       <Border Style="{StaticResource WfCard}" Margin="0,16,0,0" Visibility="{Binding HasWeakening, Converter={StaticResource BoolToVis}}">
         <StackPanel>
@@ -104,53 +102,31 @@
 
       <ui:InfoBar Margin="0,16,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
                   Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
-      <ui:Button Margin="0,8,0,0" Content="Abrir pasta da ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenOutputFolderCommand}"
-                 Visibility="{Binding LastOutput, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
-
-      <StackPanel>
-        <TextBlock Style="{StaticResource WfSectionTitle}" Text="Pendrive de instalação" />
-        <Border Style="{StaticResource WfCard}">
-          <StackPanel>
-            <TextBlock Style="{StaticResource WfHint}" Margin="0,0,0,10"
-                       Text="Experimental. FAT32 para iniciar em UEFI e BIOS; o install.wim maior que 4 GB é dividido em partes (install.swm), sem alterar a imagem" />
-            <TextBlock Style="{StaticResource WfFieldLabel}" Text="ISO" />
-            <Grid IsEnabled="{Binding UsbIdle}">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <ui:TextBox IsReadOnly="True" PlaceholderText="Gere a ISO ou escolha uma já gerada" Icon="{ui:SymbolIcon Document24}" Text="{Binding UsbIsoPath, Mode=OneWay}" />
-              <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Escolher ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseUsbIsoCommand}" />
-            </Grid>
-            <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Pendrive" />
-            <Grid IsEnabled="{Binding UsbIdle}">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <ComboBox ItemsSource="{Binding UsbDisks}" SelectedItem="{Binding SelectedUsbDisk}" DisplayMemberPath="Label" />
-              <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshUsbCommand}" />
-            </Grid>
-            <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0" Text="{Binding UsbListText}"
-                       Visibility="{Binding UsbListText, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
-            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding UsbProblem}"
-                       Visibility="{Binding HasUsbProblem, Converter={StaticResource BoolToVis}}" />
-            <Grid Margin="0,16,0,0">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Visibility="{Binding IsWritingUsb, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding UsbStageText}" />
-                <ProgressBar Margin="0,6,0,0" Height="6" Minimum="0" Maximum="100" Value="{Binding UsbPercent, Mode=OneWay}" IsIndeterminate="{Binding UsbIndeterminate}" />
-              </StackPanel>
-              <ui:Button Grid.Column="1" Appearance="Primary" MinWidth="160" Content="Criar pendrive" Icon="{ui:SymbolIcon UsbStick24}" Command="{Binding WriteUsbCommand}" />
-            </Grid>
-          </StackPanel>
-        </Border>
-        <ui:InfoBar Margin="0,12,0,0" IsClosable="False" IsOpen="{Binding HasUsbStatus}"
-                    Title="{Binding UsbStatus.Title}" Message="{Binding UsbStatus.Message}" Severity="{Binding UsbStatus.Severity}" />
+      <StackPanel Margin="0,8,0,0" Orientation="Horizontal"
+                  Visibility="{Binding LastOutput, Converter={x:Static controls:NotNullToVisibility.Instance}}">
+        <ui:Button Content="Abrir pasta da ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenOutputFolderCommand}" />
+        <ui:Button Margin="8,0,0,0" Content="Criar pendrive" Icon="{ui:SymbolIcon UsbStick24}" Command="{Binding OpenUsbCommand}" />
       </StackPanel>
+
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Salvar projeto" />
+      <Border Style="{StaticResource WfCard}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Margin="0,0,24,0">
+            <TextBlock Style="{StaticResource WfFieldLabel}" Text="Nome do projeto" />
+            <ui:TextBox MaxWidth="420" MinWidth="280" HorizontalAlignment="Left" Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+            <ui:Button Margin="0,0,8,0" Content="Salvar como" Icon="{ui:SymbolIcon SaveEdit24}" Command="{Binding SaveProjectAsCommand}" />
+            <ui:Button Appearance="Primary" Content="Salvar" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveProjectCommand}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <ui:InfoBar Margin="0,12,0,0" IsClosable="False" IsOpen="{Binding HasProjectStatus}"
+                  Title="{Binding ProjectStatus.Title}" Message="{Binding ProjectStatus.Message}" Severity="{Binding ProjectStatus.Severity}" />
     </StackPanel>
   </controls:PageShell>
 </Page>

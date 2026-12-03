@@ -104,6 +104,19 @@ public class ApplicationsTests
     }
 
     [Fact]
+    public void Library_OfficeAfterBrowsersAndNewUtilities()
+    {
+        Assert.Equal(["Runtimes", "Navegadores", "Office"], AppLibraryCatalog.Categories.Take(3));
+        Assert.Equal(["TheDocumentFoundation.LibreOffice", "Kingsoft.WPSOffice", "ONLYOFFICE.DesktopEditors"],
+            AppLibraryCatalog.All.Where(static a => a.Category == "Office").SelectMany(static a => a.WingetIds));
+        var utilities = AppLibraryCatalog.All.Where(static a => a.Category == "Utilitários").SelectMany(static a => a.WingetIds).ToList();
+        foreach (var id in new[] { "WinSCP.WinSCP", "Notepad++.Notepad++", "Git.Git", "PuTTY.PuTTY", "OBSProject.OBSStudio", "Docker.DockerDesktop", "OpenJS.NodeJS" })
+        {
+            Assert.Contains(id, utilities);
+        }
+    }
+
+    [Fact]
     public void Library_VisualCppPackHas12PackagesAndDotNetHas3()
     {
         Assert.Equal(12, AppLibraryCatalog.All.Single(static a => a.Name == "Visual C++ Pack").WingetIds.Count);

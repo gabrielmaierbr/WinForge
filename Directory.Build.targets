@@ -6,5 +6,6 @@
   <ItemGroup Condition="'$(OutputType)' == 'WinExe' And '$(UseWPF)' == 'true'">
     <Resource Include="$(MSBuildThisFileDirectory)assets\icon.ico" Link="Assets\icon.ico" />
     <Resource Include="$(MSBuildThisFileDirectory)assets\logo.png" Link="Assets\logo.png" />
+    <Compile Include="$(MSBuildThisFileDirectory)src\Shared\AppIcon.cs" Link="Shared\AppIcon.cs" />
   </ItemGroup>
 </Project>

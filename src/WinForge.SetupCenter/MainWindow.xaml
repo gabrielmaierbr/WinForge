@@ -19,11 +19,7 @@
 
     <ui:TitleBar Title="WinForge Setup Center" ShowMaximize="False">
       <ui:TitleBar.Icon>
-        <ui:ImageIcon Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality">
-          <ui:ImageIcon.Source>
-            <BitmapImage UriSource="pack://application:,,,/Assets/logo.png" DecodePixelWidth="80" />
-          </ui:ImageIcon.Source>
-        </ui:ImageIcon>
+        <ui:ImageIcon x:Name="TitleIcon" Width="16" Height="16" />
       </ui:TitleBar.Icon>
     </ui:TitleBar>
 

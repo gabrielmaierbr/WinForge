@@ -16,6 +16,7 @@ public partial class MainWindow : FluentWindow
         _viewModel = shell.Queue;
         DataContext = shell;
         InitializeComponent();
+        WinForge.Shared.AppIcon.Bind(this, source => TitleIcon.Source = source);
         var area = System.Windows.SystemParameters.WorkArea;
         var fit = WinForge.Core.Layout.WindowFit.Fit(Width, Height, MinWidth, MinHeight, area.Left, area.Top, area.Width, area.Height);
         WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;

@@ -6,6 +6,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>WinForge.Studio</RootNamespace>
     <AssemblyName>WinForge.Studio</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 
   <ItemGroup>

@@ -18,11 +18,7 @@
 
     <ui:TitleBar x:Name="TitleBar" Grid.Row="0">
       <ui:TitleBar.Icon>
-        <ui:ImageIcon Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality">
-          <ui:ImageIcon.Source>
-            <BitmapImage UriSource="pack://application:,,,/Assets/logo.png" DecodePixelWidth="80" />
-          </ui:ImageIcon.Source>
-        </ui:ImageIcon>
+        <ui:ImageIcon x:Name="TitleIcon" Width="16" Height="16" />
       </ui:TitleBar.Icon>
       <!-- Atualizações: logo depois do título, alinhado com o logo e o nome. Em destaque quando há versão nova no GitHub. -->
       <ui:TitleBar.Header>
@@ -59,10 +55,11 @@
         <ui:NavigationViewItem Content="5 · Segurança e sistema" Icon="{ui:SymbolIcon Shield24}" TargetPageType="{x:Type pages:SecurityPage}" />
         <ui:NavigationViewItem Content="6 · Debloat" Icon="{ui:SymbolIcon Delete24}" TargetPageType="{x:Type pages:DebloatPage}" />
         <ui:NavigationViewItem Content="7 · Aplicativos" Icon="{ui:SymbolIcon Apps24}" TargetPageType="{x:Type pages:ApplicationsPage}" />
-        <ui:NavigationViewItem Content="Drivers" Icon="{ui:SymbolIcon Wrench24}" TargetPageType="{x:Type pages:DriversPage}" />
+        <ui:NavigationViewItem Content="8 · Drivers" Icon="{ui:SymbolIcon Wrench24}" TargetPageType="{x:Type pages:DriversPage}" />
         <ui:NavigationViewItemSeparator />
-        <ui:NavigationViewItem Content="8 · Revisar" Icon="{ui:SymbolIcon DocumentText24}" TargetPageType="{x:Type pages:ExportPage}" />
+        <ui:NavigationViewItem Content="Revisar" Icon="{ui:SymbolIcon DocumentText24}" TargetPageType="{x:Type pages:ExportPage}" />
         <ui:NavigationViewItem Content="Gerar ISO" Icon="{ui:SymbolIcon ArrowExportLtr24}" TargetPageType="{x:Type pages:BuildIsoPage}" />
+        <ui:NavigationViewItem Content="Pendrive" Icon="{ui:SymbolIcon UsbStick24}" TargetPageType="{x:Type pages:UsbPage}" />
       </ui:NavigationView.MenuItems>
     </ui:NavigationView>
     <!-- Toast de sucesso (some sozinho após alguns segundos) -->

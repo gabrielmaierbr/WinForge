@@ -22,6 +22,7 @@ public partial class MainWindow : FluentWindow
         ArgumentNullException.ThrowIfNull(navigationService);
 
         InitializeComponent();
+        WinForge.Shared.AppIcon.Bind(this, source => TitleIcon.Source = source);
         FitToWorkArea();
         SizeChanged += (_, e) => UpdatePane(e.NewSize.Width);
         RootNavigation.SetPageProviderService(pageProvider);

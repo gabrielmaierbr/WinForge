@@ -6,33 +6,44 @@
       xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
       Title="Início">
   <controls:PageShell Title="Bem-vindo ao WinForge Studio"
-                      Subtitle="Crie o arquivo de resposta do Windows, inclua seus instaladores e gere uma ISO personalizada. A ISO original nunca é modificada."
-                      NextPageType="{x:Type pages:IsoSourcePage}"
-                      NextLabel="Começar">
+                      Subtitle="Crie o arquivo de resposta do Windows, inclua seus instaladores e gere uma ISO personalizada. A ISO original nunca é modificada.">
     <StackPanel>
 
     <TextBlock Style="{StaticResource WfSectionTitle}" Text="Projeto" />
-    <Border Style="{StaticResource WfCard}" Margin="0,0,12,0">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <StackPanel Margin="0,0,24,0">
-          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Nome do projeto" />
-          <ui:TextBox MaxWidth="420" HorizontalAlignment="Left" MinWidth="320"
-                      Text="{Binding ProjectName, UpdateSourceTrigger=PropertyChanged}" />
-        </StackPanel>
-        <!-- Ações do projeto numa linha, alinhadas à direita; a principal (Salvar) fica na ponta. -->
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Right">
-          <ui:Button Margin="0,0,8,0" Content="Novo" Icon="{ui:SymbolIcon DocumentAdd24}" Command="{Binding NewProjectCommand}" />
-          <ui:Button Margin="0,0,8,0" Content="Abrir" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenProjectCommand}" />
-          <ui:Button Margin="0,0,8,0" Content="Importar XML" Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportXmlCommand}" />
-          <ui:Button Margin="0,0,8,0" Content="Salvar como" Icon="{ui:SymbolIcon SaveEdit24}" Command="{Binding SaveProjectAsCommand}" />
-          <ui:Button Appearance="Primary" Content="Salvar" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveProjectCommand}" />
-        </StackPanel>
-      </Grid>
-    </Border>
+    <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="280">
+      <ui:CardAction Margin="0,0,12,12" Padding="20,18" Command="{Binding NewProjectCommand}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="28" Margin="0,0,16,0" VerticalAlignment="Center"
+                         Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock FontSize="15" FontWeight="SemiBold" Text="Novo projeto" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <TextBlock Margin="0,4,0,0" FontSize="12.5" TextWrapping="Wrap" Text="Começa do zero, com tudo em Preservar"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+        </Grid>
+      </ui:CardAction>
+      <ui:CardAction Margin="0,0,12,12" Padding="20,18" Command="{Binding OpenProjectCommand}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <ui:SymbolIcon Symbol="FolderOpen24" FontSize="28" Margin="0,0,16,0" VerticalAlignment="Center"
+                         Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock FontSize="15" FontWeight="SemiBold" Text="Abrir projeto" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            <TextBlock Margin="0,4,0,0" FontSize="12.5" TextWrapping="Wrap" Text="Continua um projeto salvo (.winforge.json)"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          </StackPanel>
+        </Grid>
+      </ui:CardAction>
+    </controls:AdaptiveUniformGrid>
+    <ui:Button Margin="0,0,0,0" Padding="8,4" Appearance="Transparent" Content="Ou comece de um autounattend.xml existente"
+               Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportXmlCommand}" />
     <ui:InfoBar Margin="0,12,12,0" IsClosable="False" IsOpen="{Binding HasStatus}"
                 Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
 
@@ -51,7 +62,8 @@
                          CommandParameter="{Binding}">
             <StackPanel>
               <Grid>
-                <Border Style="{StaticResource WfStepBadge}" HorizontalAlignment="Left">
+                <Border Style="{StaticResource WfStepBadge}" HorizontalAlignment="Left"
+                        Visibility="{Binding Number, Converter={x:Static controls:NotNullToVisibility.Instance}}">
                   <TextBlock Text="{Binding Number}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                              Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
                 </Border>
@@ -62,9 +74,6 @@
                          Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
               <TextBlock Margin="0,6,0,0" FontSize="12.5" TextWrapping="Wrap" MinHeight="52" Text="{Binding Description}"
                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-              <Border Style="{StaticResource WfChip}" Margin="0,10,0,0">
-                <TextBlock FontSize="11" Text="{Binding Stage}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-              </Border>
             </StackPanel>
           </ui:CardAction>
         </DataTemplate>

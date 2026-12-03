@@ -58,6 +58,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<PersonalizationViewModel>();
         services.AddSingleton<SecurityViewModel>();
         services.AddSingleton<BuildIsoViewModel>();
+        services.AddSingleton<UsbViewModel>();
         services.AddSingleton<DriversViewModel>();
         services.AddSingleton<UpdateViewModel>();
 
@@ -72,6 +73,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<DriversPage>();
         services.AddSingleton<ExportPage>();
         services.AddSingleton<BuildIsoPage>();
+        services.AddSingleton<UsbPage>();
 
         return builder.Build();
     }

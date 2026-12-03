@@ -72,6 +72,7 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
     {
         "Runtimes" => SymbolRegular.Box24,
         "Navegadores" => SymbolRegular.Globe24,
+        "Office" => SymbolRegular.DocumentText24,
         "Games" => SymbolRegular.XboxController24,
         "Players" => SymbolRegular.Play24,
         "Utilitários" => SymbolRegular.Toolbox24,

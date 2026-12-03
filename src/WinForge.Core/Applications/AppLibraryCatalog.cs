@@ -1,15 +1,15 @@
 namespace WinForge.Core.Applications;
 
 /// <summary>
-/// Catálogo curado v3 (lista do autor, 2026-12-01; IDs conferidos com <c>winget show</c>).
+/// Catálogo curado v4 (lista do autor, 2026-12-03; IDs conferidos com <c>winget show</c>).
 /// Nenhum vem marcado. Ícones vêm de serviços públicos de favicon e ficam em cache no Studio.
 /// </summary>
 public static class AppLibraryCatalog
 {
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>Ordem de exibição das categorias.</summary>
-    public static IReadOnlyList<string> Categories { get; } = ["Runtimes", "Navegadores", "Games", "Players", "Utilitários", "IA", "IDE"];
+    public static IReadOnlyList<string> Categories { get; } = ["Runtimes", "Navegadores", "Office", "Games", "Players", "Utilitários", "IA", "IDE"];
 
     public static IReadOnlyList<LibraryApp> All { get; } =
     [
@@ -46,6 +46,11 @@ public static class AppLibraryCatalog
         new("lib.zen", "Zen Browser", "Navegadores", ["Zen-Team.Zen-Browser"], Featured: true, IconUrl: Google("https://zen-browser.app/")),
         new("lib.waterfox", "Waterfox", "Navegadores", ["Waterfox.Waterfox"], Featured: true, IconUrl: Google("https://www.waterfox.net/")),
 
+        // Office
+        new("lib.libreoffice", "LibreOffice", "Office", ["TheDocumentFoundation.LibreOffice"], IconUrl: Google("https://www.libreoffice.org/")),
+        new("lib.wpsoffice", "WPS Office", "Office", ["Kingsoft.WPSOffice"], IconUrl: Google("https://www.wps.com/")),
+        new("lib.onlyoffice", "ONLYOFFICE", "Office", ["ONLYOFFICE.DesktopEditors"], IconUrl: Google("https://www.onlyoffice.com/")),
+
         // Games
         new("lib.discord", "Discord", "Games", ["Discord.Discord"], IconUrl: Google("https://discord.com/")),
         new("lib.steam", "Steam", "Games", ["Valve.Steam"], IconUrl: Google("https://store.steampowered.com/")),
@@ -72,6 +77,13 @@ public static class AppLibraryCatalog
         new("lib.cloudflareone", "Cloudflare One Client", "Utilitários", ["Cloudflare.Warp"], IconUrl: Google("https://one.one.one.one/")),
         new("lib.greenshot", "Greenshot", "Utilitários", ["Greenshot.Greenshot"], IconUrl: Google("https://getgreenshot.org/")),
         new("lib.lightshot", "Lightshot", "Utilitários", ["Skillbrains.Lightshot"], IconUrl: Google("https://app.prntscr.com/")),
+        new("lib.notepadpp", "Notepad++", "Utilitários", ["Notepad++.Notepad++"], IconUrl: Google("https://notepad-plus-plus.org/")),
+        new("lib.winscp", "WinSCP", "Utilitários", ["WinSCP.WinSCP"], IconUrl: Google("https://winscp.net/")),
+        new("lib.putty", "PuTTY", "Utilitários", ["PuTTY.PuTTY"], IconUrl: Google("https://www.putty.org/")),
+        new("lib.git", "Git", "Utilitários", ["Git.Git"], IconUrl: Google("https://git-scm.com/")),
+        new("lib.nodejs", "Node.js", "Utilitários", ["OpenJS.NodeJS"], IconUrl: Google("https://nodejs.org/")),
+        new("lib.docker", "Docker Desktop", "Utilitários", ["Docker.DockerDesktop"], IconUrl: Google("https://www.docker.com/")),
+        new("lib.obs", "OBS Studio", "Utilitários", ["OBSProject.OBSStudio"], IconUrl: Google("https://obsproject.com/")),
 
         // IA (instaladores por usuário: o Setup Center os executa como o usuário conectado; o ChatGPT é MSIX)
         new("lib.claude", "Claude", "IA", ["Anthropic.Claude"], RunAsUser: true, IconUrl: Google("https://claude.ai/")),

@@ -3,14 +3,24 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinForge.Core.Media;
+using WinForge.Studio.Services;
 using WinForge.Windows.Iso;
 using Wpf.Ui.Controls;
 
 namespace WinForge.Studio.ViewModels;
 
-/// <summary>Depois de gerar a ISO: oferece gravar num pendrive (FAT32, install.wim dividido quando passa de 4 GB).</summary>
-public sealed partial class BuildIsoViewModel
+/// <summary>Etapa opcional depois de Gerar ISO: grava a ISO num pendrive (FAT32, install.wim dividido quando passa de 4 GB).</summary>
+public sealed partial class UsbViewModel : ObservableObject
 {
+    private readonly IDialogService _dialogs;
+    private readonly IToastService _toast;
+
+    public UsbViewModel(IDialogService dialogs, IToastService toast)
+    {
+        _dialogs = dialogs;
+        _toast = toast;
+    }
+
     public ObservableCollection<UsbDisk> UsbDisks { get; } = [];
 
     [ObservableProperty]
@@ -20,7 +30,7 @@ public sealed partial class BuildIsoViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UsbIdle))]
-    [NotifyCanExecuteChangedFor(nameof(WriteUsbCommand), nameof(RefreshUsbCommand), nameof(ChooseUsbIsoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(WriteUsbCommand), nameof(RefreshUsbCommand), nameof(ChooseUsbIsoCommand), nameof(UseGeneratedIsoCommand))]
     private bool _isWritingUsb;
 
     [ObservableProperty]
@@ -46,11 +56,23 @@ public sealed partial class BuildIsoViewModel
 
     /// <summary>ISO a gravar: a recém-gerada ou uma escolhida (gerada antes).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(UsbProblem), nameof(HasUsbProblem))]
+    [NotifyPropertyChangedFor(nameof(UsbProblem), nameof(HasUsbProblem), nameof(CanUseGeneratedIso))]
     [NotifyCanExecuteChangedFor(nameof(WriteUsbCommand))]
     private string? _usbIsoPath;
 
+    /// <summary>ISO gerada nesta sessão (Gerar ISO), oferecida como atalho.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUseGeneratedIso))]
+    private string? _generatedIso;
+
+    /// <summary>Gerar ISO em andamento: não grava ao mesmo tempo.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(WriteUsbCommand))]
+    private bool _isIsoBuilding;
+
     private bool _usbListed;
+
+    public bool CanUseGeneratedIso => GeneratedIso is not null && !string.Equals(GeneratedIso, UsbIsoPath, StringComparison.OrdinalIgnoreCase);
 
     public bool UsbIdle => !IsWritingUsb;
 
@@ -60,17 +82,27 @@ public sealed partial class BuildIsoViewModel
 
     public bool HasUsbProblem => UsbProblem is not null;
 
-    partial void OnLastOutputChanged(string? value)
+    /// <summary>Chamado por Gerar ISO ao terminar: a ISO nova já fica escolhida.</summary>
+    public void OfferGeneratedIso(string path)
     {
-        if (value is not null)
+        GeneratedIso = path;
+        if (!IsWritingUsb)
         {
-            UsbIsoPath = value;
-            RefreshUsbCommand.Execute(null);
+            UsbIsoPath = path;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(UsbIdle))]
+    private void UseGeneratedIso()
+    {
+        if (GeneratedIso is not null)
+        {
+            UsbIsoPath = GeneratedIso;
         }
     }
 
     /// <summary>Lista os pendrives na primeira visita à tela.</summary>
-    private void ListUsbOnce()
+    public void ListUsbOnce()
     {
         if (!_usbListed && RefreshUsbCommand.CanExecute(null))
         {
@@ -118,7 +150,7 @@ public sealed partial class BuildIsoViewModel
         }
     }
 
-    private bool CanWriteUsb() => !IsWritingUsb && !IsBuilding && SelectedUsbDisk is not null && UsbIsoPath is not null && UsbProblem is null;
+    private bool CanWriteUsb() => !IsWritingUsb && !IsIsoBuilding && SelectedUsbDisk is not null && UsbIsoPath is not null && UsbProblem is null;
 
     [RelayCommand(CanExecute = nameof(CanWriteUsb))]
     private async Task WriteUsbAsync()
