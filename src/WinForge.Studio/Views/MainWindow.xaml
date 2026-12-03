@@ -30,6 +30,9 @@
           <ui:Button Margin="6,0,0,0" Padding="6,3" Appearance="Transparent" BorderThickness="0" Command="{Binding ClickCommand}" ToolTip="{Binding ToolTip}"
                      Icon="{ui:SymbolIcon ArrowSync20}" VerticalAlignment="Center"
                      Visibility="{Binding HasUpdate, Converter={StaticResource InverseBoolToVis}}" />
+          <!-- Idioma da interface: Português (Brasil) ou English; padrão pelo idioma do Windows. -->
+          <ui:Button x:Name="LanguageButton" Margin="4,0,0,0" Padding="6,3" Appearance="Transparent" BorderThickness="0"
+                     Icon="{ui:SymbolIcon LocalLanguage20}" ToolTip="Idioma" VerticalAlignment="Center" Click="OnLanguageClick" />
         </StackPanel>
       </ui:TitleBar.Header>
     </ui:TitleBar>

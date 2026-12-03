@@ -41,6 +41,25 @@ public partial class MainWindow : FluentWindow
         };
     }
 
+    /// <summary>Menu de idioma: cada opção aparece no idioma atual (Português (Brasil)/Inglês ou Brazilian Portuguese/English).</summary>
+    private void OnLanguageClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = LanguageButton, Placement = PlacementMode.Bottom };
+        foreach (var (language, label) in new[] { (Core.Localization.UiLanguage.Portuguese, "Português (Brasil)"), (Core.Localization.UiLanguage.English, "Inglês") })
+        {
+            var item = new System.Windows.Controls.MenuItem
+            {
+                Header = label,
+                IsCheckable = true,
+                IsChecked = Core.Localization.Localizer.Current == language,
+            };
+            item.Click += (_, _) => Core.Localization.Localizer.Choose(language);
+            menu.Items.Add(item);
+        }
+
+        menu.IsOpen = true;
+    }
+
     /// <summary>Largura da janela abaixo da qual o menu lateral fica recolhido (só ícones).</summary>
     private const double CompactPaneThreshold = 1180;
 

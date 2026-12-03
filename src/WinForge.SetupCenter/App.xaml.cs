@@ -18,6 +18,7 @@ public partial class App : System.Windows.Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        WinForge.Shared.UiText.Install();
         var options = SetupCenterOptions.Parse(e.Args);
 
         // Instalar aplicativos, drivers e ler BitLocker/TPM exige administrador: reabre elevado.

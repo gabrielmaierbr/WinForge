@@ -15,6 +15,7 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        WinForge.Shared.UiText.Install();
         ApplicationAccentColorManager.Apply(Color.FromRgb(0x00, 0x78, 0xD4), ApplicationTheme.Dark);
         var demo = e.Args.Any(static a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
         var snackbar = new SnackbarService();
