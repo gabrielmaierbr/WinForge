@@ -946,12 +946,16 @@
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsDrivers, Converter={StaticResource BoolToVis}}">
           <TextBlock Style="{StaticResource PageTitle}" Text="Drivers" />
           <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16"
-                     Text="A ISO trouxe um backup de drivers. Restaurar é opcional: nada é instalado sem você marcar e confirmar. Nenhum driver é baixado da internet." />
+                     Text="A ISO trouxe drivers de backup. Restaurar é opcional: nada é instalado sem você marcar e confirmar. Nenhum driver é baixado da internet." />
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Restaurar drivers deste backup" />
-              <TextBlock FontSize="14" Margin="0,6,0,0" Text="{Binding DriverBackupText}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+              <TextBlock FontSize="14" Margin="0,6,0,0" Text="{Binding DriverBackupText}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                         Visibility="{Binding HasManyDriverBackups, Converter={StaticResource InverseBoolToVis}}" />
+              <ComboBox Margin="0,8,0,0" MinWidth="420" HorizontalAlignment="Left" IsEnabled="{Binding CanChangeDriverBackup}"
+                        ItemsSource="{Binding DriverBackups}" SelectedItem="{Binding SelectedDriverBackup}" DisplayMemberPath="Label"
+                        Visibility="{Binding HasManyDriverBackups, Converter={StaticResource BoolToVis}}" />
               <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0">
                 <Run Text="Este computador:" />
                 <Run Text="{Binding CurrentComputerText, Mode=OneWay}" />

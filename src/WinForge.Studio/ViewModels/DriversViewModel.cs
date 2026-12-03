@@ -69,15 +69,6 @@ public sealed partial class DriversViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     private StatusMessage? _status;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasIncludedBackup), nameof(CanUseLastBackup))]
-    private string? _includedBackup;
-
-    [ObservableProperty]
-    private string? _includedSummary;
-
-    [ObservableProperty]
-    private string? _includedProblems;
 
     public DriversViewModel(ProjectSession session, IDialogService dialogs, IToastService toast)
     {
@@ -95,9 +86,12 @@ public sealed partial class DriversViewModel : ObservableObject
 
     public bool HasStatus => Status is not null;
 
-    public bool HasIncludedBackup => IncludedBackup is not null;
+    public ObservableCollection<IncludedBackupViewModel> IncludedBackups { get; } = [];
 
-    public bool CanUseLastBackup => LastBackupFolder is not null && !string.Equals(LastBackupFolder, IncludedBackup, StringComparison.OrdinalIgnoreCase);
+    public bool HasIncludedBackup => IncludedBackups.Count > 0;
+
+    public bool CanUseLastBackup => LastBackupFolder is not null
+        && !IncludedBackups.Any(b => string.Equals(b.Folder, LastBackupFolder, StringComparison.OrdinalIgnoreCase));
 
     public string SelectionText => $"{Drivers.Count(static d => d.IsSelected)} de {Drivers.Count} marcados";
 
@@ -217,7 +211,7 @@ public sealed partial class DriversViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task ChooseBackupAsync()
     {
-        var folder = _dialogs.OpenFolder("Escolher a pasta de um backup de drivers do WinForge");
+        var folder = _dialogs.OpenFolder("Escolher um backup de drivers do WinForge (ou a pasta com vários)");
         if (folder is not null)
         {
             await IncludeAsync(folder).ConfigureAwait(true);
@@ -228,30 +222,76 @@ public sealed partial class DriversViewModel : ObservableObject
     private Task UseLastBackupAsync() => LastBackupFolder is null ? Task.CompletedTask : IncludeAsync(LastBackupFolder);
 
     [RelayCommand]
-    private void RemoveBackup()
+    private void RemoveBackup(IncludedBackupViewModel? backup)
     {
-        _session.Update(static p => p with { Drivers = DriversSettings.None });
-        IncludedBackup = null;
-        IncludedSummary = null;
-        IncludedProblems = null;
+        if (backup is null)
+        {
+            return;
+        }
+
+        IncludedBackups.Remove(backup);
+        Save();
     }
 
+    private void Save()
+    {
+        var settings = DriversSettings.Of(IncludedBackups.Select(static b => b.Folder));
+        _session.Update(p => p with { Drivers = settings });
+        OnPropertyChanged(nameof(HasIncludedBackup));
+        OnPropertyChanged(nameof(CanUseLastBackup));
+    }
+
+    /// <summary>Inclui o backup escolhido; se a pasta tiver vários backups (um por computador), inclui todos.</summary>
     private async Task IncludeAsync(string folder)
     {
         IsBusy = true;
         try
         {
-            var check = await DriverBackupFiles.VerifyAsync(folder, CancellationToken.None).ConfigureAwait(true);
-            if (!check.IsValid)
+            var found = await DriverBackupFiles.FindAsync(folder, CancellationToken.None).ConfigureAwait(true);
+            if (found.Count == 0)
             {
-                Status = new StatusMessage("Backup com problemas", string.Join(Environment.NewLine, check.Problems.Take(5)), InfoBarSeverity.Error);
+                Status = new StatusMessage("Não é um backup válido", $"Nenhum {DriverBackupManifest.FileName} nesta pasta nem nas subpastas.", InfoBarSeverity.Error);
                 return;
             }
 
-            _session.Update(p => p with { Drivers = new DriversSettings(folder) });
-            Show(folder, check);
-            Status = null;
-            _toast.Success("Backup incluído na ISO", $"{check.Manifest.Packages.Count} drivers de {check.Manifest.Model}.");
+            var added = new List<IncludedBackupViewModel>();
+            var problems = new List<string>();
+            foreach (var entry in found)
+            {
+                if (IncludedBackups.Any(b => string.Equals(b.Folder, entry.Folder, StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                var check = await DriverBackupFiles.VerifyAsync(entry.Folder, CancellationToken.None).ConfigureAwait(true);
+                if (!check.IsValid)
+                {
+                    problems.Add($"{Path.GetFileName(entry.Folder)}: {check.Problems[0]}");
+                    continue;
+                }
+
+                var row = new IncludedBackupViewModel(entry.Folder);
+                row.Show(check);
+                IncludedBackups.Add(row);
+                added.Add(row);
+            }
+
+            if (added.Count > 0)
+            {
+                Save();
+            }
+
+            Status = problems.Count > 0
+                ? new StatusMessage("Backup com problemas", string.Join(Environment.NewLine, problems.Take(5)), InfoBarSeverity.Error)
+                : null;
+            if (added.Count == 1)
+            {
+                _toast.Success("Backup incluído na ISO", added[0].Summary ?? added[0].Folder);
+            }
+            else if (added.Count > 1)
+            {
+                _toast.Success("Backups incluídos na ISO", $"{added.Count} computadores.");
+            }
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
@@ -265,31 +305,48 @@ public sealed partial class DriversViewModel : ObservableObject
 
     private async Task LoadAsync()
     {
-        var folder = _session.Project.Drivers.BackupFolder;
-        IncludedBackup = folder;
-        IncludedSummary = null;
-        IncludedProblems = null;
-        if (folder is null)
+        IncludedBackups.Clear();
+        var folders = _session.Project.Drivers.Folders;
+        foreach (var folder in folders)
         {
-            return;
+            IncludedBackups.Add(new IncludedBackupViewModel(folder));
         }
 
-        try
+        OnPropertyChanged(nameof(HasIncludedBackup));
+        OnPropertyChanged(nameof(CanUseLastBackup));
+        foreach (var row in IncludedBackups.ToList())
         {
-            var check = await DriverBackupFiles.VerifyAsync(folder, CancellationToken.None).ConfigureAwait(true);
-            Show(folder, check);
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
-        {
-            IncludedProblems = ex.Message;
+            try
+            {
+                row.Show(await DriverBackupFiles.VerifyAsync(row.Folder, CancellationToken.None).ConfigureAwait(true));
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                row.Problems = ex.Message;
+            }
         }
     }
+}
 
-    private void Show(string folder, DriverBackupCheck check)
+/// <summary>Um backup que vai na ISO.</summary>
+public sealed partial class IncludedBackupViewModel(string folder) : ObservableObject
+{
+    [ObservableProperty]
+    private string? _summary;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblems))]
+    private string? _problems;
+
+    public string Folder { get; } = folder;
+
+    public bool HasProblems => Problems is not null;
+
+    public void Show(DriverBackupCheck check)
     {
-        IncludedBackup = folder;
+        ArgumentNullException.ThrowIfNull(check);
         var m = check.Manifest;
-        IncludedSummary = $"{DriverModelMatch.DisplayName(m.Manufacturer, m.Model)} · {m.Packages.Count} drivers · {check.TotalBytes / 1048576d:N0} MB · feito em {m.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
-        IncludedProblems = check.IsValid ? null : string.Join(Environment.NewLine, check.Problems.Take(5));
+        Summary = $"{DriverModelMatch.DisplayName(m.Manufacturer, m.Model)} · {m.Packages.Count} drivers · {check.TotalBytes / 1048576d:N0} MB · feito em {m.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
+        Problems = check.IsValid ? null : string.Join(Environment.NewLine, check.Problems.Take(5));
     }
 }

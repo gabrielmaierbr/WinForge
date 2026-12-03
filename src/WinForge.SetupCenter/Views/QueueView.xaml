@@ -59,10 +59,16 @@
         </StackPanel>
         <StackPanel>
           <TextBlock FontSize="15" FontWeight="SemiBold" Text="Restaurar os drivers do backup?" />
-          <TextBlock FontSize="13" Margin="0,4,0,0" Text="{Binding DriverOfferText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+          <TextBlock FontSize="13" Margin="0,4,0,0" Text="{Binding DriverOfferText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                     Visibility="{Binding HasManyOfferBackups, Converter={StaticResource InverseBoolToVis}}" />
+          <ComboBox Margin="0,8,0,0" MinWidth="380" HorizontalAlignment="Left"
+                    ItemsSource="{Binding OfferBackups}" SelectedItem="{Binding SelectedOfferBackup}" DisplayMemberPath="Label"
+                    Visibility="{Binding HasManyOfferBackups, Converter={StaticResource BoolToVis}}" />
+          <TextBlock FontSize="13" Margin="0,8,0,0" Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                     Text="Os drivers são deste computador (mesmo fabricante e modelo)" Visibility="{Binding IsSameModel, Converter={StaticResource BoolToVis}}" />
           <StackPanel Visibility="{Binding IsOtherModel, Converter={StaticResource BoolToVis}}">
             <TextBlock FontSize="13" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                       Text="O backup é de outro modelo de computador. Drivers de outro modelo podem não funcionar aqui." />
+                       Text="Estes drivers não são deste computador. Drivers de outro modelo podem não funcionar aqui." />
             <CheckBox Margin="0,6,0,0" Content="Entendo e quero restaurar mesmo assim" IsChecked="{Binding ConfirmOtherModel}" />
           </StackPanel>
         </StackPanel>

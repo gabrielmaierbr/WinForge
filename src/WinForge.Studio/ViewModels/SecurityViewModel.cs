@@ -10,7 +10,7 @@ namespace WinForge.Studio.ViewModels;
 public sealed partial class SecurityViewModel : ObservableObject
 {
     private static readonly HashSet<string> NotSettings =
-        [nameof(WeakeningSummary), nameof(HasWeakening), nameof(IsHomeEdition)];
+        [nameof(WeakeningSummary), nameof(HasWeakening), nameof(IsHomeEdition), nameof(CanUseLatestUpdates), nameof(IsSecurityOnlyOnHome)];
 
     private readonly ProjectSession _session;
     private bool _loading;
@@ -37,9 +37,29 @@ public sealed partial class SecurityViewModel : ObservableObject
     [ObservableProperty] private bool _disableWindowsAi;
     [ObservableProperty] private bool _disableEdgeAi;
     [ObservableProperty] private bool _disableOfficeAi;
+    [ObservableProperty] private bool _disableDiagnosticData;
+    [ObservableProperty] private bool _disableInkingTypingImprovement;
+    [ObservableProperty] private bool _disableTailoredExperiences;
+    [ObservableProperty] private bool _disableFeedbackRequests;
+    [ObservableProperty] private bool _blockOneDriveBackup;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUseLatestUpdates), nameof(IsSecurityOnlyOnHome))]
+    private ChoiceOption<UpdatePolicy> _updatePolicy;
+
+    [ObservableProperty] private bool _updatesAsSoonAsAvailable;
+    [ObservableProperty] private bool _preventUpdateAutoRestart;
+    [ObservableProperty] private ChoiceOption<DeliveryOptimizationMode> _deliveryOptimization;
     [ObservableProperty] private string _weakeningSummary = string.Empty;
     [ObservableProperty] private bool _hasWeakening;
-    [ObservableProperty] private bool _isHomeEdition;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSecurityOnlyOnHome))]
+    private bool _isHomeEdition;
+
+    /// <summary>"Somente segurança" já adia as atualizações de recursos; não combina com recebê-las primeiro.</summary>
+    public bool CanUseLatestUpdates => UpdatePolicy.Value != Core.Security.UpdatePolicy.SecurityOnly;
+
+    public bool IsSecurityOnlyOnHome => IsHomeEdition && UpdatePolicy.Value == Core.Security.UpdatePolicy.SecurityOnly;
 
     public SecurityViewModel(ProjectSession session)
     {
@@ -48,6 +68,8 @@ public sealed partial class SecurityViewModel : ObservableObject
         _memoryIntegrity = MemoryIntegrityModes[0];
         _powerPlan = PowerPlanOptions[0];
         _suggestions = SuggestionModes[0];
+        _updatePolicy = UpdatePolicies[0];
+        _deliveryOptimization = DeliveryModes[0];
         session.ProjectReplaced += (_, _) => Load();
         session.PropertyChanged += (_, e) =>
         {
@@ -74,6 +96,21 @@ public sealed partial class SecurityViewModel : ObservableObject
         new(SuggestionsMode.Preserve, "Não alterar"),
         new(SuggestionsMode.Disable, "Desativar sugestões e instalação silenciosa de apps"),
         new(SuggestionsMode.DisableKeepMobileDevices, "Desativar, mantendo \"Gerenciar dispositivos móveis\""),
+    ];
+
+    public static IReadOnlyList<ChoiceOption<UpdatePolicy>> UpdatePolicies { get; } =
+    [
+        new(Core.Security.UpdatePolicy.Preserve, "Normal (padrão do Windows)"),
+        new(Core.Security.UpdatePolicy.SecurityOnly, "Somente atualizações de segurança"),
+        new(Core.Security.UpdatePolicy.NotifyOnly, "Apenas avisar (baixar e instalar quando você escolher)"),
+    ];
+
+    public static IReadOnlyList<ChoiceOption<DeliveryOptimizationMode>> DeliveryModes { get; } =
+    [
+        new(DeliveryOptimizationMode.Preserve, "Não alterar (padrão do Windows)"),
+        new(DeliveryOptimizationMode.LocalNetwork, "Somente PCs da rede local"),
+        new(DeliveryOptimizationMode.LocalAndInternet, "PCs da rede local e da internet"),
+        new(DeliveryOptimizationMode.Disabled, "Desativada (baixar só da Microsoft)"),
     ];
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
@@ -109,6 +146,15 @@ public sealed partial class SecurityViewModel : ObservableObject
         DisableWindowsAi = DisableWindowsAi,
         DisableEdgeAi = DisableEdgeAi,
         DisableOfficeAi = DisableOfficeAi,
+        DisableDiagnosticData = DisableDiagnosticData,
+        DisableInkingTypingImprovement = DisableInkingTypingImprovement,
+        DisableTailoredExperiences = DisableTailoredExperiences,
+        DisableFeedbackRequests = DisableFeedbackRequests,
+        BlockOneDriveBackup = BlockOneDriveBackup,
+        UpdatePolicy = UpdatePolicy.Value,
+        UpdatesAsSoonAsAvailable = UpdatesAsSoonAsAvailable && CanUseLatestUpdates,
+        PreventUpdateAutoRestart = PreventUpdateAutoRestart,
+        DeliveryOptimization = DeliveryOptimization.Value,
     };
 
     private void Push()
@@ -144,6 +190,15 @@ public sealed partial class SecurityViewModel : ObservableObject
         DisableWindowsAi = s.DisableWindowsAi;
         DisableEdgeAi = s.DisableEdgeAi;
         DisableOfficeAi = s.DisableOfficeAi;
+        DisableDiagnosticData = s.DisableDiagnosticData;
+        DisableInkingTypingImprovement = s.DisableInkingTypingImprovement;
+        DisableTailoredExperiences = s.DisableTailoredExperiences;
+        DisableFeedbackRequests = s.DisableFeedbackRequests;
+        BlockOneDriveBackup = s.BlockOneDriveBackup;
+        UpdatePolicy = UpdatePolicies.First(o => o.Value == s.UpdatePolicy);
+        UpdatesAsSoonAsAvailable = s.UpdatesAsSoonAsAvailable;
+        PreventUpdateAutoRestart = s.PreventUpdateAutoRestart;
+        DeliveryOptimization = DeliveryModes.First(o => o.Value == s.DeliveryOptimization);
         IsHomeEdition = _session.Project.Target.Edition?.StartsWith("Core", StringComparison.OrdinalIgnoreCase) == true;
         _loading = false;
         Refresh(s);

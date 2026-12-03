@@ -20,12 +20,41 @@ public static class OemPayloadBuilder
     public static long MeasureFolder(string? folder) =>
         folder is not null && Directory.Exists(folder) ? FolderBytes(folder) : 0;
 
+    public static long MeasureFolders(IReadOnlyList<string>? folders) => (folders ?? []).Sum(MeasureFolder);
+
+    /// <summary>Subpasta de cada backup em <c>Drivers\</c>: o nome da pasta original, sem repetir.</summary>
+    public static IReadOnlyList<string> DriverTargetNames(IReadOnlyList<string> folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new List<string>();
+        foreach (var folder in folders)
+        {
+            var invalid = Path.GetInvalidFileNameChars();
+            var name = new string([.. Path.GetFileName(Path.TrimEndingDirectorySeparator(folder)).Select(c => invalid.Contains(c) ? '-' : c)]).Trim(' ', '.');
+            if (name.Length == 0)
+            {
+                name = "Backup";
+            }
+
+            var unique = name;
+            for (var n = 2; !used.Add(unique); n++)
+            {
+                unique = $"{name}-{n}";
+            }
+
+            names.Add(unique);
+        }
+
+        return names;
+    }
+
     public static async Task<PackagesManifest> BuildAsync(
         string stagingRoot,
         ApplicationsSettings applications,
         IReadOnlyList<GeneratedAsset> scripts,
         string? setupCenterExe,
-        string? driverBackupFolder,
+        IReadOnlyList<string>? driverBackupFolders,
         Guid deploymentId,
         IProgress<string>? status,
         CancellationToken cancellationToken,
@@ -43,7 +72,7 @@ public static class OemPayloadBuilder
             await File.WriteAllTextAsync(target, script.Content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), cancellationToken).ConfigureAwait(false);
         }
 
-        if (applications.Queue.Any() || driverBackupFolder is not null)
+        if (applications.Queue.Any() || driverBackupFolders is { Count: > 0 })
         {
             if (setupCenterExe is null || !File.Exists(setupCenterExe))
             {
@@ -92,19 +121,24 @@ public static class OemPayloadBuilder
             File.SetAttributes(target, FileAttributes.Normal);
         }
 
-        if (driverBackupFolder is not null)
+        if (driverBackupFolders is { Count: > 0 })
         {
-            // Backup de drivers como está: o Setup Center confere os SHA-256 do driver-backup.json antes de restaurar.
-            status?.Report("Copiando o backup de drivers…");
-            var driversRoot = SafeCombine(root, OemPayload.Drivers);
-            foreach (var file in new DirectoryInfo(driverBackupFolder).EnumerateFiles("*",
-                         new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+            // Cada backup como está, em Drivers\<pasta>: o Setup Center confere os SHA-256 do driver-backup.json antes de restaurar.
+            status?.Report(driverBackupFolders.Count == 1 ? "Copiando o backup de drivers…" : $"Copiando {driverBackupFolders.Count} backups de drivers…");
+            var names = DriverTargetNames(driverBackupFolders);
+            for (var i = 0; i < driverBackupFolders.Count; i++)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var target = SafeCombine(driversRoot, Path.GetRelativePath(driverBackupFolder, file.FullName));
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.Copy(file.FullName, target, overwrite: true);
-                File.SetAttributes(target, FileAttributes.Normal);
+                var source = driverBackupFolders[i];
+                var driversRoot = SafeCombine(root, Path.Combine(OemPayload.Drivers, names[i]));
+                foreach (var file in new DirectoryInfo(source).EnumerateFiles("*",
+                             new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var target = SafeCombine(driversRoot, Path.GetRelativePath(source, file.FullName));
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.Copy(file.FullName, target, overwrite: true);
+                    File.SetAttributes(target, FileAttributes.Normal);
+                }
             }
         }
 

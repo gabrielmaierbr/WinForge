@@ -23,6 +23,9 @@ public sealed record PersonalizationSettings
     /// <summary>Remove a seta dos atalhos na área de trabalho (ícone de sobreposição 29 em branco).</summary>
     public bool RemoveShortcutArrow { get; init; }
 
+    /// <summary>Ocultar a seção Recomendados do Iniciar (Pro ou superior).</summary>
+    public bool HideStartRecommended { get; init; }
+
     // Barra de tarefas e pesquisa
     public TaskbarSearchMode TaskbarSearch { get; init; }
 

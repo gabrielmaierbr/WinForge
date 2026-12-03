@@ -79,22 +79,34 @@
       </Border>
 
       <!-- Backup na ISO -->
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Levar um backup na ISO" />
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Levar backups na ISO" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
-          <TextBlock TextWrapping="Wrap" Text="Depois de instalar o Windows, o Setup Center oferece restaurar estes drivers" />
-          <StackPanel Margin="0,12,0,0" Visibility="{Binding HasIncludedBackup, Converter={StaticResource BoolToVis}}">
-            <TextBlock FontWeight="SemiBold" Text="{Binding IncludedSummary}" />
-            <TextBlock Style="{StaticResource WfHint}" Text="{Binding IncludedBackup}" />
-            <TextBlock Style="{StaticResource WfHint}" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                       Text="{Binding IncludedProblems}" />
-          </StackPanel>
+          <TextBlock TextWrapping="Wrap" Text="Depois de instalar o Windows, o Setup Center oferece restaurar os drivers do backup deste computador. Leve um backup por computador" />
+          <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding IncludedBackups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid Margin="0,6,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Summary}" />
+                    <TextBlock Style="{StaticResource WfHint}" TextTrimming="CharacterEllipsis" Text="{Binding Folder}" />
+                    <TextBlock Style="{StaticResource WfHint}" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                               Text="{Binding Problems}" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}" />
+                  </StackPanel>
+                  <ui:Button Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="Não levar" Icon="{ui:SymbolIcon Dismiss24}"
+                             Command="{Binding DataContext.RemoveBackupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <StackPanel Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-            <ui:Button Margin="0,0,8,0" Content="Não levar" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding RemoveBackupCommand}"
-                       Visibility="{Binding HasIncludedBackup, Converter={StaticResource BoolToVis}}" />
             <ui:Button Margin="0,0,8,0" Content="Usar o backup que acabei de fazer" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding UseLastBackupCommand}"
                        Visibility="{Binding CanUseLastBackup, Converter={StaticResource BoolToVis}}" />
-            <ui:Button Appearance="Primary" Content="Escolher backup" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseBackupCommand}" />
+            <ui:Button Appearance="Primary" Content="Adicionar backup" Icon="{ui:SymbolIcon FolderAdd24}" Command="{Binding ChooseBackupCommand}" />
           </StackPanel>
         </StackPanel>
       </Border>

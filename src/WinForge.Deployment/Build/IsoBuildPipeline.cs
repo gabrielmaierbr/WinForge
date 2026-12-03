@@ -70,7 +70,7 @@ public sealed class IsoBuildPipeline(IIsoMounter mounter)
 
                 label = new DriveInfo(mounted.RootPath).VolumeLabel;
                 var mediaBytes = MediaStager.MeasureBytes(mounted.RootPath);
-                var installers = OemPayloadBuilder.MeasureInstallers(request.Applications) + OemPayloadBuilder.MeasureFolder(request.DriverBackupFolder)
+                var installers = OemPayloadBuilder.MeasureInstallers(request.Applications) + OemPayloadBuilder.MeasureFolders(request.DriverBackupFolders)
                     + (request.Files ?? []).Sum(static f => new FileInfo(f.SourcePath).Length);
                 var required = (mediaBytes + installers) * 2 + SafetyMarginBytes;
                 var free = new DriveInfo(Path.GetPathRoot(outputDir)!).AvailableFreeSpace;
@@ -97,7 +97,7 @@ public sealed class IsoBuildPipeline(IIsoMounter mounter)
             }
 
             var written = await FinalUnattendFileWriter.WriteAsync(request.Unattend, answer, overwrite: true, cancellationToken).ConfigureAwait(false);
-            var manifest = await OemPayloadBuilder.BuildAsync(stage, request.Applications, request.Assets, request.SetupCenterExe, request.DriverBackupFolder, operationId,
+            var manifest = await OemPayloadBuilder.BuildAsync(stage, request.Applications, request.Assets, request.SetupCenterExe, request.DriverBackupFolders, operationId,
                 new Progress<string>(m => Report(IsoBuildStage.Writing, m)), cancellationToken, request.Files).ConfigureAwait(false);
 
             Report(IsoBuildStage.Building, "Gerando a ISO com o Oscdimg…");

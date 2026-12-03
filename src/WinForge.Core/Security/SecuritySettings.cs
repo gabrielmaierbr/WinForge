@@ -2,7 +2,7 @@ namespace WinForge.Core.Security;
 
 /// <summary>
 /// Sistema, segurança, sugestões e Edge (docs/01 §4.4.7–4.4.8). Tudo desmarcado por padrão.
-/// Defender, UAC, Windows Update e firewall global nunca são alterados.
+/// Defender, UAC e firewall global nunca são alterados; o Windows Update pode ser configurado, nunca desativado (ADR-0029).
 /// </summary>
 public sealed record SecuritySettings
 {
@@ -51,6 +51,26 @@ public sealed record SecuritySettings
     public bool DisableEdgeAi { get; init; }
 
     public bool DisableOfficeAi { get; init; }
+
+    // Privacidade (Diagnóstico e comentários)
+    public bool DisableDiagnosticData { get; init; }
+
+    public bool DisableInkingTypingImprovement { get; init; }
+
+    public bool DisableTailoredExperiences { get; init; }
+
+    public bool DisableFeedbackRequests { get; init; }
+
+    public bool BlockOneDriveBackup { get; init; }
+
+    // Windows Update
+    public UpdatePolicy UpdatePolicy { get; init; }
+
+    public bool UpdatesAsSoonAsAvailable { get; init; }
+
+    public bool PreventUpdateAutoRestart { get; init; }
+
+    public DeliveryOptimizationMode DeliveryOptimization { get; init; }
 
     /// <summary>Plano de energia definido na instalação (comando powercfg no specialize).</summary>
     public PowerPlan PowerPlan { get; init; }

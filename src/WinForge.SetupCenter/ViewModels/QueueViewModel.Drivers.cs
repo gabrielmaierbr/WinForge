@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,11 +25,22 @@ public sealed partial class QueueViewModel
     [ObservableProperty]
     private bool _isDriverOfferVisible;
 
+    /// <summary>Backup escolhido na oferta (pré-selecionado: o deste computador).</summary>
+    [ObservableProperty]
+    private DriverBackupEntry? _selectedOfferBackup;
+
+    public ObservableCollection<DriverBackupEntry> OfferBackups { get; } = [];
+
+    public bool HasManyOfferBackups => OfferBackups.Count > 1;
+
     [ObservableProperty]
     private string _driverOfferText = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSameModel))]
     private bool _isOtherModel;
+
+    public bool IsSameModel => !IsOtherModel;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RestoreOfferedDriversCommand))]
@@ -49,14 +61,15 @@ public sealed partial class QueueViewModel
 
         var drivers = Path.Combine(DeploymentRoot, "Drivers");
         var marker = Path.Combine(DeploymentRoot, "State", OfferMarker);
-        if (File.Exists(marker) || !File.Exists(Path.Combine(drivers, DriverBackupManifest.FileName)))
+        if (File.Exists(marker) || !Directory.Exists(drivers))
         {
             return;
         }
 
+        IReadOnlyList<DriverBackupEntry> found;
         try
         {
-            _offeredBackup = await DriverBackupFiles.ReadManifestAsync(drivers, CancellationToken.None).ConfigureAwait(true);
+            found = await DriverBackupFiles.FindAsync(drivers, CancellationToken.None).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
@@ -64,11 +77,20 @@ public sealed partial class QueueViewModel
             return;
         }
 
-        _offeredRoot = drivers;
+        if (found.Count == 0)
+        {
+            return;
+        }
+
+        OfferBackups.Clear();
+        foreach (var entry in found)
+        {
+            OfferBackups.Add(entry);
+        }
+
+        OnPropertyChanged(nameof(HasManyOfferBackups));
         var (manufacturer, model) = ComputerModel.Read();
-        IsOtherModel = !DriverModelMatch.SameComputer(_offeredBackup, manufacturer, model);
-        ConfirmOtherModel = false;
-        DriverOfferText = $"{DriverModelMatch.DisplayName(_offeredBackup.Manufacturer, _offeredBackup.Model)} · {_offeredBackup.Packages.Count} drivers";
+        SelectedOfferBackup = found[DriverModelMatch.Pick(found, manufacturer, model)];
         CurrentName = null;
         Subtitle = "Os runtimes foram instalados. Deseja restaurar os drivers do backup antes dos programas?";
         _offer = new TaskCompletionSource<bool>();
@@ -110,6 +132,22 @@ public sealed partial class QueueViewModel
         });
         DriverResults = await DriverRestoreService.RestoreAsync(_offeredRoot, _offeredBackup, installer, progress, CancellationToken.None).ConfigureAwait(true);
         CurrentName = null;
+    }
+
+    partial void OnSelectedOfferBackupChanged(DriverBackupEntry? value)
+    {
+        _offeredBackup = value?.Manifest;
+        _offeredRoot = value?.Folder;
+        if (value is null)
+        {
+            return;
+        }
+
+        var (manufacturer, model) = ComputerModel.Read();
+        IsOtherModel = !DriverModelMatch.SameComputer(value.Manifest, manufacturer, model);
+        ConfirmOtherModel = false;
+        DriverOfferText = value.Label;
+        RestoreOfferedDriversCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Resultado da restauração feita na fila (vai para o relatório).</summary>

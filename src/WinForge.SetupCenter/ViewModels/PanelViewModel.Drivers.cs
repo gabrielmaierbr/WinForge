@@ -23,8 +23,17 @@ public sealed partial class PanelViewModel
     private string? _driversRoot;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasDriverBackup), nameof(DriverBackupText))]
+    [NotifyPropertyChangedFor(nameof(HasDriverBackup), nameof(DriverBackupText), nameof(IsSameComputer), nameof(IsOtherModel), nameof(ModelText))]
+    [NotifyCanExecuteChangedFor(nameof(RestoreDriversCommand))]
     private DriverBackupManifest? _driverBackup;
+
+    /// <summary>Backup escolhido entre os que vieram na ISO (pré-selecionado: o deste computador).</summary>
+    [ObservableProperty]
+    private DriverBackupEntry? _selectedDriverBackup;
+
+    public ObservableCollection<DriverBackupEntry> DriverBackups { get; } = [];
+
+    public bool HasManyDriverBackups => DriverBackups.Count > 1;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RestoreDriversCommand))]
@@ -36,7 +45,10 @@ public sealed partial class PanelViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RestoreDriversCommand))]
+    [NotifyPropertyChangedFor(nameof(CanChangeDriverBackup))]
     private bool _isRestoring;
+
+    public bool CanChangeDriverBackup => !IsRestoring;
 
     [ObservableProperty]
     private string? _restoreSummary;
@@ -63,10 +75,20 @@ public sealed partial class PanelViewModel
 
     public string ModelText => IsSameComputer switch
     {
-        true => "Mesmo modelo deste computador.",
-        false => "Atenção: o backup é de outro modelo. Drivers de outro computador podem não funcionar aqui.",
+        true => "Os drivers são deste computador (mesmo fabricante e modelo).",
+        false => "Atenção: estes drivers não são deste computador. Drivers de outro modelo podem não funcionar aqui.",
         null => "Conferindo o modelo deste computador…",
     };
+
+    partial void OnSelectedDriverBackupChanged(DriverBackupEntry? value)
+    {
+        _driversRoot = value?.Folder;
+        DriverBackup = value?.Manifest;
+        ConfirmOtherModel = false;
+        RestoreDrivers = false;
+        DriverResults.Clear();
+        RestoreSummary = null;
+    }
 
     private bool CanRestoreDrivers() =>
         HasDriverBackup && RestoreDrivers && !IsRestoring && IsSameComputer is not null && (IsSameComputer == true || ConfirmOtherModel);
@@ -120,13 +142,20 @@ public sealed partial class PanelViewModel
                 await DemoData.CreateDriverBackupAsync(drivers).ConfigureAwait(true);
             }
 
-            if (!File.Exists(Path.Combine(drivers, DriverBackupManifest.FileName)))
+            var found = await DriverBackupFiles.FindAsync(drivers, CancellationToken.None).ConfigureAwait(true);
+            if (found.Count == 0)
             {
                 return;
             }
 
-            DriverBackup = await DriverBackupFiles.ReadManifestAsync(drivers, CancellationToken.None).ConfigureAwait(true);
-            _driversRoot = drivers;
+            foreach (var entry in found)
+            {
+                DriverBackups.Add(entry);
+            }
+
+            OnPropertyChanged(nameof(HasManyDriverBackups));
+            var (manufacturer, model) = ComputerModel.Read();
+            SelectedDriverBackup = found[DriverModelMatch.Pick(found, manufacturer, model)];
             Sections.Insert(Sections.Count - 1, new PanelSection("drivers", "Drivers", SymbolRegular.Wrench24));
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)

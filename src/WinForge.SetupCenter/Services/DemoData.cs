@@ -53,9 +53,19 @@ public static class DemoData
     };
 
     /// <summary>Backup de drivers de exemplo (arquivos falsos) para mostrar o card de restauração.</summary>
+    /// <summary>Dois backups, como numa ISO para vários computadores: um deste computador e um de outro modelo.</summary>
     public static async Task CreateDriverBackupAsync(string driversRoot)
     {
-        var inventory = new DriverInventory("Fabricante Demo", "Notebook de demonstração", "26300", "64 bits",
+        var (manufacturer, model) = WinForge.Windows.Drivers.ComputerModel.Read();
+        await CreateOneAsync(Path.Combine(driversRoot, "Drivers-este-computador"), manufacturer ?? "Fabricante Demo", model ?? "Este computador",
+            DateTime.UtcNow.AddDays(-3)).ConfigureAwait(false);
+        await CreateOneAsync(Path.Combine(driversRoot, "Drivers-Notebook-demo"), "Fabricante Demo", "Notebook de demonstração",
+            DateTime.UtcNow.AddDays(-40)).ConfigureAwait(false);
+    }
+
+    private static async Task CreateOneAsync(string driversRoot, string manufacturer, string model, DateTime createdUtc)
+    {
+        var inventory = new DriverInventory(manufacturer, model, "26300", "64 bits",
         [
             new DriverInfo("oem12.inf", "Intel", "NET", "12.19.2.45", "2024-01-10", ["Intel(R) Ethernet"]),
             new DriverInfo("oem20.inf", "Realtek", "MEDIA", "6.0.9", "2024-05-02", ["Realtek Audio"]),
@@ -70,7 +80,7 @@ public static class DemoData
         }
 
         await DriverBackupFiles.WriteManifestAsync(driversRoot, inventory, [.. inventory.Drivers.Select(static d => d.PublishedName)],
-            DateTime.UtcNow, CancellationToken.None).ConfigureAwait(false);
+            createdUtc, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>Restauração simulada: nenhum driver é instalado neste computador.</summary>

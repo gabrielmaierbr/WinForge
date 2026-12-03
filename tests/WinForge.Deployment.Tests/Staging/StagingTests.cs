@@ -133,14 +133,32 @@ public sealed class StagingTests : IDisposable
         Touch(@"bk\oem12\net.sys");
         var stage = Path.Combine(_dir, "stage-drv");
 
-        var manifest = await OemPayloadBuilder.BuildAsync(stage, ApplicationsSettings.None, [], setupCenter, backup, Guid.NewGuid(), null, CancellationToken.None);
+        var manifest = await OemPayloadBuilder.BuildAsync(stage, ApplicationsSettings.None, [], setupCenter, [backup], Guid.NewGuid(), null, CancellationToken.None);
 
         var root = Path.Combine(stage, OemPayload.MediaRoot);
         Assert.Empty(manifest.Packages);
         Assert.True(File.Exists(Path.Combine(root, OemPayload.SetupCenterExe)));
-        Assert.True(File.Exists(Path.Combine(root, @"Drivers\driver-backup.json")));
-        Assert.True(File.Exists(Path.Combine(root, @"Drivers\oem12\net.sys")));
+        Assert.True(File.Exists(Path.Combine(root, @"Drivers\bk\driver-backup.json")));
+        Assert.True(File.Exists(Path.Combine(root, @"Drivers\bk\oem12\net.sys")));
         Assert.True(File.Exists(Path.Combine(root, OemPayload.PackagesManifest)));
+    }
+
+    [Fact]
+    public async Task Payload_DoisBackupsDeDrivers_UmaSubpastaPorComputador()
+    {
+        var setupCenter = Touch(@"rt\WinForge.SetupCenter.exe");
+        var a = Path.GetDirectoryName(Touch(@"pc1\Drivers-Notebook\driver-backup.json"))!;
+        Touch(@"pc1\Drivers-Notebook\oem1\a.inf");
+        var b = Path.GetDirectoryName(Touch(@"pc2\Drivers-Notebook\driver-backup.json"))!;
+        Touch(@"pc2\Drivers-Notebook\oem2\b.inf");
+        var stage = Path.Combine(_dir, "stage-drv2");
+
+        await OemPayloadBuilder.BuildAsync(stage, ApplicationsSettings.None, [], setupCenter, [a, b], Guid.NewGuid(), null, CancellationToken.None);
+
+        var root = Path.Combine(stage, OemPayload.MediaRoot);
+        Assert.True(File.Exists(Path.Combine(root, @"Drivers\Drivers-Notebook\oem1\a.inf")));
+        Assert.True(File.Exists(Path.Combine(root, @"Drivers\Drivers-Notebook-2\oem2\b.inf")));
+        Assert.Equal(OemPayloadBuilder.MeasureFolder(a) + OemPayloadBuilder.MeasureFolder(b), OemPayloadBuilder.MeasureFolders([a, b]));
     }
 
     public void Dispose()

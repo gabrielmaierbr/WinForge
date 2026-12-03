@@ -104,6 +104,58 @@
         </StackPanel>
       </Border>
 
+      <!-- Privacidade -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Privacidade" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableDiagnosticData}">
+            <StackPanel>
+              <TextBlock Text="Não enviar dados de diagnóstico opcionais" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Só os dados obrigatórios continuam sendo enviados à Microsoft" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableInkingTypingImprovement}" Content="Não enviar dados de escrita à tinta e digitação" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableTailoredExperiences}">
+            <StackPanel>
+              <TextBlock Text="Desativar as experiências personalizadas" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Dicas, anúncios e recomendações baseados nos dados de diagnóstico" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFeedbackRequests}" Content="Não pedir comentários sobre o Windows" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BlockOneDriveBackup}">
+            <StackPanel>
+              <TextBlock Text="Impedir o backup automático do OneDrive" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Documentos, Imagens e Área de Trabalho ficam só no computador. Não desfaz um backup já ativo" />
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
+
+      <!-- Windows Update -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Windows Update" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Política de atualização" />
+          <ComboBox Width="460" HorizontalAlignment="Left" Margin="0,0,0,6"
+                    ItemsSource="{x:Static vm:SecurityViewModel.UpdatePolicies}" SelectedItem="{Binding UpdatePolicy}" DisplayMemberPath="Label" />
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,0,0,6" TextWrapping="Wrap"
+                     Text="Somente segurança: as atualizações de recursos (nova versão do Windows) ficam adiadas por 365 dias" />
+          <ui:InfoBar Margin="0,0,0,6" IsClosable="False" Severity="Warning" IsOpen="{Binding IsSecurityOnlyOnHome}"
+                      Title="Edição Home" Message="O Windows Home ignora o adiamento: continua recebendo as atualizações normalmente." />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding UpdatesAsSoonAsAvailable}" IsEnabled="{Binding CanUseLatestUpdates}"
+                    Content="Receber as atualizações mais recentes assim que estiverem disponíveis" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding PreventUpdateAutoRestart}">
+            <StackPanel>
+              <TextBlock Text="Impedir que o Windows reinicie sozinho após as atualizações" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Com alguém conectado, o reinício espera o usuário" />
+            </StackPanel>
+          </CheckBox>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Otimização de Entrega" />
+          <ComboBox Width="460" HorizontalAlignment="Left"
+                    ItemsSource="{x:Static vm:SecurityViewModel.DeliveryModes}" SelectedItem="{Binding DeliveryOptimization}" DisplayMemberPath="Label" />
+        </StackPanel>
+      </Border>
+
       <!-- Inteligência artificial -->
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Inteligência artificial" />
       <Border Style="{StaticResource WfCard}">

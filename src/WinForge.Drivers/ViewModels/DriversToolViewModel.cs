@@ -60,11 +60,26 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
     [ObservableProperty] private string _backupMessageKind = "error";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSourceBackup))]
+    [NotifyPropertyChangedFor(nameof(HasSourceBackup), nameof(ShowSourceText))]
     private string? _sourceFolder;
 
     [ObservableProperty] private string _sourceText = string.Empty;
-    [ObservableProperty] private bool _isOtherModel;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSameModel))]
+    private bool _isOtherModel;
+
+    /// <summary>Backup escolhido quando a pasta tem vários (pré-selecionado: o deste computador).</summary>
+    [ObservableProperty]
+    private DriverBackupEntry? _selectedSourceBackup;
+
+    public ObservableCollection<DriverBackupEntry> SourceBackups { get; } = [];
+
+    public bool HasManySourceBackups => SourceBackups.Count > 1;
+
+    public bool ShowSourceText => HasSourceBackup && !HasManySourceBackups;
+
+    public bool IsSameModel => !IsOtherModel;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
@@ -191,17 +206,67 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
     [RelayCommand(CanExecute = nameof(Idle))]
     private async Task ChooseBackupAsync()
     {
-        var dialog = new OpenFolderDialog { Title = "Escolher a pasta de um backup de drivers do WinForge" };
+        var dialog = new OpenFolderDialog { Title = "Escolher um backup de drivers do WinForge (ou a pasta com vários)" };
         if (dialog.ShowDialog() != true)
         {
             return;
         }
 
-        IsBusy = true;
-        Results.Clear();
+        IReadOnlyList<DriverBackupEntry> found;
         try
         {
-            var check = await DriverBackupFiles.VerifyAsync(dialog.FolderName, CancellationToken.None).ConfigureAwait(true);
+            found = await DriverBackupFiles.FindAsync(dialog.FolderName, CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            ShowInstall("Não é um backup válido: " + ex.Message, "error");
+            return;
+        }
+
+        if (found.Count == 0)
+        {
+            ShowInstall($"Nenhum backup do WinForge nesta pasta nem nas subpastas (falta {DriverBackupManifest.FileName})", "error");
+            return;
+        }
+
+        SourceBackups.Clear();
+        foreach (var entry in found)
+        {
+            SourceBackups.Add(entry);
+        }
+
+        OnPropertyChanged(nameof(HasManySourceBackups));
+        var (manufacturer, model) = ComputerModel.Read();
+        var pick = found[DriverModelMatch.Pick(found, manufacturer, model)];
+        if (pick == SelectedSourceBackup)
+        {
+            await LoadSourceAsync(pick).ConfigureAwait(true);
+        }
+        else
+        {
+            SelectedSourceBackup = pick;
+        }
+    }
+
+    partial void OnSelectedSourceBackupChanged(DriverBackupEntry? value)
+    {
+        if (value is not null)
+        {
+            _ = LoadSourceAsync(value);
+        }
+    }
+
+    /// <summary>Confere o backup escolhido (SHA-256 de cada arquivo) e compara o modelo com este computador.</summary>
+    private async Task LoadSourceAsync(DriverBackupEntry entry)
+    {
+        IsBusy = true;
+        Results.Clear();
+        _backup = null;
+        SourceFolder = null;
+        InstallMessage = null;
+        try
+        {
+            var check = await DriverBackupFiles.VerifyAsync(entry.Folder, CancellationToken.None).ConfigureAwait(true);
             if (!check.IsValid)
             {
                 ShowInstall(string.Join(Environment.NewLine, check.Problems.Take(5)), "error");
@@ -209,13 +274,11 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
             }
 
             _backup = check.Manifest;
-            SourceFolder = dialog.FolderName;
             var (manufacturer, model) = ComputerModel.Read();
             IsOtherModel = !DriverModelMatch.SameComputer(_backup, manufacturer, model);
             ConfirmOtherModel = false;
-            SourceText = $"{DriverModelMatch.DisplayName(_backup.Manufacturer, _backup.Model)} · {_backup.Packages.Count} drivers · feito em {_backup.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
-            InstallMessage = null;
-            OnPropertyChanged(nameof(HasSourceBackup));
+            SourceText = entry.Label;
+            SourceFolder = entry.Folder;
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
@@ -224,6 +287,9 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
         finally
         {
             IsBusy = false;
+            OnPropertyChanged(nameof(HasSourceBackup));
+            OnPropertyChanged(nameof(ShowSourceText));
+            InstallCommand.NotifyCanExecuteChanged();
         }
     }
 

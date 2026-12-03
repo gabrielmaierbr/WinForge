@@ -69,6 +69,43 @@ public static class DriverBackupFiles
         return $"Drivers-{(clean.Length > 40 ? clean[..40] : clean)}-{now:yyyyMMdd-HHmm}";
     }
 
+    /// <summary>
+    /// Backups numa pasta: a própria pasta, se for um backup, ou cada subpasta que for (um nível).
+    /// Subpastas ilegíveis são ignoradas. Ordem: do mais recente para o mais antigo.
+    /// </summary>
+    public static async Task<IReadOnlyList<DriverBackupEntry>> FindAsync(string root, CancellationToken cancellationToken)
+    {
+        if (File.Exists(Path.Combine(root, DriverBackupManifest.FileName)))
+        {
+            return [new DriverBackupEntry(root, await ReadManifestAsync(root, cancellationToken).ConfigureAwait(false))];
+        }
+
+        var list = new List<DriverBackupEntry>();
+        if (!Directory.Exists(root))
+        {
+            return list;
+        }
+
+        foreach (var dir in new DirectoryInfo(root).EnumerateDirectories("*", new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint }))
+        {
+            if (!File.Exists(Path.Combine(dir.FullName, DriverBackupManifest.FileName)))
+            {
+                continue;
+            }
+
+            try
+            {
+                list.Add(new DriverBackupEntry(dir.FullName, await ReadManifestAsync(dir.FullName, cancellationToken).ConfigureAwait(false)));
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                System.Diagnostics.Debug.WriteLine(ex.Message);
+            }
+        }
+
+        return [.. list.OrderByDescending(static e => e.Manifest.CreatedUtc)];
+    }
+
     public static async Task<DriverBackupManifest> ReadManifestAsync(string backupRoot, CancellationToken cancellationToken)
     {
         var path = Path.Combine(backupRoot, DriverBackupManifest.FileName);

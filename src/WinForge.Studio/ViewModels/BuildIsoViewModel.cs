@@ -150,8 +150,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
             issues.Add(new ValidationIssue("build.missingFile", "personalization", $"Imagem não encontrada: {file.SourcePath}. Escolha de novo em Personalização.", ValidationSeverity.Error));
         }
 
-        var drivers = project.Drivers.BackupFolder;
-        if (drivers is not null && !File.Exists(Path.Combine(drivers, WinForge.Core.Drivers.DriverBackupManifest.FileName)))
+        foreach (var drivers in project.Drivers.Folders.Where(static d => !File.Exists(Path.Combine(d, WinForge.Core.Drivers.DriverBackupManifest.FileName))))
         {
             issues.Add(new ValidationIssue("build.noDriverBackup", "drivers", $"Backup de drivers não encontrado em {drivers}. Escolha outro em Drivers ou remova.", ValidationSeverity.Error));
         }
@@ -197,7 +196,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         Summary.Add($"Personalização: {PersonalizationPlanner.Plan(project.Personalization).Count} ajuste(s) · Segurança e sistema: {SecurityPlanner.Plan(project.Security).Edits.Count} ajuste(s)");
         Summary.Add($"Debloat: {project.Debloat.SelectedIds.Count} item(ns)");
         Summary.Add($"Aplicativos na fila: {queue.Count} ({PackageRowViewModel.FormatSize(queue.Sum(static p => p.SizeBytes))})");
-        Summary.Add(project.Drivers.IncludesBackup ? "Backup de drivers: incluído (restauração opcional no Setup Center)" : "Backup de drivers: não incluído");
+        Summary.Add(project.Drivers.Folders.Count switch { 0 => "Backup de drivers: não incluído", 1 => "Backup de drivers: incluído (restauração opcional no Setup Center)", var n => $"Backups de drivers: {n} computadores (o Setup Center escolhe o deste computador)" });
         Summary.Add(project.DomainJoin.JoinsDuringSetup ? $"Domínio: ingressar em {project.DomainJoin.Domain} na instalação" : "Domínio: configurar depois");
         if (project.Security.PowerPlan != WinForge.Core.Security.PowerPlan.Preserve)
         {
@@ -264,7 +263,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         }
 
         var request = new IsoBuildRequest(_session.Project.SourceIso.Path!, output, overwrite, _compiled.Document.Xml, _compiled.Assets,
-            _session.Project.Applications, SetupCenterPath, OscdimgPath!, _session.Project.Drivers.BackupFolder, _compiled.MediaFiles);
+            _session.Project.Applications, SetupCenterPath, OscdimgPath!, _session.Project.Drivers.Folders, _compiled.MediaFiles);
 
         _cts = new CancellationTokenSource();
         IsBuilding = true;

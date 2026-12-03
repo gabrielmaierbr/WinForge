@@ -116,6 +116,56 @@ public sealed class DriverBackupTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Find_PastaComVariosBackups_ListaDoMaisRecente()
+    {
+        var older = Path.Combine(_root, "pc-a");
+        var newer = Path.Combine(_root, "pc-b");
+        Directory.CreateDirectory(older);
+        Directory.CreateDirectory(newer);
+        await DriverBackupFiles.WriteManifestAsync(older, Inventory, [], Now.AddDays(-10), CancellationToken.None);
+        await DriverBackupFiles.WriteManifestAsync(newer, Inventory with { Model = "Outro" }, [], Now, CancellationToken.None);
+        Write(@"lixo\driver-backup.json", "{ quebrado");
+
+        var found = await DriverBackupFiles.FindAsync(_root, CancellationToken.None);
+
+        Assert.Equal([newer, older], found.Select(static e => e.Folder));
+    }
+
+    [Fact]
+    public async Task Find_PastaQueEOProprioBackup_SoEle()
+    {
+        await DriverBackupFiles.WriteManifestAsync(_root, Inventory, ["oem12.inf"], Now, CancellationToken.None);
+
+        var found = await DriverBackupFiles.FindAsync(_root, CancellationToken.None);
+
+        Assert.Equal(_root, Assert.Single(found).Folder);
+    }
+
+    [Fact]
+    public void Pick_PreSelecionaOMaisRecenteDesteComputador()
+    {
+        DriverBackupEntry Entry(string model, int day) =>
+            new(model + day, new DriverBackupManifest(1, Now.AddDays(day), "ASRock", model, "26300", "64 bits", []));
+        var entries = new[] { Entry("Outro", 5), Entry("X570", 1), Entry("X570", 3) };
+
+        Assert.Equal(2, DriverModelMatch.Pick(entries, "asrock", " X570 "));
+        Assert.Equal(0, DriverModelMatch.Pick(entries, "Dell", "XPS"));
+        Assert.Equal(-1, DriverModelMatch.Pick([], "Dell", "XPS"));
+    }
+
+    [Fact]
+    public void DriversSettings_CampoAntigoENovo_JuntaSemRepetir()
+    {
+        var old = new DriversSettings(@"D:\a");
+        var both = new DriversSettings(@"D:\a", [@"d:\A", @"D:\b"]);
+
+        Assert.Equal([@"D:\a"], old.Folders);
+        Assert.Equal([@"d:\A", @"D:\b"], both.Folders);
+        Assert.Same(DriversSettings.None, DriversSettings.Of([" ", ""]));
+        Assert.False(DriversSettings.None.IncludesBackup);
+    }
+
     private void Write(string relative, string content)
     {
         var path = Path.Combine(_root, relative);

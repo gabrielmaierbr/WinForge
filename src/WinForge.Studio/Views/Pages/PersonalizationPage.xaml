@@ -199,11 +199,18 @@
         </StackPanel>
       </Border>
 
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Pastas no Iniciar" />
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Menu Iniciar" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding HideStartRecommended}" IsEnabled="{Binding CanHideStartRecommended}">
+            <StackPanel>
+              <TextBlock Text="Ocultar a seção Recomendados" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Arquivos recentes e apps sugeridos. Somente no Pro ou superior" />
+            </StackPanel>
+          </CheckBox>
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Pastas ao lado do botão Ligar/Desligar" />
           <RadioButton GroupName="StartFolders" IsChecked="{Binding DefaultStartFolders}"
-                       Content="Mostrar as pastas padrão ao lado do botão Ligar/Desligar" />
+                       Content="Pastas padrão do Windows" />
           <RadioButton GroupName="StartFolders" Margin="0,6,0,0" IsChecked="{Binding CustomStartFolders}" Content="Mostrar estas pastas" />
           <ItemsControl Margin="28,6,0,0" ItemsSource="{Binding StartFolders}" IsEnabled="{Binding CustomStartFolders}">
             <ItemsControl.ItemsPanel>

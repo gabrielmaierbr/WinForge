@@ -45,12 +45,33 @@ public sealed record DriverBackupManifest(
     public const string FileName = "driver-backup.json";
 }
 
-/// <summary>Backup escolhido para ir na ISO. Nenhum por padrão.</summary>
-public sealed record DriversSettings(string? BackupFolder)
+/// <summary>
+/// Backups levados na ISO (um por computador). Nenhum por padrão. <see cref="BackupFolder"/> é o campo
+/// dos projetos da 1.0.2 e anteriores (um só backup); os novos usam <see cref="BackupFolders"/>.
+/// </summary>
+public sealed record DriversSettings(string? BackupFolder, IReadOnlyList<string>? BackupFolders = null)
 {
     public static DriversSettings None { get; } = new((string?)null);
 
-    public bool IncludesBackup => !string.IsNullOrWhiteSpace(BackupFolder);
+    public static DriversSettings Of(IEnumerable<string> folders)
+    {
+        var list = folders.Where(static f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return list.Count == 0 ? None : new DriversSettings(null, list);
+    }
+
+    /// <summary>Todos os backups, sem repetição.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<string> Folders =>
+        [.. (BackupFolders ?? []).Append(BackupFolder).OfType<string>().Where(static f => f.Trim().Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    public bool IncludesBackup => Folders.Count > 0;
+}
+
+/// <summary>Backup encontrado numa pasta: a própria pasta ou uma subpasta (vários computadores na mesma ISO).</summary>
+public sealed record DriverBackupEntry(string Folder, DriverBackupManifest Manifest)
+{
+    public string Label =>
+        $"{DriverModelMatch.DisplayName(Manifest.Manufacturer, Manifest.Model)} · {Manifest.Packages.Count} drivers · feito em {Manifest.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
 }
 
 public enum DriverRestoreStatus
@@ -71,6 +92,26 @@ public static class DriverModelMatch
     {
         ArgumentNullException.ThrowIfNull(manifest);
         return Normalize(manifest.Manufacturer) == Normalize(manufacturer) && Normalize(manifest.Model) == Normalize(model);
+    }
+
+    /// <summary>
+    /// Backup a pré-selecionar: o mais recente deste computador; se nenhum for dele, o primeiro da lista
+    /// (que então exige confirmação). -1 quando a lista está vazia.
+    /// </summary>
+    public static int Pick(IReadOnlyList<DriverBackupEntry> entries, string? manufacturer, string? model)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        var best = -1;
+        for (var i = 0; i < entries.Count; i++)
+        {
+            if (SameComputer(entries[i].Manifest, manufacturer, model)
+                && (best < 0 || entries[i].Manifest.CreatedUtc > entries[best].Manifest.CreatedUtc))
+            {
+                best = i;
+            }
+        }
+
+        return best >= 0 ? best : entries.Count > 0 ? 0 : -1;
     }
 
     /// <summary>Texto para exibir: omite fabricantes genéricos de placas-mãe ("To Be Filled By O.E.M." e afins).</summary>

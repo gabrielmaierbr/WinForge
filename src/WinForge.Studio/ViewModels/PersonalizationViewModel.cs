@@ -23,6 +23,12 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     [ObservableProperty] private bool _disableMouseAcceleration;
     [ObservableProperty] private bool _removeEdgeDesktopShortcut;
     [ObservableProperty] private bool _removeShortcutArrow;
+    [ObservableProperty] private bool _hideStartRecommended;
+
+    /// <summary>Edição Home escolhida na ISO: a seção Recomendados não pode ser ocultada.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanHideStartRecommended))]
+    private bool _isHomeEdition;
     [ObservableProperty] private ChoiceOption<TaskbarSearchMode> _taskbarSearch;
     [ObservableProperty] private bool _alignTaskbarLeft;
     [ObservableProperty] private bool _hideTaskViewButton;
@@ -122,8 +128,17 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         Effects = [.. VisualEffectCatalog.Effects.Select(e => new CheckOption<VisualEffect>(e.Effect, e.Label, OnOptionChanged))];
         StartFolders = [.. VisualEffectCatalog.Folders.Select(f => new CheckOption<StartFolder>(f.Folder, f.Label, OnOptionChanged))];
         session.ProjectReplaced += (_, _) => Load();
+        session.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ProjectSession.Project))
+            {
+                IsHomeEdition = WinForge.Core.Images.WindowsEditionKeys.IsHome(_session.Project.Target.Edition);
+            }
+        };
         Load();
     }
+
+    public bool CanHideStartRecommended => !IsHomeEdition;
 
     /// <summary>Textos da janela "Opções de desempenho" do Windows.</summary>
     public static IReadOnlyList<ChoiceOption<VisualEffectsMode>> EffectModes { get; } =
@@ -314,7 +329,7 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (!_loading && e.PropertyName is not null and not nameof(Summary))
+        if (!_loading && e.PropertyName is not null and not nameof(Summary) and not nameof(IsHomeEdition) and not nameof(CanHideStartRecommended))
         {
             Push();
         }
@@ -328,6 +343,7 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         DisableMouseAcceleration = DisableMouseAcceleration,
         RemoveEdgeDesktopShortcut = RemoveEdgeDesktopShortcut,
         RemoveShortcutArrow = RemoveShortcutArrow,
+        HideStartRecommended = HideStartRecommended && !IsHomeEdition,
         TaskbarSearch = TaskbarSearch.Value,
         AlignTaskbarLeft = AlignTaskbarLeft,
         HideTaskViewButton = HideTaskViewButton,
@@ -373,6 +389,8 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         DisableMouseAcceleration = s.DisableMouseAcceleration;
         RemoveEdgeDesktopShortcut = s.RemoveEdgeDesktopShortcut;
         RemoveShortcutArrow = s.RemoveShortcutArrow;
+        HideStartRecommended = s.HideStartRecommended;
+        IsHomeEdition = WinForge.Core.Images.WindowsEditionKeys.IsHome(_session.Project.Target.Edition);
         TaskbarSearch = SearchModes.First(o => o.Value == s.TaskbarSearch);
         AlignTaskbarLeft = s.AlignTaskbarLeft;
         HideTaskViewButton = s.HideTaskViewButton;

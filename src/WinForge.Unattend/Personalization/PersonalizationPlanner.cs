@@ -59,6 +59,14 @@ public static class PersonalizationPlanner
                 @"%SystemRoot%\System32\shell32.dll,-50");
         }
 
+        if (s.HideStartRecommended)
+        {
+            // Política oficial só vale no Education/SE; o ambiente educacional a libera no Pro ou superior (como no Winhance).
+            Add("start.hideRecommended", Machine, @"SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedSection", DWord, "1");
+            Add("start.hideRecommended", Machine, @"SOFTWARE\Microsoft\PolicyManager\current\device\Start", "HideRecommendedSection", DWord, "1");
+            Add("start.hideRecommended", Machine, @"SOFTWARE\Microsoft\PolicyManager\current\device\Education", "IsEducationEnvironment", DWord, "1");
+        }
+
         var searchMode = s.TaskbarSearch switch
         {
             TaskbarSearchMode.Hidden => "0",

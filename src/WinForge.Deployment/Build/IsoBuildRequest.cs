@@ -14,5 +14,5 @@ public sealed record IsoBuildRequest(
     ApplicationsSettings Applications,
     string? SetupCenterExe,
     string OscdimgPath,
-    string? DriverBackupFolder = null,
+    IReadOnlyList<string>? DriverBackupFolders = null,
     IReadOnlyList<MediaFile>? Files = null);

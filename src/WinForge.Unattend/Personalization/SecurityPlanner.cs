@@ -134,6 +134,80 @@ public static class SecurityPlanner
             Add("edge.background", Machine, EdgeRecommended, "BackgroundModeEnabled", DWord, "0");
         }
 
+        // Privacidade: mesmas opções do Winhance (Diagnóstico e comentários, OneDrive).
+        const string dataCollection = @"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
+        if (s.DisableDiagnosticData)
+        {
+            // Home e Pro tratam 0 como "Obrigatórios" (o mínimo): os dados opcionais deixam de ser enviados.
+            Add("privacy.diagnosticData", Machine, dataCollection, "AllowTelemetry", DWord, "0");
+        }
+
+        if (s.DisableInkingTypingImprovement)
+        {
+            Add("privacy.inking", DefaultUser, @"Software\Microsoft\Input\TIPC", "Enabled", DWord, "0");
+            Add("privacy.inking", Machine, @"SOFTWARE\Policies\Microsoft\Windows\TextInput", "AllowLinguisticDataCollection", DWord, "0");
+        }
+
+        if (s.DisableTailoredExperiences)
+        {
+            Add("privacy.tailored", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", DWord, "0");
+            Add("privacy.tailored", DefaultUser, @"Software\Policies\Microsoft\Windows\CloudContent", "DisableTailoredExperiencesWithDiagnosticData", DWord, "1");
+        }
+
+        if (s.DisableFeedbackRequests)
+        {
+            Add("privacy.feedback", DefaultUser, @"Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", DWord, "0");
+            Add("privacy.feedback", Machine, dataCollection, "DoNotShowFeedbackNotifications", DWord, "1");
+        }
+
+        if (s.BlockOneDriveBackup)
+        {
+            // Impede a oferta de backup das pastas; não desfaz um backup que já esteja ativo.
+            Add("privacy.oneDriveBackup", Machine, @"SOFTWARE\Policies\Microsoft\OneDrive", "KFMBlockOptIn", DWord, "1");
+        }
+
+        // Windows Update: só o método muda; nada aqui desativa as atualizações.
+        const string wu = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
+        const string au = wu + @"\AU";
+        if (s.UpdatePolicy == UpdatePolicy.SecurityOnly)
+        {
+            Add("update.policy", Machine, wu, "DeferFeatureUpdates", DWord, "1");
+            Add("update.policy", Machine, wu, "DeferFeatureUpdatesPeriodInDays", DWord, "365");
+        }
+        else if (s.UpdatePolicy == UpdatePolicy.NotifyOnly)
+        {
+            Add("update.policy", Machine, au, "NoAutoUpdate", DWord, "0");
+            Add("update.policy", Machine, au, "AUOptions", DWord, "2");
+        }
+
+        if (s.UpdatesAsSoonAsAvailable && s.UpdatePolicy != UpdatePolicy.SecurityOnly)
+        {
+            Add("update.latest", Machine, @"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "IsContinuousInnovationOptedIn", DWord, "1");
+        }
+
+        if (s.PreventUpdateAutoRestart)
+        {
+            // Como no unattend-generator: com alguém conectado, o reinício espera o usuário.
+            if (s.UpdatePolicy != UpdatePolicy.NotifyOnly)
+            {
+                Add("update.noAutoRestart", Machine, au, "AUOptions", DWord, "4");
+            }
+
+            Add("update.noAutoRestart", Machine, au, "NoAutoRebootWithLoggedOnUsers", DWord, "1");
+            Add("update.noAutoRestart", Machine, au, "AUPowerManagement", DWord, "0");
+        }
+
+        if (s.DeliveryOptimization != DeliveryOptimizationMode.Preserve)
+        {
+            var mode = s.DeliveryOptimization switch
+            {
+                DeliveryOptimizationMode.LocalNetwork => "1",
+                DeliveryOptimizationMode.LocalAndInternet => "3",
+                _ => "0",
+            };
+            Add("update.delivery", Machine, @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", DWord, mode);
+        }
+
         // Jogos: mesmos valores do Winhance (padrão do Windows: 20, 2 e "Medium").
         const string multimedia = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
         if (s.GamingSystemResponsiveness)
