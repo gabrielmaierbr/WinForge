@@ -31,7 +31,7 @@ public sealed partial class PanelViewModel : ObservableObject
     private readonly ISnackbarService _snackbar;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsApps), nameof(IsDiagnostics), nameof(IsBitLocker), nameof(IsReport), nameof(IsDrivers), nameof(IsNetwork), nameof(IsDomain), nameof(IsSystem), nameof(IsUsers), nameof(IsSharing))]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsApps), nameof(IsDiagnostics), nameof(IsBitLocker), nameof(IsReport), nameof(IsDrivers), nameof(IsNetwork), nameof(IsDomain), nameof(IsSystem), nameof(IsUsers), nameof(IsSharing), nameof(IsChecks))]
     private PanelSection _selectedSection;
 
     [ObservableProperty]
@@ -74,6 +74,7 @@ public sealed partial class PanelViewModel : ObservableObject
         new("users", "Usuários", SymbolRegular.People24),
         new("sharing", "Impressoras e rede", SymbolRegular.Print24),
         new("system", "Sistema", SymbolRegular.Settings24),
+        new("drivers", "Drivers", SymbolRegular.Wrench24),
         new("diagnostics", "Diagnóstico", SymbolRegular.Pulse24),
         new("bitlocker", "BitLocker", SymbolRegular.LockClosed24),
         new("report", "Relatório", SymbolRegular.DocumentText24),
@@ -146,7 +147,8 @@ public sealed partial class PanelViewModel : ObservableObject
     public async Task StartAsync()
     {
         await LoadDriverBackupAsync().ConfigureAwait(true);
-        await Task.WhenAll(RefreshAsync(), LoadNetworkAsync(), LoadSystemAsync(), LoadSharingAsync()).ConfigureAwait(true);
+        await LoadChecksAsync().ConfigureAwait(true);
+        await Task.WhenAll(RefreshAsync(), LoadNetworkAsync(), LoadSystemAsync(), LoadSharingAsync(), ScanDevicesAsync()).ConfigureAwait(true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]

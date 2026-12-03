@@ -75,12 +75,67 @@ public static class DemoData
         {
             var dir = Path.Combine(driversRoot, DriverBackupFiles.FolderName(driver.PublishedName));
             Directory.CreateDirectory(dir);
-            await File.WriteAllTextAsync(Path.Combine(dir, "driver.inf"), "; demonstração").ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(dir, "driver.inf"), $"; demonstração\n%Device% = Install, {DemoHardwareId(driver.PublishedName)}").ConfigureAwait(false);
             await File.WriteAllTextAsync(Path.Combine(dir, "driver.sys"), "demo").ConfigureAwait(false);
         }
 
         await DriverBackupFiles.WriteManifestAsync(driversRoot, inventory, [.. inventory.Drivers.Select(static d => d.PublishedName)],
             createdUtc, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private static string DemoHardwareId(string publishedName) => publishedName switch
+    {
+        "oem12.inf" => @"PCI\VEN_8086&DEV_15B8",
+        "oem20.inf" => @"HDAUDIO\FUNC_01&VEN_10EC&DEV_0897",
+        _ => @"PCI\VEN_1022&DEV_790B",
+    };
+
+    /// <summary>Dispositivos de demonstração: um coberto pelo backup, um não.</summary>
+    public static IReadOnlyList<ProblemDevice> ProblemDevices { get; } =
+    [
+        new("Controlador Ethernet", "Net", 28, [@"PCI\VEN_8086&DEV_15B8&SUBSYS_86721043", @"PCI\VEN_8086&DEV_15B8"]),
+        new("Dispositivo desconhecido", "", 28, [@"ACPI\VEN_ASUS&DEV_2001"]),
+        new("Leitor de cartões", "SDHost", 10, [@"PCI\VEN_10EC&DEV_5227"]),
+    ];
+
+    /// <summary>Lista esperada de demonstração (como a que a ISO traria).</summary>
+    public static ExpectedSettingsManifest ExpectedSettings { get; } = new(ExpectedSettingsManifest.CurrentSchemaVersion,
+    [
+        new("explorer.extensions", ExpectedHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", "dWord", "0"),
+        new("taskbar.left", ExpectedHive.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAl", "dWord", "0"),
+        new("privacy.diagnosticData", ExpectedHive.Machine, @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", "dWord", "0"),
+        new("start.hideRecommended", ExpectedHive.Machine, @"SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedSection", "dWord", "1"),
+        new("start.hideRecommended", ExpectedHive.Machine, @"SOFTWARE\Microsoft\PolicyManager\current\device\Start", "HideRecommendedSection", "dWord", "1"),
+        new("update.noAutoRestart", ExpectedHive.Machine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers", "dWord", "1"),
+        new("update.noAutoRestart", ExpectedHive.Machine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "AUOptions", "dWord", "4"),
+    ]);
+
+    /// <summary>Registro simulado: tudo confere, exceto um valor de cada ajuste de "Recomendados" e "reinício".</summary>
+    public sealed class SimulatedRegistry : WinForge.Application.Verification.IRegistryReader
+    {
+        public object? Read(ExpectedHive hive, string key, string name) => name switch
+        {
+            "HideRecommendedSection" when key.Contains("PolicyManager", StringComparison.Ordinal) => null,
+            "AUOptions" => 3,
+            "AllowTelemetry" or "HideFileExt" or "TaskbarAl" => 0,
+            _ => 1,
+        };
+    }
+
+    /// <summary>Ponto de restauração simulado: nada é criado neste computador.</summary>
+    public sealed class SimulatedRestorePoints : WinForge.Windows.Recovery.IRestorePoints
+    {
+        public async Task<RestorePointResult> CreateAsync(string description, CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(1.5), cancellationToken).ConfigureAwait(false);
+            return new RestorePointResult(RestorePointOutcome.Created, null);
+        }
+
+        public async Task<RestorePointResult> EnableProtectionAsync(CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
+            return new RestorePointResult(RestorePointOutcome.Created, null);
+        }
     }
 
     /// <summary>Restauração simulada: nenhum driver é instalado neste computador.</summary>

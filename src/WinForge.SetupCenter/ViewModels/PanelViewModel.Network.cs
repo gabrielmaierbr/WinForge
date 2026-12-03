@@ -202,6 +202,7 @@ public sealed partial class PanelViewModel
         }
 
         IsNetworkBusy = true;
+        await Queue.EnsureRestorePointAsync("alterar o DNS").ConfigureAwait(true);
         try
         {
             var snapshot = new DnsSnapshot(adapter.InterfaceIndex, adapter.Alias, adapter.DnsServers, adapter.DnsIsStatic, DateTime.UtcNow);
@@ -276,6 +277,7 @@ public sealed partial class PanelViewModel
 
         var domain = DomainName.Trim();
         IsJoining = true;
+        await Queue.EnsureRestorePointAsync("ingressar no domínio").ConfigureAwait(true);
         ShowDomain("Procurando o domínio…", "muted");
         try
         {

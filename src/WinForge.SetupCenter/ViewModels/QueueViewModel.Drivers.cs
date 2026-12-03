@@ -121,6 +121,7 @@ public sealed partial class QueueViewModel
             return;
         }
 
+        await EnsureRestorePointAsync("restaurar drivers").ConfigureAwait(true);
         CurrentName = "Drivers do backup";
         IDriverInstaller installer = options.Demo ? new DemoData.SimulatedDriverInstaller() : new PnputilDriverInstaller();
         var progress = new Progress<DriverRestoreResult>(r =>

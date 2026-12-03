@@ -88,6 +88,10 @@ public sealed partial class PanelViewModel
         RestoreDrivers = false;
         DriverResults.Clear();
         RestoreSummary = null;
+        if (ProblemDevices.Count > 0)
+        {
+            _ = RefreshCoverageAsync();
+        }
     }
 
     private bool CanRestoreDrivers() =>
@@ -102,6 +106,7 @@ public sealed partial class PanelViewModel
         }
 
         IsRestoring = true;
+        await Queue.EnsureRestorePointAsync("restaurar drivers").ConfigureAwait(true);
         DriverResults.Clear();
         RestoreSummary = "Restaurando… cada pacote é conferido pelo SHA-256 antes de instalar.";
         try
@@ -156,7 +161,6 @@ public sealed partial class PanelViewModel
             OnPropertyChanged(nameof(HasManyDriverBackups));
             var (manufacturer, model) = ComputerModel.Read();
             SelectedDriverBackup = found[DriverModelMatch.Pick(found, manufacturer, model)];
-            Sections.Insert(Sections.Count - 1, new PanelSection("drivers", "Drivers", SymbolRegular.Wrench24));
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {

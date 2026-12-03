@@ -106,6 +106,51 @@
                   Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
       <ui:Button Margin="0,8,0,0" Content="Abrir pasta da ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenOutputFolderCommand}"
                  Visibility="{Binding LastOutput, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
+
+      <StackPanel>
+        <TextBlock Style="{StaticResource WfSectionTitle}" Text="Pendrive de instalação" />
+        <Border Style="{StaticResource WfCard}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource WfHint}" Margin="0,0,0,10"
+                       Text="Experimental. FAT32 para iniciar em UEFI e BIOS; o install.wim maior que 4 GB é dividido em partes (install.swm), sem alterar a imagem" />
+            <TextBlock Style="{StaticResource WfFieldLabel}" Text="ISO" />
+            <Grid IsEnabled="{Binding UsbIdle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ui:TextBox IsReadOnly="True" PlaceholderText="Gere a ISO ou escolha uma já gerada" Icon="{ui:SymbolIcon Document24}" Text="{Binding UsbIsoPath, Mode=OneWay}" />
+              <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Escolher ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseUsbIsoCommand}" />
+            </Grid>
+            <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Pendrive" />
+            <Grid IsEnabled="{Binding UsbIdle}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <ComboBox ItemsSource="{Binding UsbDisks}" SelectedItem="{Binding SelectedUsbDisk}" DisplayMemberPath="Label" />
+              <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshUsbCommand}" />
+            </Grid>
+            <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0" Text="{Binding UsbListText}"
+                       Visibility="{Binding UsbListText, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
+            <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding UsbProblem}"
+                       Visibility="{Binding HasUsbProblem, Converter={StaticResource BoolToVis}}" />
+            <Grid Margin="0,16,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Visibility="{Binding IsWritingUsb, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding UsbStageText}" />
+                <ProgressBar Margin="0,6,0,0" Height="6" Minimum="0" Maximum="100" Value="{Binding UsbPercent, Mode=OneWay}" IsIndeterminate="{Binding UsbIndeterminate}" />
+              </StackPanel>
+              <ui:Button Grid.Column="1" Appearance="Primary" MinWidth="160" Content="Criar pendrive" Icon="{ui:SymbolIcon UsbStick24}" Command="{Binding WriteUsbCommand}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+        <ui:InfoBar Margin="0,12,0,0" IsClosable="False" IsOpen="{Binding HasUsbStatus}"
+                    Title="{Binding UsbStatus.Title}" Message="{Binding UsbStatus.Message}" Severity="{Binding UsbStatus.Severity}" />
+      </StackPanel>
     </StackPanel>
   </controls:PageShell>
 </Page>

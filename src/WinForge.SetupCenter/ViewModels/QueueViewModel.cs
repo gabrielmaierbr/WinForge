@@ -78,6 +78,19 @@ public sealed partial class QueueViewModel(SetupCenterOptions options) : Observa
 
     public bool IsDemo => options.Demo;
 
+    /// <summary>Ponto de restauração antes da primeira alteração (drivers, rede, sistema), compartilhado com o painel.</summary>
+    public RestorePointGuard RestorePoint { get; } = new(options.Demo ? new DemoData.SimulatedRestorePoints() : new WinForge.Windows.Recovery.RestorePointService());
+
+    /// <summary>Cria o ponto (uma vez) e registra no log da fila.</summary>
+    public async Task EnsureRestorePointAsync(string reason)
+    {
+        var result = await RestorePoint.EnsureAsync(reason).ConfigureAwait(true);
+        if (result is not null)
+        {
+            LogText += $"{DateTime.Now:HH:mm:ss}  {(result.Outcome == WinForge.Core.Drivers.RestorePointOutcome.Failed ? "!" : "✓")} Ponto de restauração: {RestorePoint.StatusText}{Environment.NewLine}";
+        }
+    }
+
     /// <summary>"Continuar para o painel": fila concluída ou nenhuma implantação encontrada.</summary>
     public bool CanContinue => IsFinished || Error is not null;
 

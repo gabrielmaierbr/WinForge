@@ -36,6 +36,7 @@ public sealed class FeatureCompiler
         new UserFirstLogonFeatureHandler(),
         new SecurityFeatureHandler(),
         new PowerPlanFeatureHandler(),
+        new ExpectedSettingsFeatureHandler(),
         new BootstrapFeatureHandler(),
     ]);
 

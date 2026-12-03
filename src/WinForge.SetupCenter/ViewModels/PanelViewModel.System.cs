@@ -147,6 +147,7 @@ public sealed partial class PanelViewModel
         }
 
         IsSystemBusy = true;
+        await Queue.EnsureRestorePointAsync("alterar a energia").ConfigureAwait(true);
         try
         {
             var r = await _system!.SetPowerAsync(SelectedPlan.Plan, values[0]!.Value, HasBattery ? values[1]!.Value : values[0]!.Value,
@@ -184,6 +185,7 @@ public sealed partial class PanelViewModel
         }
 
         IsSystemBusy = true;
+        await Queue.EnsureRestorePointAsync("alterar a Área de Trabalho Remota").ConfigureAwait(true);
         try
         {
             var r = await _system!.SetRdpAsync(RdpWanted, CancellationToken.None).ConfigureAwait(true);
@@ -218,6 +220,7 @@ public sealed partial class PanelViewModel
         }
 
         IsSystemBusy = true;
+        await Queue.EnsureRestorePointAsync("alterar o proxy").ConfigureAwait(true);
         try
         {
             var r = await _system!.SetProxyAsync(server, bypass, ProxySystem, CancellationToken.None).ConfigureAwait(true);

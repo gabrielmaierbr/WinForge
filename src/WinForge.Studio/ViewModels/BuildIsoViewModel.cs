@@ -62,7 +62,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     private bool _confirmWeakening;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BuildCommand), nameof(CancelCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BuildCommand), nameof(CancelCommand), nameof(WriteUsbCommand))]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
     private bool _isBuilding;
 
@@ -126,6 +126,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
             OutputFileName = DefaultOutputName(iso.Path);
         }
 
+        ListUsbOnce();
         OscdimgPath ??= OscdimgLocator.Find();
         SetupCenterPath ??= FindSetupCenter();
 

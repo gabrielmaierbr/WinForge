@@ -130,6 +130,7 @@ public sealed partial class PanelViewModel
         }
 
         IsNetworkBusy = true;
+        await Queue.EnsureRestorePointAsync("alterar o IP").ConfigureAwait(true);
         try
         {
             var snapshot = new IpSnapshot(adapter.InterfaceIndex, adapter.Alias, adapter.Dhcp, adapter.Ipv4, adapter.PrefixLength, adapter.Gateway, DateTime.UtcNow);
@@ -217,6 +218,7 @@ public sealed partial class PanelViewModel
         }
 
         IsRenaming = true;
+        await Queue.EnsureRestorePointAsync("trocar o nome do computador").ConfigureAwait(true);
         try
         {
             var result = await _system!.RenameComputerAsync(name, account, account is null ? null : RenamePassword, CancellationToken.None).ConfigureAwait(true);

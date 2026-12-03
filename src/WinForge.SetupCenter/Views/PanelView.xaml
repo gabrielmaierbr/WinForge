@@ -700,6 +700,19 @@
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="Ponto de restauração" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding RestorePoint.StatusText}" />
+              <CheckBox Margin="0,10,0,0" Content="Criar antes de restaurar drivers ou alterar rede, nome, domínio e sistema"
+                        IsChecked="{Binding RestorePoint.IsEnabled}" />
+              <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right"
+                          Visibility="{Binding RestorePoint.CanEnableProtection, Converter={StaticResource BoolToVis}}">
+                <ui:Button Appearance="Primary" Content="Ativar a Proteção do Sistema" Icon="{ui:SymbolIcon ShieldCheckmark24}" Command="{Binding EnableProtectionCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Energia" />
               <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0">
                 <Run Text="Plano atual:" />
@@ -942,13 +955,96 @@
           </Grid>
         </StackPanel>
 
-        <!-- Drivers (só quando a ISO trouxe um backup) -->
+        <!-- Conferência (só quando a ISO trouxe a lista do que foi aplicado) -->
+        <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsChecks, Converter={StaticResource BoolToVis}}">
+          <TextBlock Style="{StaticResource PageTitle}" Text="Conferência" />
+          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16"
+                     Text="Compara o registro deste computador com os ajustes escolhidos no Studio. Somente leitura: confere o valor gravado, não se a edição do Windows o respeita." />
+          <Border Style="{StaticResource Card}">
+            <Grid>
+              <TextBlock Style="{StaticResource CardTitle}" VerticalAlignment="Center" Text="{Binding ChecksSummary}" />
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
+                                 Visibility="{Binding IsChecking, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Content="Conferir de novo" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RecheckCommand}" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <ItemsControl ItemsSource="{Binding Checks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="{x:Type vm:SettingCheckRow}">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,6" Padding="16,10">
+                  <StackPanel>
+                    <Grid>
+                      <TextBlock FontSize="14" Text="{Binding Label}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                      <TextBlock x:Name="Status" HorizontalAlignment="Right" Text="{Binding StatusText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                    <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap" Text="{Binding Details}" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               Visibility="{Binding HasDetails, Converter={StaticResource BoolToVis}}" />
+                  </StackPanel>
+                </Border>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding Kind}" Value="ok">
+                    <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="warn">
+                    <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="error">
+                    <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- Drivers: dispositivos com problema e, se a ISO trouxe backup, restauração -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsDrivers, Converter={StaticResource BoolToVis}}">
           <TextBlock Style="{StaticResource PageTitle}" Text="Drivers" />
           <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16"
-                     Text="A ISO trouxe drivers de backup. Restaurar é opcional: nada é instalado sem você marcar e confirmar. Nenhum driver é baixado da internet." />
+                     Text="Restaurar é opcional: nada é instalado sem você marcar e confirmar. Nenhum driver é baixado da internet." />
 
           <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <Grid>
+                <TextBlock Style="{StaticResource CardTitle}" VerticalAlignment="Center" Text="Dispositivos com problema" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                  <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
+                                   Visibility="{Binding IsScanningDevices, Converter={StaticResource BoolToVis}}" />
+                  <ui:Button Content="Procurar de novo" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding ScanDevicesCommand}" />
+                </StackPanel>
+              </Grid>
+              <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="{Binding DevicesSummary}" />
+              <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding ProblemDevices}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:ProblemDeviceRow}">
+                    <Grid Margin="0,6,0,0">
+                      <StackPanel>
+                        <TextBlock FontSize="14" Text="{Binding Name}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <TextBlock FontSize="12" Text="{Binding Detail}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                      </StackPanel>
+                      <TextBlock x:Name="Status" HorizontalAlignment="Right" VerticalAlignment="Center" Text="{Binding Coverage}"
+                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                    <DataTemplate.Triggers>
+                      <DataTrigger Binding="{Binding Kind}" Value="ok">
+                        <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding Kind}" Value="warn">
+                        <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding Kind}" Value="error">
+                        <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                      </DataTrigger>
+                    </DataTemplate.Triggers>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}" Visibility="{Binding HasDriverBackup, Converter={StaticResource BoolToVis}}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Restaurar drivers deste backup" />
               <TextBlock FontSize="14" Margin="0,6,0,0" Text="{Binding DriverBackupText}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
