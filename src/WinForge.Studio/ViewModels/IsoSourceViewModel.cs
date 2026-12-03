@@ -73,6 +73,26 @@ public sealed partial class IsoSourceViewModel : ObservableObject
 
     public ObservableCollection<ImageEdition> Editions { get; } = [];
 
+    /// <summary>Chave do Windows (opcional). Só em memória: nunca vai para o arquivo do projeto.</summary>
+    public string ProductKey
+    {
+        get => _session.ProductKey;
+        set
+        {
+            _session.ProductKey = value?.Trim() ?? string.Empty;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ProductKeyError));
+            OnPropertyChanged(nameof(HasProductKeyError));
+        }
+    }
+
+    public string? ProductKeyError =>
+        ProductKey.Length == 0 || WindowsEditionKeys.NormalizeProductKey(ProductKey) is not null
+            ? null
+            : "Formato esperado: XXXXX-XXXXX-XXXXX-XXXXX-XXXXX";
+
+    public bool HasProductKeyError => ProductKeyError is not null;
+
     public ObservableCollection<ValidationIssue> Issues { get; } = [];
 
     public bool HasResult => Result is not null;
@@ -219,6 +239,9 @@ public sealed partial class IsoSourceViewModel : ObservableObject
         SelectedEdition = null;
         _session.Inspection = null;
         _session.SelectedEdition = null;
+        OnPropertyChanged(nameof(ProductKey));
+        OnPropertyChanged(nameof(ProductKeyError));
+        OnPropertyChanged(nameof(HasProductKeyError));
         Status = IsoPath is null
             ? null
             : new StatusMessage("ISO do projeto", "Clique em \"Ler novamente\" para conferir a ISO e as edições.", InfoBarSeverity.Informational);

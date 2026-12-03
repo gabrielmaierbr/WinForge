@@ -52,6 +52,13 @@ public static class PersonalizationPlanner
                 "powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command \"Remove-Item -LiteralPath (Join-Path $env:USERPROFILE 'Desktop\\Microsoft Edge.lnk') -ErrorAction SilentlyContinue\"");
         }
 
+        if (s.RemoveShortcutArrow)
+        {
+            // Ícone 29 (sobreposição de atalho) trocado pelo ícone vazio do shell32. Gravado no specialize, antes do primeiro logon.
+            Add("desktop.shortcutArrow", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons", "29", ExpandText,
+                @"%SystemRoot%\System32\shell32.dll,-50");
+        }
+
         var searchMode = s.TaskbarSearch switch
         {
             TaskbarSearchMode.Hidden => "0",

@@ -20,6 +20,9 @@ public sealed record PersonalizationSettings
 
     public bool RemoveEdgeDesktopShortcut { get; init; }
 
+    /// <summary>Remove a seta dos atalhos na área de trabalho (ícone de sobreposição 29 em branco).</summary>
+    public bool RemoveShortcutArrow { get; init; }
+
     // Barra de tarefas e pesquisa
     public TaskbarSearchMode TaskbarSearch { get; init; }
 
@@ -66,6 +69,17 @@ public sealed record PersonalizationSettings
 
     /// <summary>Experimental: pode não ser aplicado no Windows Home.</summary>
     public string? LockScreenWallpaper { get; init; }
+
+    // Desempenho e Iniciar
+    public VisualEffectsMode VisualEffects { get; init; }
+
+    /// <summary>Efeitos ligados quando <see cref="VisualEffects"/> é Custom; os demais ficam desligados.</summary>
+    public VisualEffect CustomVisualEffects { get; init; }
+
+    /// <summary>Falso = pastas padrão do Windows ao lado do botão Ligar/Desligar.</summary>
+    public bool CustomStartFolders { get; init; }
+
+    public StartFolder StartFolders { get; init; }
 
     public bool HasWallpaper => DesktopWallpaper is not null || LockScreenWallpaper is not null;
 

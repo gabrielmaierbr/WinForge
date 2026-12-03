@@ -43,6 +43,10 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
     [NotifyCanExecuteChangedFor(nameof(ListCommand), nameof(BackupCommand), nameof(ChooseBackupCommand), nameof(InstallCommand))]
     private bool _isBusy;
 
+    [ObservableProperty] private bool _isListing;
+
+    [ObservableProperty] private bool _isBackingUp;
+
     [ObservableProperty] private string _inventoryText = "Clique em Listar drivers para ver os drivers de terceiros deste computador";
 
     [ObservableProperty]
@@ -100,6 +104,7 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
     private async Task ListAsync()
     {
         IsBusy = true;
+        IsListing = true;
         try
         {
             _inventory = await DriverInventoryService.ListAsync(CancellationToken.None).ConfigureAwait(true);
@@ -122,6 +127,7 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
         finally
         {
             IsBusy = false;
+            IsListing = false;
         }
     }
 
@@ -152,6 +158,7 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
         var selected = Drivers.Where(static d => d.IsSelected).Select(static d => d.Info.PublishedName).ToList();
         var target = Path.Combine(Destination!, DriverBackupFiles.SuggestFolderName(_inventory!.Model, DateTime.Now));
         IsBusy = true;
+        IsBackingUp = true;
         try
         {
             var exported = await DriverExportService.ExportAsync(target, selected, CancellationToken.None).ConfigureAwait(true);
@@ -177,6 +184,7 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
         finally
         {
             IsBusy = false;
+            IsBackingUp = false;
         }
     }
 

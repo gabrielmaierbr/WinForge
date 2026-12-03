@@ -75,6 +75,8 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
         "Games" => SymbolRegular.XboxController24,
         "Players" => SymbolRegular.Play24,
         "Utilitários" => SymbolRegular.Toolbox24,
+        "IA" => SymbolRegular.Sparkle24,
+        "IDE" => SymbolRegular.Code24,
         _ => SymbolRegular.Apps24,
     };
 }

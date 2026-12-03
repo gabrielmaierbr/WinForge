@@ -45,6 +45,14 @@ public sealed partial class DriversViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ListCommand), nameof(ExportCommand), nameof(ChooseBackupCommand))]
     private bool _isBusy;
 
+    /// <summary>Listando os drivers (barra de progresso no card).</summary>
+    [ObservableProperty]
+    private bool _isListing;
+
+    /// <summary>Exportando o backup (barra de progresso abaixo da pasta de destino).</summary>
+    [ObservableProperty]
+    private bool _isExporting;
+
     [ObservableProperty]
     private string? _inventorySummary;
 
@@ -106,6 +114,7 @@ public sealed partial class DriversViewModel : ObservableObject
     private async Task ListAsync()
     {
         IsBusy = true;
+        IsListing = true;
         Status = null;
         try
         {
@@ -133,6 +142,7 @@ public sealed partial class DriversViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            IsListing = false;
         }
     }
 
@@ -167,6 +177,7 @@ public sealed partial class DriversViewModel : ObservableObject
         var selected = Drivers.Where(static d => d.IsSelected).Select(static d => d.Info.PublishedName).ToList();
         var target = Path.Combine(DestinationFolder, DriverBackupFiles.SuggestFolderName(_inventory.Model, DateTime.Now));
         IsBusy = true;
+        IsExporting = true;
         Status = new StatusMessage("Fazendo o backup", "Confirme a permissão de administrador do Windows. Os drivers instalados não são alterados.", InfoBarSeverity.Informational);
         try
         {
@@ -195,6 +206,7 @@ public sealed partial class DriversViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            IsExporting = false;
         }
     }
 

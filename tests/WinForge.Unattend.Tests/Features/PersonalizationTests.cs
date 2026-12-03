@@ -53,6 +53,18 @@ public class PersonalizationTests
     }
 
     [Fact]
+    public void Plan_SetaDeAtalho_IconeVazioExpandString()
+    {
+        var edit = Assert.Single(PersonalizationPlanner.Plan(new PersonalizationSettings { RemoveShortcutArrow = true }));
+
+        Assert.Equal(RegistryHive.Machine, edit.Hive);
+        Assert.Equal(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons", edit.Key);
+        Assert.Equal("29", edit.Name);
+        Assert.Equal(RegistryValueKind.ExpandText, edit.Kind);
+        Assert.Contains("'ExpandText' { 'ExpandString' }", PersonalizationScriptBuilder.Build([edit], false), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Plan_Widgets_IsMachinePolicy()
     {
         var edit = Assert.Single(PersonalizationPlanner.Plan(new PersonalizationSettings { DisableWidgets = true }));

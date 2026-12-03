@@ -27,6 +27,10 @@
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
           <TextBlock TextWrapping="Wrap" Text="{Binding InventorySummary, TargetNullValue='Clique em Listar drivers para ver os drivers de terceiros instalados neste computador.'}" />
+          <StackPanel Margin="0,12,0,0" Visibility="{Binding IsListing, Converter={StaticResource BoolToVis}}">
+            <TextBlock Style="{StaticResource WfHint}" Text="Listando os drivers deste computador" />
+            <ProgressBar Margin="0,6,0,0" IsIndeterminate="True" />
+          </StackPanel>
 
           <StackPanel Visibility="{Binding HasDrivers, Converter={StaticResource BoolToVis}}">
             <Grid Margin="0,12,0,6">
@@ -66,6 +70,10 @@
             </Grid>
             <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0" Foreground="{DynamicResource SystemFillColorCautionBrush}"
                        Text="{Binding DestinationWarning}" Visibility="{Binding HasDestinationWarning, Converter={StaticResource BoolToVis}}" />
+            <StackPanel Margin="0,12,0,0" Visibility="{Binding IsExporting, Converter={StaticResource BoolToVis}}">
+              <TextBlock Style="{StaticResource WfHint}" Text="Salvando o backup dos drivers" />
+              <ProgressBar Margin="0,6,0,0" IsIndeterminate="True" />
+            </StackPanel>
           </StackPanel>
         </StackPanel>
       </Border>

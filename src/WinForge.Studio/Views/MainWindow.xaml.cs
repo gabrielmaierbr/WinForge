@@ -1,3 +1,9 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Controls;
@@ -22,6 +28,8 @@ public partial class MainWindow : FluentWindow
         navigationService.SetNavigationControl(RootNavigation);
         snackbarService.SetSnackbarPresenter(SnackbarPresenter);
         Loaded += (_, _) => RootNavigation.Navigate(typeof(HomePage));
+        RootNavigation.Navigated += (_, e) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ScrollToTop(e.Page as DependencyObject));
+        PreviewMouseLeftButtonDown += (_, e) => ClearFocusOutsideControls(e.OriginalSource as DependencyObject);
 
         // A barra de título usa o ViewModel de atualizações; a verificação roda em segundo plano ao abrir.
         TitleBar.DataContext = updates;
@@ -57,6 +65,61 @@ public partial class MainWindow : FluentWindow
         {
             _paneWide = wide;
             RootNavigation.IsPaneOpen = wide;
+        }
+    }
+
+    /// <summary>
+    /// Clique em área vazia (fora de campos, listas e botões) tira o foco do controle anterior,
+    /// como nos apps do Windows: a caixa de texto ou a lista deixa de ficar destacada.
+    /// </summary>
+    private void ClearFocusOutsideControls(DependencyObject? source)
+    {
+        for (var node = source; node is not null; node = TreeParent(node))
+        {
+            if (node is TextBoxBase or System.Windows.Controls.PasswordBox or ButtonBase or Selector or ListBoxItem or ComboBoxItem or ScrollBar or Thumb or Slider)
+            {
+                return;
+            }
+        }
+
+        if (Keyboard.FocusedElement is DependencyObject focused && IsAncestorOf(focused))
+        {
+            FocusManager.SetFocusedElement(this, this);
+            Keyboard.ClearFocus();
+        }
+    }
+
+    private static DependencyObject? TreeParent(DependencyObject node) =>
+        node is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node);
+
+    /// <summary>Cada aba abre sempre no topo, mesmo se já tinha sido rolada antes (as páginas ficam em cache).</summary>
+    private static void ScrollToTop(DependencyObject? page)
+    {
+        for (var node = page; node is not null; node = TreeParent(node))
+        {
+            if (node is ScrollViewer viewer)
+            {
+                viewer.ScrollToTop();
+            }
+        }
+
+        if (page is not null)
+        {
+            ScrollDescendantsToTop(page);
+        }
+    }
+
+    private static void ScrollDescendantsToTop(DependencyObject node)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+        {
+            var child = VisualTreeHelper.GetChild(node, i);
+            if (child is ScrollViewer viewer)
+            {
+                viewer.ScrollToTop();
+            }
+
+            ScrollDescendantsToTop(child);
         }
     }
 

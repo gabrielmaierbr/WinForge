@@ -53,7 +53,7 @@ public static class RegistryScriptBuilder
                   } elseif ($e.Name -eq '') {
                     Set-Item -LiteralPath $path -Value $e.Value
                   } else {
-                    $type = if ($e.Kind -eq 'DWord') { 'DWord' } else { 'String' }
+                    $type = switch ($e.Kind) { 'DWord' { 'DWord' } 'ExpandText' { 'ExpandString' } default { 'String' } }
                     $value = if ($e.Kind -eq 'DWord') { [int]$e.Value } else { [string]$e.Value }
                     New-ItemProperty -LiteralPath $path -Name $e.Name -Value $value -PropertyType $type -Force | Out-Null
                   }

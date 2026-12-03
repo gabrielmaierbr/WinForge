@@ -90,6 +90,19 @@
       </ListBox>
       <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0"
                  Text="Home não ingressa em domínio nem hospeda Área de Trabalho Remota." />
+
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Chave de ativação (opcional)" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <ui:TextBox Width="420" HorizontalAlignment="Left" MaxLength="29" CharacterCasing="Upper" ClearButtonEnabled="False"
+                      FontFamily="Cascadia Mono, Consolas" PlaceholderText="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" Icon="{ui:SymbolIcon Key24}"
+                      Text="{Binding ProductKey, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBlock Margin="0,8,0,0" FontSize="12" Text="{Binding ProductKeyError}" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                     Visibility="{Binding HasProductKeyError, Converter={StaticResource BoolToVis}}" />
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0" TextWrapping="Wrap"
+                     Text="Sem chave, a edição escolhida é instalada com a chave genérica da Microsoft e fica sem ativar" />
+        </StackPanel>
+      </Border>
     </StackPanel>
     </StackPanel>
   </controls:PageShell>

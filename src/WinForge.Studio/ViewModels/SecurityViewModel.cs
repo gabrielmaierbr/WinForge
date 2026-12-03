@@ -31,6 +31,12 @@ public sealed partial class SecurityViewModel : ObservableObject
     [ObservableProperty] private bool _hideEdgeFirstRun;
     [ObservableProperty] private bool _disableEdgeStartupBoost;
     [ObservableProperty] private bool _disableEdgeBackgroundMode;
+    [ObservableProperty] private bool _gamingSystemResponsiveness;
+    [ObservableProperty] private bool _gamingCpuPriority;
+    [ObservableProperty] private bool _gamingHighScheduling;
+    [ObservableProperty] private bool _disableWindowsAi;
+    [ObservableProperty] private bool _disableEdgeAi;
+    [ObservableProperty] private bool _disableOfficeAi;
     [ObservableProperty] private string _weakeningSummary = string.Empty;
     [ObservableProperty] private bool _hasWeakening;
     [ObservableProperty] private bool _isHomeEdition;
@@ -97,6 +103,12 @@ public sealed partial class SecurityViewModel : ObservableObject
         HideEdgeFirstRun = HideEdgeFirstRun,
         DisableEdgeStartupBoost = DisableEdgeStartupBoost,
         DisableEdgeBackgroundMode = DisableEdgeBackgroundMode,
+        GamingSystemResponsiveness = GamingSystemResponsiveness,
+        GamingCpuPriority = GamingCpuPriority,
+        GamingHighScheduling = GamingHighScheduling,
+        DisableWindowsAi = DisableWindowsAi,
+        DisableEdgeAi = DisableEdgeAi,
+        DisableOfficeAi = DisableOfficeAi,
     };
 
     private void Push()
@@ -126,6 +138,12 @@ public sealed partial class SecurityViewModel : ObservableObject
         HideEdgeFirstRun = s.HideEdgeFirstRun;
         DisableEdgeStartupBoost = s.DisableEdgeStartupBoost;
         DisableEdgeBackgroundMode = s.DisableEdgeBackgroundMode;
+        GamingSystemResponsiveness = s.GamingSystemResponsiveness;
+        GamingCpuPriority = s.GamingCpuPriority;
+        GamingHighScheduling = s.GamingHighScheduling;
+        DisableWindowsAi = s.DisableWindowsAi;
+        DisableEdgeAi = s.DisableEdgeAi;
+        DisableOfficeAi = s.DisableOfficeAi;
         IsHomeEdition = _session.Project.Target.Edition?.StartsWith("Core", StringComparison.OrdinalIgnoreCase) == true;
         _loading = false;
         Refresh(s);

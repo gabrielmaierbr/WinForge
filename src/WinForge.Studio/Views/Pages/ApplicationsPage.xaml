@@ -43,7 +43,8 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="{x:Type vm:LibraryItemViewModel}">
-                    <Border x:Name="Card" Style="{StaticResource WfCard}" Padding="12,10" Margin="0,0,8,8" ToolTip="{Binding ToolTipText}">
+                    <Border x:Name="Card" Style="{StaticResource WfCard}" Padding="12,10" Margin="0,0,8,8" ToolTip="{Binding ToolTipText}"
+                            Cursor="Hand" MouseLeftButtonUp="OnCardClick">
                       <Grid>
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="Auto" />
@@ -73,6 +74,12 @@
                       <DataTrigger Binding="{Binding IsSupported}" Value="False">
                         <Setter TargetName="Card" Property="Opacity" Value="0.65" />
                       </DataTrigger>
+                      <DataTrigger Binding="{Binding CanSelect}" Value="False">
+                        <Setter TargetName="Card" Property="Cursor" Value="Arrow" />
+                      </DataTrigger>
+                      <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+                      </Trigger>
                     </DataTemplate.Triggers>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

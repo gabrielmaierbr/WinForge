@@ -91,7 +91,8 @@ public sealed partial class AccountsViewModel : ObservableObject
             .GroupBy(static r => r.UserName.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(static g => g.Key, static g => g.First().Password, StringComparer.OrdinalIgnoreCase),
         _session.DomainJoinPassword,
-        _session.WifiPassword);
+        _session.WifiPassword,
+        _session.ProductKey);
 
     /// <summary>Problemas de senha (não fazem parte do modelo persistido).</summary>
     public IReadOnlyList<ValidationIssue> GetPasswordIssues()

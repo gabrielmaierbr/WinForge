@@ -75,6 +75,10 @@
               <ui:Button HorizontalAlignment="Right" Content="Listar drivers" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ListCommand}" />
             </Grid>
             <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" Text="{Binding InventoryText}" />
+            <StackPanel Margin="0,10,0,0" Visibility="{Binding IsListing, Converter={StaticResource BoolToVis}}">
+              <TextBlock FontSize="12" Text="Listando os drivers deste computador" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+              <ProgressBar Margin="0,6,0,0" IsIndeterminate="True" />
+            </StackPanel>
             <StackPanel Visibility="{Binding HasDrivers, Converter={StaticResource BoolToVis}}">
               <StackPanel Margin="0,10,0,6" Orientation="Horizontal" HorizontalAlignment="Right">
                 <ui:Button Margin="0,0,8,0" Padding="10,4" Content="Marcar todos" Command="{Binding SelectAllCommand}" CommandParameter="all" />
@@ -107,9 +111,11 @@
             </StackPanel>
             <TextBlock Style="{StaticResource Message}" Tag="{Binding BackupMessageKind}" Text="{Binding BackupMessage}"
                        Visibility="{Binding HasBackupMessage, Converter={StaticResource BoolToVis}}" />
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsBackingUp, Converter={StaticResource BoolToVis}}">
+              <TextBlock FontSize="12" Text="Salvando o backup dos drivers" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+              <ProgressBar Margin="0,6,0,0" IsIndeterminate="True" />
+            </StackPanel>
             <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-              <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
-                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
               <ui:Button Appearance="Primary" Content="Fazer backup" Icon="{ui:SymbolIcon Save24}" Command="{Binding BackupCommand}" />
             </StackPanel>
           </StackPanel>

@@ -9,7 +9,7 @@ public static class AppLibraryCatalog
     public const int Version = 3;
 
     /// <summary>Ordem de exibição das categorias.</summary>
-    public static IReadOnlyList<string> Categories { get; } = ["Runtimes", "Navegadores", "Games", "Players", "Utilitários"];
+    public static IReadOnlyList<string> Categories { get; } = ["Runtimes", "Navegadores", "Games", "Players", "Utilitários", "IA", "IDE"];
 
     public static IReadOnlyList<LibraryApp> All { get; } =
     [
@@ -72,6 +72,16 @@ public static class AppLibraryCatalog
         new("lib.cloudflareone", "Cloudflare One Client", "Utilitários", ["Cloudflare.Warp"], IconUrl: Google("https://one.one.one.one/")),
         new("lib.greenshot", "Greenshot", "Utilitários", ["Greenshot.Greenshot"], IconUrl: Google("https://getgreenshot.org/")),
         new("lib.lightshot", "Lightshot", "Utilitários", ["Skillbrains.Lightshot"], IconUrl: Google("https://app.prntscr.com/")),
+
+        // IA (instaladores por usuário: o Setup Center os executa como o usuário conectado; o ChatGPT é MSIX)
+        new("lib.claude", "Claude", "IA", ["Anthropic.Claude"], RunAsUser: true, IconUrl: Google("https://claude.ai/")),
+        new("lib.antigravity", "Antigravity", "IA", ["Google.Antigravity"], RunAsUser: true, IconUrl: Google("https://antigravity.google/")),
+        new("lib.chatgpt", "ChatGPT", "IA", ["OpenAI.ChatGPT"], IconUrl: Google("https://chatgpt.com/")),
+
+        // IDE (o winget entrega o instalador "User Setup", que não deve rodar como administrador)
+        new("lib.vscode", "Visual Studio Code", "IDE", ["Microsoft.VisualStudioCode"], RunAsUser: true, IconUrl: Google("https://code.visualstudio.com/")),
+        new("lib.vscodium", "VSCodium", "IDE", ["VSCodium.VSCodium"], RunAsUser: true, IconUrl: Google("https://vscodium.com/")),
+        new("lib.antigravityide", "Antigravity IDE", "IDE", ["Google.AntigravityIDE"], RunAsUser: true, IconUrl: Google("https://antigravity.google/")),
     ];
 
     private static string Google(string site) =>

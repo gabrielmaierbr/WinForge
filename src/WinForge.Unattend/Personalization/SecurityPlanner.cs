@@ -134,6 +134,85 @@ public static class SecurityPlanner
             Add("edge.background", Machine, EdgeRecommended, "BackgroundModeEnabled", DWord, "0");
         }
 
+        // Jogos: mesmos valores do Winhance (padrão do Windows: 20, 2 e "Medium").
+        const string multimedia = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
+        if (s.GamingSystemResponsiveness)
+        {
+            Add("gaming.responsiveness", Machine, multimedia, "SystemResponsiveness", DWord, "10");
+        }
+
+        if (s.GamingCpuPriority)
+        {
+            Add("gaming.cpuPriority", Machine, multimedia + @"\Tasks\Games", "Priority", DWord, "6");
+        }
+
+        if (s.GamingHighScheduling)
+        {
+            Add("gaming.scheduling", Machine, multimedia + @"\Tasks\Games", "Scheduling Category", Text, "High");
+        }
+
+        // Inteligência artificial: cada grupo reúne as políticas do Winhance (Privacidade e segurança).
+        if (s.DisableWindowsAi)
+        {
+            const string ai = @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI";
+            const string consent = @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
+            const string paint = @"SOFTWARE\Policies\Microsoft\Paint";
+            Add("ai.windows", Machine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", DWord, "1");
+            Add("ai.windows", DefaultUser, @"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", DWord, "1");
+            foreach (var name in new[] { "DisableAIDataAnalysis", "TurnOffSavingSnapshots", "DisableClickToDo", "DisableSettingsAgent",
+                         "DisableAgentConnectors", "DisableAgentWorkspaces", "DisableRemoteAgentConnectors" })
+            {
+                Add("ai.windows", Machine, ai, name, DWord, "1");
+            }
+
+            Add("ai.windows", Machine, ai, "AllowRecallEnablement", DWord, "0");
+            Add("ai.windows", Machine, ai, "AllowCopilotRuntime", DWord, "0");
+            Add("ai.windows", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\CopilotKey", "SetCopilotHardwareKey", Text, string.Empty);
+            Add("ai.windows", DefaultUser, @"Software\Microsoft\Windows\Shell\Copilot", "IsCopilotAvailable", DWord, "0");
+            Add("ai.windows", DefaultUser, @"Software\Microsoft\Windows\Shell\Copilot\BingChat", "IsUserEligible", DWord, "0");
+            Add("ai.windows", Machine, consent + @"\generativeAI", "Value", Text, "Deny");
+            Add("ai.windows", Machine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsAccessGenerativeAI", DWord, "2");
+            Add("ai.windows", Machine, consent + @"\systemAIModels", "Value", Text, "Deny");
+            Add("ai.windows", Machine, consent + @"\systemAIModels", "RecordUsageData", DWord, "0");
+            Add("ai.windows", Machine, @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsAccessSystemAIModels", DWord, "2");
+            foreach (var name in new[] { "DisableImageCreator", "DisableCocreator", "DisableGenerativeFill", "DisableGenerativeErase", "DisableRemoveBackground" })
+            {
+                Add("ai.windows", Machine, paint, name, DWord, "1");
+            }
+
+            Add("ai.windows", Machine, @"SOFTWARE\Policies\WindowsNotepad", "DisableAIFeatures", DWord, "1");
+            Add("ai.windows", DefaultUser, @"Software\Microsoft\input\Settings", "InsightsEnabled", DWord, "0");
+            Add("ai.windows", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotNudges", DWord, "0");
+        }
+
+        if (s.DisableEdgeAi)
+        {
+            foreach (var name in new[] { "CopilotCDPPageContext", "CopilotPageContext", "HubsSidebarEnabled", "EdgeEntraCopilotPageContext",
+                         "Microsoft365CopilotChatIconEnabled", "EdgeHistoryAISearchEnabled", "ComposeInlineEnabled", "BuiltInAIAPIsEnabled",
+                         "AIGenThemesEnabled", "ShareBrowsingHistoryWithCopilotSearchAllowed" })
+            {
+                Add("ai.edge", Machine, EdgePolicy, name, DWord, "0");
+            }
+
+            Add("ai.edge", Machine, EdgePolicy, "GenAILocalFoundationalModelSettings", DWord, "1");
+            Add("ai.edge", Machine, EdgePolicy, "DevToolsGenAiSettings", DWord, "2");
+        }
+
+        if (s.DisableOfficeAi)
+        {
+            const string office = @"Software\Policies\Microsoft\office\16.0\common";
+            Add("ai.office", DefaultUser, office + @"\ai\training", "optionalconnectedexperiencesenabled", DWord, "0");
+            Add("ai.office", DefaultUser, office + @"\privacy", "controllerconnectedservicesenabled", DWord, "2");
+            Add("ai.office", DefaultUser, office + @"\privacy", "usercontentdisabled", DWord, "2");
+            Add("ai.office", DefaultUser, office + @"\ai", "contentsafetyserviceenabled", DWord, "0");
+            Add("ai.office", DefaultUser, @"Software\Microsoft\Office\16.0\Word\Options", "EnableCopilot", DWord, "0");
+            Add("ai.office", DefaultUser, @"Software\Microsoft\Office\16.0\Excel\Options", "EnableCopilot", DWord, "0");
+            foreach (var name in new[] { "EnableCopilot", "EnableCopilotNotebooks", "EnableCopilotSkittle" })
+            {
+                Add("ai.office", DefaultUser, @"Software\Microsoft\Office\16.0\OneNote\Options\Other", name, DWord, "0");
+            }
+        }
+
         return (edits, steps);
     }
 }

@@ -22,6 +22,7 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     [ObservableProperty] private bool _classicContextMenu;
     [ObservableProperty] private bool _disableMouseAcceleration;
     [ObservableProperty] private bool _removeEdgeDesktopShortcut;
+    [ObservableProperty] private bool _removeShortcutArrow;
     [ObservableProperty] private ChoiceOption<TaskbarSearchMode> _taskbarSearch;
     [ObservableProperty] private bool _alignTaskbarLeft;
     [ObservableProperty] private bool _hideTaskViewButton;
@@ -32,6 +33,51 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     [ObservableProperty] private ChoiceOption<LockKeyState> _numLock;
     [ObservableProperty] private ChoiceOption<LockKeyState> _scrollLock;
     [ObservableProperty] private bool _disableStickyKeys;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEffectsDefault), nameof(IsEffectsAppearance), nameof(IsEffectsPerformance), nameof(IsEffectsCustom))]
+    private ChoiceOption<VisualEffectsMode> _visualEffects;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DefaultStartFolders))]
+    private bool _customStartFolders;
+
+    public bool DefaultStartFolders
+    {
+        get => !CustomStartFolders;
+        set => CustomStartFolders = !value;
+    }
+
+    public bool IsEffectsDefault
+    {
+        get => VisualEffects.Value == VisualEffectsMode.Preserve;
+        set => SetEffects(value, VisualEffectsMode.Preserve);
+    }
+
+    public bool IsEffectsAppearance
+    {
+        get => VisualEffects.Value == VisualEffectsMode.BestAppearance;
+        set => SetEffects(value, VisualEffectsMode.BestAppearance);
+    }
+
+    public bool IsEffectsPerformance
+    {
+        get => VisualEffects.Value == VisualEffectsMode.BestPerformance;
+        set => SetEffects(value, VisualEffectsMode.BestPerformance);
+    }
+
+    public bool IsEffectsCustom
+    {
+        get => VisualEffects.Value == VisualEffectsMode.Custom;
+        set => SetEffects(value, VisualEffectsMode.Custom);
+    }
+
+    private void SetEffects(bool selected, VisualEffectsMode mode)
+    {
+        if (selected)
+        {
+            VisualEffects = EffectModes.First(o => o.Value == mode);
+        }
+    }
     [ObservableProperty] private string _summary = string.Empty;
 
     [ObservableProperty]
@@ -72,8 +118,44 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         _capsLock = LockStates[0];
         _numLock = LockStates[0];
         _scrollLock = LockStates[0];
+        _visualEffects = EffectModes[0];
+        Effects = [.. VisualEffectCatalog.Effects.Select(e => new CheckOption<VisualEffect>(e.Effect, e.Label, OnOptionChanged))];
+        StartFolders = [.. VisualEffectCatalog.Folders.Select(f => new CheckOption<StartFolder>(f.Folder, f.Label, OnOptionChanged))];
         session.ProjectReplaced += (_, _) => Load();
         Load();
+    }
+
+    /// <summary>Textos da janela "Opções de desempenho" do Windows.</summary>
+    public static IReadOnlyList<ChoiceOption<VisualEffectsMode>> EffectModes { get; } =
+    [
+        new(VisualEffectsMode.Preserve, "Deixar o Windows escolher a melhor configuração"),
+        new(VisualEffectsMode.BestAppearance, "Ajustar para obter uma melhor aparência"),
+        new(VisualEffectsMode.BestPerformance, "Ajustar para obter um melhor desempenho"),
+        new(VisualEffectsMode.Custom, "Personalizar"),
+    ];
+
+    public IReadOnlyList<CheckOption<VisualEffect>> Effects { get; }
+
+    public IReadOnlyList<CheckOption<StartFolder>> StartFolders { get; }
+
+    /// <summary>Ao escolher "Personalizar", parte do estado atual do Windows (todos os efeitos ligados).</summary>
+    partial void OnVisualEffectsChanged(ChoiceOption<VisualEffectsMode> value)
+    {
+        if (!_loading && value.Value == VisualEffectsMode.Custom && Effects.All(static e => !e.IsChecked))
+        {
+            foreach (var effect in Effects)
+            {
+                effect.Set(true);
+            }
+        }
+    }
+
+    private void OnOptionChanged()
+    {
+        if (!_loading)
+        {
+            Push();
+        }
     }
 
     public static IReadOnlyList<ChoiceOption<TaskbarSearchMode>> SearchModes { get; } =
@@ -245,6 +327,7 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         ClassicContextMenu = ClassicContextMenu,
         DisableMouseAcceleration = DisableMouseAcceleration,
         RemoveEdgeDesktopShortcut = RemoveEdgeDesktopShortcut,
+        RemoveShortcutArrow = RemoveShortcutArrow,
         TaskbarSearch = TaskbarSearch.Value,
         AlignTaskbarLeft = AlignTaskbarLeft,
         HideTaskViewButton = HideTaskViewButton,
@@ -255,6 +338,14 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         NumLock = NumLock.Value,
         ScrollLock = ScrollLock.Value,
         DisableStickyKeys = DisableStickyKeys,
+        VisualEffects = VisualEffects.Value,
+        CustomVisualEffects = VisualEffects.Value == VisualEffectsMode.Custom
+            ? Effects.Where(static e => e.IsChecked).Aggregate(VisualEffect.None, static (a, e) => a | e.Value)
+            : VisualEffect.None,
+        CustomStartFolders = CustomStartFolders,
+        StartFolders = CustomStartFolders
+            ? StartFolders.Where(static f => f.IsChecked).Aggregate(StartFolder.None, static (a, f) => a | f.Value)
+            : StartFolder.None,
         DesktopWallpaper = DesktopWallpaper,
         WallpaperFit = DesktopFit.Value,
         LockScreenWallpaper = LockScreenWallpaper,
@@ -281,6 +372,7 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         ClassicContextMenu = s.ClassicContextMenu;
         DisableMouseAcceleration = s.DisableMouseAcceleration;
         RemoveEdgeDesktopShortcut = s.RemoveEdgeDesktopShortcut;
+        RemoveShortcutArrow = s.RemoveShortcutArrow;
         TaskbarSearch = SearchModes.First(o => o.Value == s.TaskbarSearch);
         AlignTaskbarLeft = s.AlignTaskbarLeft;
         HideTaskViewButton = s.HideTaskViewButton;
@@ -291,6 +383,18 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         NumLock = LockStates.First(o => o.Value == s.NumLock);
         ScrollLock = LockStates.First(o => o.Value == s.ScrollLock);
         DisableStickyKeys = s.DisableStickyKeys;
+        VisualEffects = EffectModes.First(o => o.Value == s.VisualEffects);
+        foreach (var effect in Effects)
+        {
+            effect.Set(s.CustomVisualEffects.HasFlag(effect.Value) && effect.Value != VisualEffect.None);
+        }
+
+        CustomStartFolders = s.CustomStartFolders;
+        foreach (var folder in StartFolders)
+        {
+            folder.Set(s.StartFolders.HasFlag(folder.Value) && folder.Value != StartFolder.None);
+        }
+
         DesktopWallpaper = s.DesktopWallpaper;
         DesktopFit = Fits.First(o => o.Value == s.WallpaperFit);
         LockScreenWallpaper = s.LockScreenWallpaper;

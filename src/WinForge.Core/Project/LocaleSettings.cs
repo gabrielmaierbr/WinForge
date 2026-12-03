@@ -11,12 +11,14 @@ namespace WinForge.Core.Project;
 /// <param name="InputLocales">Até 3 layouts; o primeiro é o padrão. Ex.: <c>0416:00010416</c> (ABNT2).</param>
 /// <param name="SystemLocale">Localidade do sistema (programas não Unicode).</param>
 /// <param name="UserLocale">Formatos regionais.</param>
+/// <param name="GeoLocation">País ou região (GeoID, ex.: <c>32</c> = Brasil). Nulo = o Windows deduz do idioma.</param>
 public sealed record LocaleSettings(
     ChoiceMode Mode,
     string? UiLanguage,
     IReadOnlyList<string> InputLocales,
     string? SystemLocale,
-    string? UserLocale)
+    string? UserLocale,
+    string? GeoLocation = null)
 {
     public const int MaxInputLocales = 3;
 

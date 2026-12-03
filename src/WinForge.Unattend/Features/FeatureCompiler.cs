@@ -33,6 +33,7 @@ public sealed class FeatureCompiler
         new PersonalizationFeatureHandler(),
         new WallpaperFeatureHandler(),
         new ColorThemeFeatureHandler(),
+        new UserFirstLogonFeatureHandler(),
         new SecurityFeatureHandler(),
         new PowerPlanFeatureHandler(),
         new BootstrapFeatureHandler(),

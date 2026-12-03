@@ -38,6 +38,20 @@ public sealed record SecuritySettings
 
     public bool DisableEdgeBackgroundMode { get; init; }
 
+    // Jogos (mesmos valores do Winhance): HKLM Multimedia\SystemProfile
+    public bool GamingSystemResponsiveness { get; init; }
+
+    public bool GamingCpuPriority { get; init; }
+
+    public bool GamingHighScheduling { get; init; }
+
+    // Inteligência artificial: cada opção reúne todas as políticas do grupo
+    public bool DisableWindowsAi { get; init; }
+
+    public bool DisableEdgeAi { get; init; }
+
+    public bool DisableOfficeAi { get; init; }
+
     /// <summary>Plano de energia definido na instalação (comando powercfg no specialize).</summary>
     public PowerPlan PowerPlan { get; init; }
 

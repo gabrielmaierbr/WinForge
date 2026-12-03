@@ -12,12 +12,12 @@
                       NextPageType="{x:Type pages:AccountsPage}">
     <StackPanel>
 
-    <!-- Idioma -->
-    <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0,8,0,12" Text="Idioma, região e teclado" />
+    <!-- Idioma e região -->
+    <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0,8,0,12" Text="Idioma e região" />
     <Border Style="{StaticResource WfCard}">
       <StackPanel>
         <ui:ToggleSwitch IsChecked="{Binding LocaleCustom}"
-                         OffContent="Preservar — não alterar idioma e teclado"
+                         OffContent="Preservar — não alterar idioma, região e teclado"
                          OnContent="Definir idioma, região e teclado" />
         <Grid Margin="0,18,0,0" IsEnabled="{Binding LocaleCustom}">
           <Grid.ColumnDefinitions>
@@ -29,8 +29,6 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="16" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="16" />
-            <RowDefinition Height="Auto" />
           </Grid.RowDefinitions>
 
           <StackPanel Grid.Row="0" Grid.Column="0">
@@ -38,26 +36,49 @@
             <ComboBox ItemsSource="{Binding UiLanguages}" SelectedItem="{Binding UiLanguage}" DisplayMemberPath="DisplayName" />
           </StackPanel>
           <StackPanel Grid.Row="0" Grid.Column="2">
+            <TextBlock Style="{StaticResource WfFieldLabel}" Text="País ou região" />
+            <ComboBox ItemsSource="{Binding Regions}" SelectedItem="{Binding Region}" DisplayMemberPath="DisplayName" />
+          </StackPanel>
+          <StackPanel Grid.Row="2" Grid.Column="0">
             <TextBlock Style="{StaticResource WfFieldLabel}" Text="Formatos regionais (data, moeda)" />
             <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding UserLocale}" DisplayMemberPath="DisplayName" />
           </StackPanel>
-          <StackPanel Grid.Row="2" Grid.Column="0">
+          <StackPanel Grid.Row="2" Grid.Column="2">
             <TextBlock Style="{StaticResource WfFieldLabel}" Text="Localidade do sistema (programas não Unicode)" />
             <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SystemLocale}" DisplayMemberPath="DisplayName" />
           </StackPanel>
-          <StackPanel Grid.Row="2" Grid.Column="2">
-            <TextBlock Style="{StaticResource WfFieldLabel}" Text="Teclado principal" />
-            <ComboBox ItemsSource="{Binding Keyboards}" SelectedItem="{Binding Keyboard1}" DisplayMemberPath="DisplayName" />
-          </StackPanel>
-          <StackPanel Grid.Row="4" Grid.Column="0">
-            <TextBlock Style="{StaticResource WfFieldLabel}" Text="Teclado adicional (opcional)" />
-            <ComboBox ItemsSource="{Binding OptionalKeyboards}" SelectedItem="{Binding Keyboard2}" DisplayMemberPath="DisplayName" />
-          </StackPanel>
-          <StackPanel Grid.Row="4" Grid.Column="2">
-            <TextBlock Style="{StaticResource WfFieldLabel}" Text="Teclado adicional (opcional)" />
-            <ComboBox ItemsSource="{Binding OptionalKeyboards}" SelectedItem="{Binding Keyboard3}" DisplayMemberPath="DisplayName" />
-          </StackPanel>
         </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- Teclados -->
+    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Teclados" />
+    <Border Style="{StaticResource WfCard}" IsEnabled="{Binding LocaleCustom}">
+      <StackPanel>
+        <TextBlock Style="{StaticResource WfFieldLabel}" Text="Teclado principal" />
+        <ComboBox Width="420" HorizontalAlignment="Left" ItemsSource="{Binding Keyboards}" SelectedItem="{Binding Keyboard1}" DisplayMemberPath="DisplayName" />
+
+        <StackPanel Margin="0,12,0,0" Visibility="{Binding IsKeyboard2Shown, Converter={StaticResource BoolToVis}}">
+          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Segundo teclado" />
+          <StackPanel Orientation="Horizontal">
+            <ComboBox Width="420" ItemsSource="{Binding Keyboards}" SelectedItem="{Binding Keyboard2}" DisplayMemberPath="DisplayName" />
+            <ui:Button Margin="8,0,0,0" Appearance="Transparent" Icon="{ui:SymbolIcon Delete24}" ToolTip="Remover teclado"
+                       Command="{Binding RemoveKeyboardCommand}" CommandParameter="2" />
+          </StackPanel>
+        </StackPanel>
+
+        <StackPanel Margin="0,12,0,0" Visibility="{Binding IsKeyboard3Shown, Converter={StaticResource BoolToVis}}">
+          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Terceiro teclado" />
+          <StackPanel Orientation="Horizontal">
+            <ComboBox Width="420" ItemsSource="{Binding Keyboards}" SelectedItem="{Binding Keyboard3}" DisplayMemberPath="DisplayName" />
+            <ui:Button Margin="8,0,0,0" Appearance="Transparent" Icon="{ui:SymbolIcon Delete24}" ToolTip="Remover teclado"
+                       Command="{Binding RemoveKeyboardCommand}" CommandParameter="3" />
+          </StackPanel>
+        </StackPanel>
+
+        <ui:Button Margin="0,14,0,0" Content="Adicionar teclado" Icon="{ui:SymbolIcon Add24}"
+                   Command="{Binding AddKeyboardCommand}"
+                   Visibility="{Binding CanAddKeyboard, Converter={StaticResource BoolToVis}}" />
       </StackPanel>
     </Border>
 
@@ -65,7 +86,7 @@
     <TextBlock Style="{StaticResource WfSectionTitle}" Text="Nome do computador" />
     <Border Style="{StaticResource WfCard}">
       <StackPanel>
-        <RadioButton GroupName="ComputerName" IsChecked="{Binding IsNameRandom}" Content="Aleatório — gerado automaticamente, sem perguntar (ex.: DESKTOP-ZFAH8Z2)" />
+        <RadioButton GroupName="ComputerName" IsChecked="{Binding IsNameRandom}" Content="Aleatório - Definido pelo Windows" />
         <RadioButton GroupName="ComputerName" IsChecked="{Binding IsNameManual}" Margin="0,6,0,0" Content="Definir nome" />
         <ui:TextBox Margin="28,8,0,0" Width="320" HorizontalAlignment="Left" MaxLength="15"
                     PlaceholderText="SeuNome-PC" IsEnabled="{Binding IsNameManual}"
@@ -79,6 +100,9 @@
     <TextBlock Style="{StaticResource WfSectionTitle}" Text="Domínio" />
     <Border Style="{StaticResource WfCard}">
       <StackPanel>
+        <ui:InfoBar Margin="0,0,0,12" IsClosable="False" Severity="Informational" IsOpen="{Binding IsHomeEdition}"
+                    Title="Indisponível na edição Home" Message="Para ingressar em domínio, escolha a edição Pro ou superior em ISO de origem." />
+        <StackPanel IsEnabled="{Binding CanJoinDomain}">
         <RadioButton GroupName="DomainJoin" IsChecked="{Binding JoinDomainLater}" Content="Não entrar ou configurar depois" />
         <RadioButton GroupName="DomainJoin" Margin="0,6,0,0" IsChecked="{Binding JoinDomainNow}" Content="Configurar agora" />
         <StackPanel Margin="28,4,0,0" Visibility="{Binding JoinDomainNow, Converter={StaticResource BoolToVis}}">
@@ -96,6 +120,7 @@
           </Grid>
           <TextBlock Style="{StaticResource WfHint}" Margin="0,10,0,0" TextWrapping="Wrap"
                      Text="Na instalação o computador precisa estar no cabo da rede do domínio" />
+        </StackPanel>
         </StackPanel>
       </StackPanel>
     </Border>

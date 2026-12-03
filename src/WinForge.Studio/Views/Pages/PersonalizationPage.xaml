@@ -59,6 +59,7 @@
             <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding RemoveEdgeDesktopShortcut}" Content="Remover o atalho do Edge da área de trabalho" />
             <ContentPresenter ContentTemplate="{StaticResource ExperimentalBadge}" />
           </StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding RemoveShortcutArrow}" Content="Remover a seta dos atalhos na área de trabalho" />
         </StackPanel>
       </Border>
 
@@ -176,6 +177,49 @@
       </UniformGrid>
 
       <!-- Barra de tarefas -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Efeitos visuais" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <RadioButton GroupName="VisualEffects" Margin="0,3" IsChecked="{Binding IsEffectsDefault}" Content="Deixar o Windows escolher a melhor configuração" />
+          <RadioButton GroupName="VisualEffects" Margin="0,3" IsChecked="{Binding IsEffectsAppearance}" Content="Ajustar para obter uma melhor aparência" />
+          <RadioButton GroupName="VisualEffects" Margin="0,3" IsChecked="{Binding IsEffectsPerformance}" Content="Ajustar para obter um melhor desempenho" />
+          <RadioButton GroupName="VisualEffects" Margin="0,3" IsChecked="{Binding IsEffectsCustom}" Content="Personalizar" />
+          <ItemsControl Margin="28,6,0,0" ItemsSource="{Binding Effects}" IsEnabled="{Binding IsEffectsCustom}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="320" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding IsChecked}"><TextBlock Text="{Binding Label}" TextWrapping="Wrap" /></CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Pastas no Iniciar" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <RadioButton GroupName="StartFolders" IsChecked="{Binding DefaultStartFolders}"
+                       Content="Mostrar as pastas padrão ao lado do botão Ligar/Desligar" />
+          <RadioButton GroupName="StartFolders" Margin="0,6,0,0" IsChecked="{Binding CustomStartFolders}" Content="Mostrar estas pastas" />
+          <ItemsControl Margin="28,6,0,0" ItemsSource="{Binding StartFolders}" IsEnabled="{Binding CustomStartFolders}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <controls:AdaptiveUniformGrid MaxColumns="3" MinColumnWidth="200" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding IsChecked}"><TextBlock Text="{Binding Label}" TextWrapping="Wrap" /></CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Barra de tarefas e pesquisa" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>

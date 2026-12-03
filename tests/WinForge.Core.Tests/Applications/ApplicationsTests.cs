@@ -94,6 +94,16 @@ public class ApplicationsTests
     }
 
     [Fact]
+    public void Library_SecoesIaEIde_DepoisDeUtilitarios()
+    {
+        Assert.Equal(["Utilitários", "IA", "IDE"], AppLibraryCatalog.Categories.TakeLast(3));
+        Assert.Equal(["Anthropic.Claude", "Google.Antigravity", "OpenAI.ChatGPT"],
+            AppLibraryCatalog.All.Where(static a => a.Category == "IA").SelectMany(static a => a.WingetIds));
+        Assert.Equal(["Microsoft.VisualStudioCode", "VSCodium.VSCodium", "Google.AntigravityIDE"],
+            AppLibraryCatalog.All.Where(static a => a.Category == "IDE").SelectMany(static a => a.WingetIds));
+    }
+
+    [Fact]
     public void Library_VisualCppPackHas12PackagesAndDotNetHas3()
     {
         Assert.Equal(12, AppLibraryCatalog.All.Single(static a => a.Name == "Visual C++ Pack").WingetIds.Count);
@@ -136,9 +146,9 @@ public class ApplicationsTests
     }
 
     [Fact]
-    public void Library_OnlySpotifyRunsAsUser_IconsAreHttps()
+    public void Library_PerUserInstallersRunAsUser_IconsAreHttps()
     {
-        Assert.Equal(["Spotify"], AppLibraryCatalog.All.Where(static a => a.RunAsUser).Select(static a => a.Name));
+        Assert.Equal(["Spotify", "Claude", "Antigravity", "Visual Studio Code", "VSCodium", "Antigravity IDE"], AppLibraryCatalog.All.Where(static a => a.RunAsUser).Select(static a => a.Name));
         Assert.All(AppLibraryCatalog.All.Where(static a => a.IconUrl is not null),
             static a => Assert.StartsWith("https://", a.IconUrl, StringComparison.Ordinal));
     }

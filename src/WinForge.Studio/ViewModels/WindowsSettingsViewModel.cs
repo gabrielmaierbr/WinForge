@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using WinForge.Core.Images;
 using WinForge.Core.Catalogs;
 using WinForge.Core.Features;
 using WinForge.Core.Project;
@@ -18,7 +20,7 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
     private static readonly HashSet<string> TrackedProperties =
     [
         nameof(LocaleCustom), nameof(UiLanguage), nameof(UserLocale), nameof(SystemLocale),
-        nameof(Keyboard1), nameof(Keyboard2), nameof(Keyboard3),
+        nameof(Keyboard1), nameof(Keyboard2), nameof(Keyboard3), nameof(Region),
         nameof(ComputerNameMode), nameof(ComputerName), nameof(TimeZoneCustom), nameof(TimeZone),
         nameof(JoinDomainNow), nameof(DomainName), nameof(DomainAccount),
         nameof(WifiMode), nameof(WifiSsid), nameof(WifiAuthentication), nameof(WifiHidden),
@@ -47,6 +49,9 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
     private CatalogOption? _systemLocale;
 
     [ObservableProperty]
+    private CatalogOption? _region;
+
+    [ObservableProperty]
     private CatalogOption? _keyboard1;
 
     [ObservableProperty]
@@ -54,6 +59,28 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private CatalogOption? _keyboard3;
+
+    /// <summary>Segundo e terceiro teclados aparecem só depois de "Adicionar teclado" (máximo 3).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAddKeyboard))]
+    [NotifyCanExecuteChangedFor(nameof(AddKeyboardCommand))]
+    private bool _isKeyboard2Shown;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAddKeyboard))]
+    [NotifyCanExecuteChangedFor(nameof(AddKeyboardCommand))]
+    private bool _isKeyboard3Shown;
+
+    public bool CanAddKeyboard => !IsKeyboard3Shown;
+
+    /// <summary>Home não ingressa em domínio: a seção fica indisponível.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanJoinDomain))]
+    private bool _isHomeEdition;
+
+    public bool CanJoinDomain => !IsHomeEdition;
+
+    public IReadOnlyList<CatalogOption> Regions { get; } = RegionCatalog.All;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNameRandom), nameof(IsNameManual))]
@@ -180,6 +207,10 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
             {
                 RefreshUiLanguages();
             }
+            else if (e.PropertyName == nameof(ProjectSession.Project))
+            {
+                RefreshEdition();
+            }
         };
 
         // A página é criada sob demanda: aplica o filtro da edição já escolhida.
@@ -242,7 +273,59 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
             Keyboard1 = Find(Keyboards, "0416:00010416");
             Keyboard2 = NoKeyboard;
             Keyboard3 = NoKeyboard;
+            Region = Find(Regions, RegionCatalog.ForLanguage(UiLanguage?.Id) ?? "32");
             _loading = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanAddKeyboard))]
+    private void AddKeyboard()
+    {
+        if (!IsKeyboard2Shown)
+        {
+            IsKeyboard2Shown = true;
+            Keyboard2 = NextKeyboard();
+        }
+        else
+        {
+            IsKeyboard3Shown = true;
+            Keyboard3 = NextKeyboard();
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveKeyboard(string? which)
+    {
+        if (which == "2")
+        {
+            // O terceiro sobe para o lugar do segundo.
+            Keyboard2 = IsKeyboard3Shown ? Keyboard3 : NoKeyboard;
+            IsKeyboard2Shown = IsKeyboard3Shown;
+        }
+
+        Keyboard3 = NoKeyboard;
+        IsKeyboard3Shown = false;
+    }
+
+    /// <summary>Primeiro layout da lista que ainda não foi escolhido.</summary>
+    private CatalogOption NextKeyboard()
+    {
+        var used = new[] { Keyboard1, Keyboard2, Keyboard3 }.Where(static k => k is not null).Select(static k => k!.Id).ToHashSet();
+        return KeyboardLayoutCatalog.All.FirstOrDefault(k => !used.Contains(k.Id)) ?? KeyboardLayoutCatalog.All[0];
+    }
+
+    private void RefreshEdition()
+    {
+        var home = WindowsEditionKeys.IsHome(_session.Project.Target.Edition);
+        if (home == IsHomeEdition)
+        {
+            return;
+        }
+
+        IsHomeEdition = home;
+        if (home && JoinDomainNow)
+        {
+            JoinDomainNow = false;
         }
     }
 
@@ -275,7 +358,7 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
         ];
 
         var locale = LocaleCustom
-            ? new LocaleSettings(ChoiceMode.Custom, UiLanguage?.Id, keyboards, SystemLocale?.Id, UserLocale?.Id)
+            ? new LocaleSettings(ChoiceMode.Custom, UiLanguage?.Id, keyboards, SystemLocale?.Id, UserLocale?.Id, Region?.Id)
             : LocaleSettings.Preserve;
         var name = new ComputerNameSettings(ComputerNameMode, ComputerNameMode == ComputerNameMode.Manual ? ComputerName.Trim() : null);
         var timeZone = TimeZoneCustom ? new TimeZoneSettings(ChoiceMode.Custom, TimeZone?.Id) : TimeZoneSettings.Preserve;
@@ -305,6 +388,10 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
         Keyboard1 = FindOrAdd(Keyboards, inputs.ElementAtOrDefault(0));
         Keyboard2 = FindOrAdd(OptionalKeyboards, inputs.ElementAtOrDefault(1)) ?? NoKeyboard;
         Keyboard3 = FindOrAdd(OptionalKeyboards, inputs.ElementAtOrDefault(2)) ?? NoKeyboard;
+        IsKeyboard2Shown = inputs.Count > 1;
+        IsKeyboard3Shown = inputs.Count > 2;
+        Region = project.Locale.GeoLocation is null ? null : FindOrAddRegion(project.Locale.GeoLocation);
+        IsHomeEdition = WindowsEditionKeys.IsHome(project.Target.Edition);
 
         // "Não definir" saiu da tela: o Windows já gera um nome aleatório (projetos antigos passam a Aleatório).
         ComputerNameMode = project.ComputerName.Mode == ComputerNameMode.Preserve ? ComputerNameMode.Random : project.ComputerName.Mode;
@@ -386,6 +473,9 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
             Push();
         }
     }
+
+    private CatalogOption FindOrAddRegion(string id) =>
+        Find(Regions, id) ?? new CatalogOption(id, $"GeoID {id} (valor do projeto, fora da lista)");
 
     private static CatalogOption? Find(IEnumerable<CatalogOption> options, string id) =>
         options.FirstOrDefault(o => string.Equals(o.Id, id, StringComparison.OrdinalIgnoreCase));

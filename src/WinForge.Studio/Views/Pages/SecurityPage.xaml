@@ -103,6 +103,56 @@
           <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeBackgroundMode}" Content="Desativar a execução do Edge em segundo plano" />
         </StackPanel>
       </Border>
+
+      <!-- Inteligência artificial -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Inteligência artificial" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableWindowsAi}">
+            <StackPanel>
+              <TextBlock Text="Desativar a IA do Windows" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Copilot, Recall, Clique para Fazer, agente das Configurações, IA no Paint e no Bloco de Notas, acesso de apps à IA generativa" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeAi}">
+            <StackPanel>
+              <TextBlock Text="Desativar a IA do Edge" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Copilot e barra lateral, Compose, temas e pesquisa no histórico com IA, modelos locais" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableOfficeAi}">
+            <StackPanel>
+              <TextBlock Text="Desativar a IA do Office" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Copilot no Word, Excel e OneNote, experiências conectadas e treinamento de IA" />
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
+
+      <!-- Jogos -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Jogos" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingSystemResponsiveness}">
+            <StackPanel>
+              <TextBlock Text="Responsividade do sistema para jogos" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Reduz a interferência de tarefas em segundo plano no jogo ou app multimídia ativo" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingCpuPriority}">
+            <StackPanel>
+              <TextBlock Text="Prioridade de CPU para jogos" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Dá mais tempo de processador aos jogos" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingHighScheduling}">
+            <StackPanel>
+              <TextBlock Text="Categoria de agendamento alta para jogos" />
+              <TextBlock Style="{StaticResource WfHint}" Text="Os jogos recebem preferência na alocação de recursos do sistema" />
+            </StackPanel>
+          </CheckBox>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </controls:PageShell>
 </Page>
