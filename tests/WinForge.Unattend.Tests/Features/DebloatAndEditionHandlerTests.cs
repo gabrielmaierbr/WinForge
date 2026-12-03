@@ -42,7 +42,7 @@ public class DebloatAndEditionHandlerTests
         Assert.Equal(DebloatFeatureHandler.CommandDescription, (string?)command.Element(U("Description")));
         Assert.Equal("1", (string?)command.Element(U("Order")));
         Assert.Contains(@"%SystemDrive%\WinForgeDeployment\Scripts\Debloat.ps1", (string?)command.Element(U("Path")), StringComparison.Ordinal);
-        Assert.Contains(result.Report.Issues, static i => i.Code == "debloat.requiresMedia");
+        Assert.DoesNotContain(result.Report.Issues, static i => i.Code == "debloat.requiresMedia");
     }
 
     [Fact]

@@ -65,7 +65,7 @@ public sealed record PersonalizationSettings
 
     public bool HasColorChanges => ColorTheme != ColorTheme.Preserve || AccentColor is not null || AccentOnTaskbar || AccentOnTitleBars || WallpaperColor is not null;
 
-    // Papel de parede (arquivos do PC do técnico; vão para a ISO). Nulo = padrão do Windows.
+    // Papel de parede: arquivo do PC do técnico (vai para a ISO) ou URL http(s) baixada na instalação. Nulo = padrão do Windows.
     public string? DesktopWallpaper { get; init; }
 
     public WallpaperFit WallpaperFit { get; init; }

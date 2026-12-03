@@ -52,8 +52,11 @@ public partial class MainWindow : FluentWindow
     private void FitToWorkArea()
     {
         var area = System.Windows.SystemParameters.WorkArea;
-        Width = Math.Max(MinWidth, Math.Min(Width, area.Width - 32));
-        Height = Math.Max(MinHeight, Math.Min(Height, area.Height - 32));
+        var fit = WinForge.Core.Layout.WindowFit.Fit(Width, Height, MinWidth, MinHeight, area.Left, area.Top, area.Width, area.Height);
+        WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
+        MinWidth = Math.Min(MinWidth, fit.Width);
+        MinHeight = Math.Min(MinHeight, fit.Height);
+        (Left, Top, Width, Height) = (fit.Left, fit.Top, fit.Width, fit.Height);
         UpdatePane(Width);
     }
 

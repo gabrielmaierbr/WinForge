@@ -29,9 +29,5 @@ public sealed class DebloatFeatureHandler : IFeatureHandler
 
         context.AddAsset(new GeneratedAsset(DeploymentPaths.DebloatScript, DebloatScriptBuilder.Build(items)));
         SpecializeCommands.Upsert(context, CommandDescription, CommandPath);
-
-        context.Report(new ValidationIssue("debloat.requiresMedia", "debloat",
-            $"Debloat de {items.Count} item(ns) usa um script incluído na ISO. O autounattend.xml sozinho não remove nada.",
-            ValidationSeverity.Warning));
     }
 }

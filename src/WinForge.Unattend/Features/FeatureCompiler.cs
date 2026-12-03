@@ -51,7 +51,9 @@ public sealed class FeatureCompiler
             return new CompileResult(null, validation, []);
         }
 
-        var context = new FeatureCompilationContext(source.Clone(), project, secrets ?? UnattendSecrets.None);
+        var working = source.Clone();
+        StandaloneXml.Strip(working, project.Target.ProcessorArchitecture);
+        var context = new FeatureCompilationContext(working, project, secrets ?? UnattendSecrets.None);
         foreach (var handler in _handlers)
         {
             handler.Apply(context);

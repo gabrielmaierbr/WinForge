@@ -118,10 +118,19 @@
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Padrão do Windows"
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                            Visibility="{Binding HasDesktopBackground, Converter={StaticResource InverseBoolToVis}}" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsDesktopUrl, Converter={StaticResource BoolToVis}}">
+                  <ui:SymbolIcon Symbol="Globe24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                  <TextBlock Margin="0,6,0,0" Text="Imagem da internet" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
               </Grid>
             </Border>
             <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" Text="{Binding DesktopWallpaperName}"
                        Visibility="{Binding HasDesktopWallpaper, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,4" Text="Ou endereço da imagem (URL)" />
+            <ui:TextBox PlaceholderText="https://…/imagem.jpg" Icon="{ui:SymbolIcon Link24}"
+                        Text="{Binding DesktopUrlText, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding DesktopUrlError}"
+                       Visibility="{Binding DesktopUrlError, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
             <StackPanel Visibility="{Binding HasWallpaperColor, Converter={StaticResource InverseBoolToVis}}">
               <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,4" Text="Ajuste" />
               <ComboBox ItemsSource="{Binding Fits}" SelectedItem="{Binding DesktopFit}" DisplayMemberPath="Label"
@@ -166,10 +175,19 @@
                 <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Padrão do Windows"
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                            Visibility="{Binding HasLockScreenWallpaper, Converter={StaticResource InverseBoolToVis}}" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding IsLockScreenUrl, Converter={StaticResource BoolToVis}}">
+                  <ui:SymbolIcon Symbol="Globe24" FontSize="28" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                  <TextBlock Margin="0,6,0,0" Text="Imagem da internet" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                </StackPanel>
               </Grid>
             </Border>
             <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" Text="{Binding LockScreenWallpaperName}"
                        Visibility="{Binding HasLockScreenWallpaper, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,4" Text="Ou endereço da imagem (URL)" />
+            <ui:TextBox PlaceholderText="https://…/imagem.jpg" Icon="{ui:SymbolIcon Link24}"
+                        Text="{Binding LockScreenUrlText, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding LockScreenUrlError}"
+                       Visibility="{Binding LockScreenUrlError, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
             <TextBlock Style="{StaticResource WfHint}" Margin="0,10,0,0" TextWrapping="Wrap" Text="Pode não ser aplicada no Windows Home" />
           </StackPanel>
           </DockPanel>

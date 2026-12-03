@@ -30,9 +30,5 @@ public sealed class PersonalizationFeatureHandler : IFeatureHandler
 
         context.AddAsset(new GeneratedAsset(Script, PersonalizationScriptBuilder.Build(edits, settings.RemoveEdgeDesktopShortcut)));
         SpecializeCommands.Upsert(context, CommandDescription, SpecializeCommands.PowerShellFile(Script));
-
-        context.Report(new ValidationIssue("personalization.requiresMedia", "personalization",
-            $"Personalização ({edits.Count} ajuste(s)) usa um script incluído na ISO e vale para os usuários criados na instalação.",
-            ValidationSeverity.Warning));
     }
 }

@@ -26,9 +26,5 @@ public sealed class SecurityFeatureHandler : IFeatureHandler
 
         context.AddAsset(new GeneratedAsset(Script, RegistryScriptBuilder.Build("seguranca e sistema", "Security.log", edits, steps)));
         SpecializeCommands.Upsert(context, CommandDescription, SpecializeCommands.PowerShellFile(Script));
-
-        context.Report(new ValidationIssue("security.requiresMedia", "security",
-            $"Segurança e sistema ({edits.Count} ajuste(s)) usa um script incluído na ISO.",
-            ValidationSeverity.Warning));
     }
 }

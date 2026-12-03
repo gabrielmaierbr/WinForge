@@ -99,6 +99,16 @@ public static partial class ProjectValidator
 
     private static void ValidateWallpaper(string? path, string field, string label, List<ValidationIssue> issues)
     {
+        if (Personalization.WallpaperFiles.IsUrl(path))
+        {
+            if (Personalization.WallpaperFiles.ValidateUrl(path) is { } urlError)
+            {
+                issues.Add(Error("personalization.wallpaper.url", field, $"{urlError} ({label})"));
+            }
+
+            return;
+        }
+
         if (path is not null && !Personalization.WallpaperFiles.IsSupported(path))
         {
             issues.Add(Error("personalization.wallpaper.format", field,

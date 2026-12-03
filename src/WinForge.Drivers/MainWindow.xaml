@@ -4,7 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:vm="clr-namespace:WinForge.Drivers.ViewModels"
                  Title="WinForge Drivers"
-                 Width="900" Height="760" MinWidth="700" MinHeight="520"
+                 Width="900" Height="700" MinWidth="700" MinHeight="520"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"

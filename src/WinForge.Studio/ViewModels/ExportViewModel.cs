@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinForge.Core.Validation;
 using WinForge.Studio.Services;
 using WinForge.Unattend.Features;
+using WinForge.Unattend.Features.Handlers;
 using WinForge.Unattend.Output;
 using WinForge.Unattend.Xml;
 using Wpf.Ui.Controls;
@@ -65,17 +66,20 @@ public sealed partial class ExportViewModel : ObservableObject
 
         Issues.Clear();
         foreach (var issue in passwordIssues.Concat(result.Report.Issues
-                     .Where(i => !(i.Code == "accounts.password.missing" && passwordIssues.Count > 0))))
+                     .Where(i => !(i.Code == "accounts.password.missing" && passwordIssues.Count > 0)))
+                     .Concat(StandaloneIssues(result)))
         {
             Issues.Add(issue);
         }
 
         HasIssues = Issues.Count > 0;
-        _compiled = result.Document;
+        // Sem a ISO: os scripts vão dentro do próprio XML e são extraídos no specialize.
+        _compiled = result.Document is null ? null
+            : StandaloneXml.Embed(result.Document, result.Assets, _session.Project.Target.ProcessorArchitecture);
         CanExport = result.Succeeded && !passwordIssues.Any(static i => i.IsError);
-        PreviewText = result.Document is null
+        PreviewText = _compiled is null
             ? "O arquivo não pode ser gerado enquanto houver erros. Corrija os itens acima."
-            : RedactDomainPassword(UnattendWriter.ToText(result.Document));
+            : RedactPasswords(UnattendWriter.ToText(_compiled));
         SourceLabel = _session.SourceFileName is null
             ? "Novo arquivo de resposta."
             : $"Baseado no XML importado \"{_session.SourceFileName}\" — o conteúdo que o WinForge não gerencia é preservado.";
@@ -111,8 +115,33 @@ public sealed partial class ExportViewModel : ObservableObject
         }
     }
 
-    /// <summary>Na prévia, a senha do ingresso no domínio (texto puro no XML) aparece oculta.</summary>
-    private static string RedactDomainPassword(string xml)
+    /// <summary>O que o XML sozinho não leva (arquivos binários e o Setup Center só vão na ISO).</summary>
+    private IEnumerable<ValidationIssue> StandaloneIssues(CompileResult result)
+    {
+        if (result.MediaFiles.Count > 0)
+        {
+            yield return new ValidationIssue("export.wallpaperFile", "personalization",
+                "Papel de parede escolhido do PC só vai na ISO. No XML sozinho, use o endereço (URL) da imagem em Personalização.",
+                ValidationSeverity.Warning);
+        }
+
+        if (_session.Project.NeedsSetupCenter)
+        {
+            yield return new ValidationIssue("export.setupCenter", "build",
+                "Aplicativos, backup de drivers e o Setup Center só vão na ISO (Gerar ISO). O XML sozinho não instala nada disso.",
+                ValidationSeverity.Warning);
+        }
+
+        if (result.Assets.Any(static a => a.RelativePath == WifiFeatureHandler.ProfileFile) && _session.Project.Wifi.NeedsPassword)
+        {
+            yield return new ValidationIssue("export.wifiPassword", "wifi",
+                @"A senha do Wi-Fi fica no XML em texto puro (e numa cópia em C:\Windows\Panther no computador instalado).",
+                ValidationSeverity.Warning);
+        }
+    }
+
+    /// <summary>Na prévia, as senhas do ingresso no domínio e do Wi-Fi (texto puro no XML) aparecem ocultas.</summary>
+    private static string RedactPasswords(string xml)
     {
         var doc = System.Xml.Linq.XDocument.Parse(xml, System.Xml.Linq.LoadOptions.PreserveWhitespace);
         var changed = false;
@@ -123,6 +152,12 @@ public sealed partial class ExportViewModel : ObservableObject
                 password.Value = "********";
                 changed = true;
             }
+        }
+
+        foreach (var file in doc.Descendants(StandaloneXml.Ns + "File").Where(static f => (string?)f.Attribute("path") == WifiFeatureHandler.ProfileFile))
+        {
+            file.Value = System.Text.RegularExpressions.Regex.Replace(file.Value, "(<keyMaterial>).*?(</keyMaterial>)", "$1********$2");
+            changed = true;
         }
 
         return changed ? doc.ToString(System.Xml.Linq.SaveOptions.DisableFormatting) : xml;

@@ -251,15 +251,116 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         return brush;
     }
 
+    // URL da imagem: o texto digitado fica aqui; só vira papel de parede quando começa com http(s)://.
+    private bool _syncingUrl;
+
+    [ObservableProperty] private string _desktopUrlText = string.Empty;
+    [ObservableProperty] private string? _desktopUrlError;
+    [ObservableProperty] private string _lockScreenUrlText = string.Empty;
+    [ObservableProperty] private string? _lockScreenUrlError;
+
+    public bool IsDesktopUrl => WallpaperFiles.IsUrl(DesktopWallpaper);
+
+    public bool IsLockScreenUrl => WallpaperFiles.IsUrl(LockScreenWallpaper);
+
+    partial void OnDesktopWallpaperChanged(string? value) => SyncUrl(value, v => DesktopUrlText = v, nameof(IsDesktopUrl));
+
+    partial void OnLockScreenWallpaperChanged(string? value) => SyncUrl(value, v => LockScreenUrlText = v, nameof(IsLockScreenUrl));
+
+    partial void OnDesktopUrlTextChanged(string value)
+    {
+        if (!_syncingUrl)
+        {
+            DesktopUrlError = ApplyUrl(value, DesktopWallpaper, url =>
+            {
+                if (url is not null)
+                {
+                    WallpaperColor = null;
+                }
+
+                DesktopWallpaper = url;
+            });
+        }
+    }
+
+    partial void OnLockScreenUrlTextChanged(string value)
+    {
+        if (!_syncingUrl)
+        {
+            LockScreenUrlError = ApplyUrl(value, LockScreenWallpaper, url => LockScreenWallpaper = url);
+        }
+    }
+
+    /// <summary>Texto vazio tira a URL; URL vira o papel de parede; outro texto só mostra o erro.</summary>
+    private string? ApplyUrl(string text, string? current, Action<string?> set)
+    {
+        var t = text.Trim();
+        _syncingUrl = true;
+        try
+        {
+            if (t.Length == 0)
+            {
+                if (WallpaperFiles.IsUrl(current))
+                {
+                    set(null);
+                }
+
+                return null;
+            }
+
+            if (WallpaperFiles.IsUrl(t))
+            {
+                set(t);
+                return WallpaperFiles.ValidateUrl(t);
+            }
+
+            if (WallpaperFiles.IsUrl(current))
+            {
+                set(null);
+            }
+
+            return "Use um link que comece com https://";
+        }
+        finally
+        {
+            _syncingUrl = false;
+        }
+    }
+
+    private void SyncUrl(string? value, Action<string> setText, string flag)
+    {
+        OnPropertyChanged(flag);
+        if (_syncingUrl)
+        {
+            return;
+        }
+
+        _syncingUrl = true;
+        try
+        {
+            setText(WallpaperFiles.IsUrl(value) ? value! : string.Empty);
+            DesktopUrlError = WallpaperFiles.IsUrl(DesktopWallpaper) ? WallpaperFiles.ValidateUrl(DesktopWallpaper) : null;
+            LockScreenUrlError = WallpaperFiles.IsUrl(LockScreenWallpaper) ? WallpaperFiles.ValidateUrl(LockScreenWallpaper) : null;
+        }
+        finally
+        {
+            _syncingUrl = false;
+        }
+    }
+
     private const string ImageFilter = "Imagens (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp";
 
     public bool HasDesktopWallpaper => DesktopWallpaper is not null;
 
     public bool HasLockScreenWallpaper => LockScreenWallpaper is not null;
 
-    public string DesktopWallpaperName => DesktopWallpaper is null ? "Padrão do Windows" : Path.GetFileName(DesktopWallpaper);
+    public string DesktopWallpaperName => Name(DesktopWallpaper);
 
-    public string LockScreenWallpaperName => LockScreenWallpaper is null ? "Padrão do Windows" : Path.GetFileName(LockScreenWallpaper);
+    public string LockScreenWallpaperName => Name(LockScreenWallpaper);
+
+    private static string Name(string? wallpaper) => wallpaper is null ? "Padrão do Windows"
+        : WallpaperFiles.IsUrl(wallpaper) ? "Baixada da internet durante a instalação"
+        : Path.GetFileName(wallpaper);
 
     public ImageSource? DesktopPreview => Preview(DesktopWallpaper);
 

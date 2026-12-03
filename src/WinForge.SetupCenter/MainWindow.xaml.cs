@@ -16,6 +16,12 @@ public partial class MainWindow : FluentWindow
         _viewModel = shell.Queue;
         DataContext = shell;
         InitializeComponent();
+        var area = System.Windows.SystemParameters.WorkArea;
+        var fit = WinForge.Core.Layout.WindowFit.Fit(Width, Height, MinWidth, MinHeight, area.Left, area.Top, area.Width, area.Height);
+        WindowStartupLocation = System.Windows.WindowStartupLocation.Manual;
+        MinWidth = Math.Min(MinWidth, fit.Width);
+        MinHeight = Math.Min(MinHeight, fit.Height);
+        (Left, Top, Width, Height) = (fit.Left, fit.Top, fit.Width, fit.Height);
         snackbar.SetSnackbarPresenter(SnackbarPresenter);
     }
 
