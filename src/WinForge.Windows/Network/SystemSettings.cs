@@ -24,6 +24,10 @@ public sealed partial class WindowsSystemSettings : ISystemSettings
 
     private static string Netsh => Path.Combine(Environment.SystemDirectory, "netsh.exe");
 
+    private static string Sc => Path.Combine(Environment.SystemDirectory, "sc.exe");
+
+    private static string PowerShell => Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+
     public async Task<PowerState> ReadPowerAsync(CancellationToken cancellationToken)
     {
         var active = await Run(PowerCfg, ["/getactivescheme"], cancellationToken).ConfigureAwait(false);
@@ -94,6 +98,43 @@ public sealed partial class WindowsSystemSettings : ISystemSettings
         return fw.ExitCode == 0
             ? new SystemChangeResult(true, 0, enable ? "Área de Trabalho Remota ativada (com NLA) e liberada no firewall." : "Área de Trabalho Remota desativada.")
             : new SystemChangeResult(false, fw.ExitCode, "A Área de Trabalho Remota foi alterada, mas as regras do firewall não.");
+    }
+
+    public async Task<SysMainState> ReadSysMainAsync(CancellationToken cancellationToken)
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\SysMain");
+        if (key is null)
+        {
+            return new SysMainState(false, false, false, []);
+        }
+
+        var enabled = key.GetValue("Start") is int start && start is 2 or 3;
+        var query = await Run(Sc, ["query", "SysMain"], cancellationToken).ConfigureAwait(false);
+        var running = ServiceText.IsRunning(query.StandardOutput);
+        var disks = await Run(PowerShell, ["-NoProfile", "-NonInteractive", "-Command", "(Get-PhysicalDisk).MediaType -join ','"], cancellationToken).ConfigureAwait(false);
+        var media = disks.StandardOutput.Trim().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return new SysMainState(true, enabled, running, media);
+    }
+
+    public async Task<SystemChangeResult> SetSysMainAsync(bool enable, CancellationToken cancellationToken)
+    {
+        if (!enable)
+        {
+            await Run(Sc, ["stop", "SysMain"], cancellationToken).ConfigureAwait(false);
+        }
+
+        var config = await Run(Sc, ["config", "SysMain", "start=", enable ? "auto" : "disabled"], cancellationToken).ConfigureAwait(false);
+        if (config.ExitCode != 0)
+        {
+            return new SystemChangeResult(false, config.ExitCode, "Não foi possível alterar o serviço SysMain.");
+        }
+
+        if (enable)
+        {
+            await Run(Sc, ["start", "SysMain"], cancellationToken).ConfigureAwait(false);
+        }
+
+        return new SystemChangeResult(true, 0, enable ? "SysMain ligado." : "SysMain desligado.");
     }
 
     public ProxyState ReadProxy()

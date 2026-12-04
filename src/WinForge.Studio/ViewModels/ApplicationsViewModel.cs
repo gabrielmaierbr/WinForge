@@ -64,6 +64,12 @@ public sealed partial class ApplicationsViewModel : ObservableObject
                 if (e.PropertyName == nameof(LibraryItemViewModel.IsSelected))
                 {
                     DownloadSelectedCommand.NotifyCanExecuteChanged();
+                    if (item.IsWindowsFeature && !_loading)
+                    {
+                        // Recurso do Windows: marcar já inclui no projeto (sem download nem fila).
+                        item.Status = item.IsSelected ? LibraryItemViewModel.FeatureIncludedText : string.Empty;
+                        Push();
+                    }
                 }
             };
             Library.Add(item);
@@ -119,7 +125,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDownload))]
     private async Task DownloadSelectedAsync()
     {
-        var pending = Library.Where(static i => i.IsSelected && i.CanSelect).ToList();
+        var pending = Library.Where(static i => i.IsSelected && i.CanSelect && !i.IsWindowsFeature).ToList();
         if (pending.Count == 0)
         {
             return;
@@ -218,7 +224,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         }
     }
 
-    private bool CanDownload() => !IsBusy && Library.Any(static i => i.IsSelected && i.CanSelect);
+    private bool CanDownload() => !IsBusy && Library.Any(static i => i.IsSelected && i.CanSelect && !i.IsWindowsFeature);
 
     private bool CanRun() => !IsBusy;
 
@@ -347,7 +353,10 @@ public sealed partial class ApplicationsViewModel : ObservableObject
 
     private void Push()
     {
-        var settings = new ApplicationsSettings(InstallerFolder, [.. Rows.Select(static r => r.ToPackage())]);
+        var settings = new ApplicationsSettings(InstallerFolder, [.. Rows.Select(static r => r.ToPackage())])
+        {
+            InstallNetFx3 = Library.Any(static i => i.App.WindowsFeature == "NetFx3" && i.IsSelected),
+        };
         _session.Update(p => p with { Applications = settings });
         Refresh(settings);
     }
@@ -361,6 +370,13 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         var downloaded = new HashSet<string>(settings.Packages.Where(static p => p.WingetId is not null).Select(static p => p.WingetId!), StringComparer.OrdinalIgnoreCase);
         foreach (var item in Library)
         {
+            if (item.IsWindowsFeature)
+            {
+                item.IsSelected = item.App.WindowsFeature == "NetFx3" && settings.InstallNetFx3;
+                item.Status = item.IsSelected ? LibraryItemViewModel.FeatureIncludedText : string.Empty;
+                continue;
+            }
+
             item.IsSelected = false;
             item.IsDownloaded = item.WingetIds.Any(downloaded.Contains);
             item.Status = item.IsDownloaded ? "Baixado" : string.Empty;

@@ -50,6 +50,7 @@
         <StackPanel>
           <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ShowFileExtensions}" Content="Mostrar extensões de arquivos (.exe, .txt...)" />
           <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding OpenExplorerToThisPc}" Content="Abrir o Explorador em &quot;Este Computador&quot;" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding HideExplorerGallery}" Content="Ocultar a Galeria no painel do Explorador" />
           <StackPanel Orientation="Horizontal">
             <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ClassicContextMenu}" Content="Menu de contexto clássico (botão direito do Windows 10)" />
             <ContentPresenter ContentTemplate="{StaticResource ExperimentalBadge}" />
@@ -226,6 +227,15 @@
               <TextBlock Style="{StaticResource WfHint}" Text="Arquivos recentes e apps sugeridos. Somente no Pro ou superior" />
             </StackPanel>
           </CheckBox>
+          <StackPanel Orientation="Horizontal">
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding EmptyStartPins}">
+              <StackPanel>
+                <TextBlock Text="Iniciar sem aplicativos fixados" />
+                <TextBlock Style="{StaticResource WfHint}" Text="Remove os atalhos que a Microsoft fixa no Iniciar" />
+              </StackPanel>
+            </CheckBox>
+            <ContentPresenter VerticalAlignment="Top" Margin="0,5,0,0" ContentTemplate="{StaticResource ExperimentalBadge}" />
+          </StackPanel>
           <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Pastas ao lado do botão Ligar/Desligar" />
           <RadioButton GroupName="StartFolders" IsChecked="{Binding DefaultStartFolders}"
                        Content="Pastas padrão do Windows" />

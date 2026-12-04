@@ -19,6 +19,7 @@ public sealed partial class PanelViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallUpdatesCommand), nameof(ScanUpdatesCommand), nameof(RestartForUpdatesCommand))]
+    [NotifyPropertyChangedFor(nameof(IsUpdatesBusy))]
     private bool _isInstallingUpdates;
 
     [ObservableProperty]
@@ -27,11 +28,14 @@ public sealed partial class PanelViewModel
 
     [ObservableProperty] private bool _autoRebootUpdates;
 
-    [ObservableProperty] private string _updateRunText = "Clique em Instalar tudo para procurar, baixar e instalar até não sobrar nenhuma atualização";
+    [ObservableProperty] private string _updateRunText = "Instalar tudo procura, baixa e instala até não sobrar nenhuma atualização";
 
     public bool IsUpdates => SelectedSection.Key == "updates";
 
     public bool HasUpdateLog => UpdateLog.Count > 0;
+
+    /// <summary>Procurando ou instalando: um único indicador no card.</summary>
+    public bool IsUpdatesBusy => IsInstallingUpdates || IsScanningUpdates;
 
     private IWindowsUpdate CreateWindowsUpdate() => Queue.IsDemo ? new DemoData.SimulatedWindowsUpdate() : new WindowsUpdateService();
 
@@ -110,6 +114,8 @@ public sealed partial class PanelViewModel
 
                 Log(UpdateRunText);
                 _updateRun = null;
+                PendingUpdates.Clear();
+                UpdatesText = "Pendentes: clique em Procurar para conferir de novo";
                 if (!Queue.IsDemo)
                 {
                     UpdateResume.Clear();

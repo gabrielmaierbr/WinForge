@@ -28,15 +28,22 @@ public static class UnattendReader
             CloseInput = false,
         };
 
+        // Cópia em memória (limitada) para apontar a linha do erro com uma explicação útil.
+        using var buffer = new MemoryStream();
+        CopyLimited(stream, buffer);
+        buffer.Position = 0;
+
         XDocument xml;
         try
         {
-            using var reader = XmlReader.Create(stream, settings);
+            using var reader = XmlReader.Create(buffer, settings);
             xml = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
         }
         catch (XmlException ex)
         {
-            throw new UnattendFormatException($"XML inválido ou recusado: {ex.Message}", ex);
+            buffer.Position = 0;
+            using var text = new StreamReader(buffer, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
+            throw new UnattendFormatException(XmlErrorHint.Describe(text.ReadToEnd(), ex), ex);
         }
 
         if (xml.Root is null || xml.Root.Name != UnattendNames.U("unattend"))
@@ -46,6 +53,25 @@ public static class UnattendReader
         }
 
         return new UnattendDocument(xml);
+    }
+
+    private static void CopyLimited(Stream source, Stream target)
+    {
+        // UTF-16 usa até 4 bytes por caractere: acima disso o próprio leitor recusaria.
+        var max = MaxCharacters * 4;
+        var chunk = new byte[81920];
+        long total = 0;
+        int read;
+        while ((read = source.Read(chunk, 0, chunk.Length)) > 0)
+        {
+            total += read;
+            if (total > max)
+            {
+                throw new UnattendFormatException("Arquivo grande demais para um arquivo de resposta do Windows.");
+            }
+
+            target.Write(chunk, 0, read);
+        }
     }
 
     public static UnattendDocument Parse(string text)

@@ -75,6 +75,52 @@ public sealed record SecuritySettings
     /// <summary>Plano de energia definido na instalação (comando powercfg no specialize).</summary>
     public PowerPlan PowerPlan { get; init; }
 
+    // Instalação e sistema
+    /// <summary>Instalar sem conferir TPM 2.0, Inicialização Segura e memória (LabConfig no windowsPE). Experimental.</summary>
+    public bool BypassHardwareRequirements { get; init; }
+
+    /// <summary>Senhas das contas locais nunca expiram (<c>net accounts /maxpwage:UNLIMITED</c>).</summary>
+    public bool PasswordsNeverExpire { get; init; }
+
+    /// <summary>Tela azul mostra os parâmetros técnicos do erro.</summary>
+    public bool ShowCrashDetails { get; init; }
+
+    public bool DisableStorageSense { get; init; }
+
+    public SysMainMode SysMain { get; init; }
+
+    // Privacidade extra
+    /// <summary>Serviços DiagTrack e dmwappushservice, tarefas agendadas de telemetria e telemetria do PowerShell.</summary>
+    public bool DisableTelemetryServices { get; init; }
+
+    public bool DisableAdvertisingId { get; init; }
+
+    public bool DisableAppLaunchTracking { get; init; }
+
+    public bool DisableLanguageListAccess { get; init; }
+
+    public bool DisableOnlineSpeech { get; init; }
+
+    public bool DisableSearchHistory { get; init; }
+
+    public bool DisableSearchHighlights { get; init; }
+
+    public bool DenyLocation { get; init; }
+
+    public bool DisableGameDvr { get; init; }
+
+    // Edge (políticas)
+    public bool DisableEdgeRecommendations { get; init; }
+
+    public bool DisableEdgeTelemetry { get; init; }
+
+    public bool DisableEdgeSidebar { get; init; }
+
+    public bool DisableEdgeDefaultBrowserPrompt { get; init; }
+
+    /// <summary>Tarefas agendadas da IA (Recall) desativadas e página "Componentes de IA" oculta nas Configurações.</summary>
+    public bool RemoveAiExtras { get; init; }
+
     public bool IsEmpty => this == None;
 
     /// <summary>Opções escolhidas que reduzem a proteção (exigem aviso e confirmação na revisão).</summary>

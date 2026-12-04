@@ -61,7 +61,7 @@ public sealed partial class PanelViewModel
     [ObservableProperty] private string _proxyMessageKind = "ok";
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyPowerCommand), nameof(ApplyRdpCommand), nameof(ApplyProxyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyPowerCommand), nameof(ApplyRdpCommand), nameof(ApplyProxyCommand), nameof(ApplySysMainCommand))]
     private bool _isSystemBusy;
 
     public IReadOnlyList<PlanOption> PlanOptions { get; } =
@@ -117,6 +117,7 @@ public sealed partial class PanelViewModel
         RdpEnabled = rdp.Enabled;
         RdpWanted = rdp.Enabled;
         OnPropertyChanged(nameof(RdpStatusText));
+        await LoadSysMainAsync().ConfigureAwait(true);
 
         var proxy = _system.ReadProxy();
         ProxyOff = !proxy.Enabled;

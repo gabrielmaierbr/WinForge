@@ -13,6 +13,7 @@ namespace WinForge.Core.Applications;
 /// <param name="Unsupported">Motivo quando ainda não pode entrar na fila (item fica desativado).</param>
 /// <param name="RunAsUser">Instalador recusa privilégio de administrador: o Setup Center o executa como o usuário conectado.</param>
 /// <param name="Direct">Download direto do fabricante (sem winget), quando definido.</param>
+/// <param name="WindowsFeature">Recurso do Windows instalado da própria mídia (sem download nem fila), quando definido.</param>
 /// <param name="IconUrl">Endereço do ícone exibido no Studio (baixado uma vez e guardado em cache).</param>
 public sealed record LibraryApp(
     string Id,
@@ -24,7 +25,8 @@ public sealed record LibraryApp(
     string? Unsupported = null,
     bool RunAsUser = false,
     string? IconUrl = null,
-    DirectInstaller? Direct = null)
+    DirectInstaller? Direct = null,
+    string? WindowsFeature = null)
 {
     public bool IsSupported => Unsupported is null;
 }

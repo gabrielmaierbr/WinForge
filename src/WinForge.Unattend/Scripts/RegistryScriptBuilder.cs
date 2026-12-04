@@ -90,9 +90,78 @@ public static class RegistryScriptBuilder
                 """);
         }
 
+        AppendExtraSteps(sb, steps);
         sb.AppendLine();
         sb.AppendLine(CultureInfo.InvariantCulture, $"Write-WfLog {Q("Fim: " + title)}");
         return sb.ToString().Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal);
+    }
+
+    private static void AppendExtraSteps(StringBuilder sb, IReadOnlyCollection<ScriptStep> steps)
+    {
+        if (steps.Contains(ScriptStep.PasswordsNeverExpire))
+        {
+            sb.AppendLine("""
+
+                & (Join-Path $env:SystemRoot 'System32\net.exe') accounts '/maxpwage:UNLIMITED' | Out-Null
+                Write-WfLog ("Senhas sem validade: codigo {0}" -f $LASTEXITCODE)
+                """);
+        }
+
+        if (steps.Contains(ScriptStep.DisableTelemetryServices))
+        {
+            sb.AppendLine("""
+
+                foreach ($svc in @('DiagTrack', 'dmwappushservice')) {
+                  try { Stop-Service -Name $svc -Force -ErrorAction SilentlyContinue; Set-Service -Name $svc -StartupType Disabled -ErrorAction Stop; Write-WfLog "Servico desativado: $svc" }
+                  catch { Write-WfLog "Servico $svc - $($_.Exception.Message)" }
+                }
+                $tasks = @(
+                  @('\Microsoft\Windows\Application Experience\', 'Microsoft Compatibility Appraiser'),
+                  @('\Microsoft\Windows\Application Experience\', 'ProgramDataUpdater'),
+                  @('\Microsoft\Windows\Autochk\', 'Proxy'),
+                  @('\Microsoft\Windows\Customer Experience Improvement Program\', 'Consolidator'),
+                  @('\Microsoft\Windows\Customer Experience Improvement Program\', 'UsbCeip'),
+                  @('\Microsoft\Windows\DiskDiagnostic\', 'Microsoft-Windows-DiskDiagnosticDataCollector'),
+                  @('\Microsoft\Windows\Feedback\Siuf\', 'DmClient'),
+                  @('\Microsoft\Windows\Feedback\Siuf\', 'DmClientOnScenarioDownload')
+                )
+                foreach ($t in $tasks) {
+                  try { Disable-ScheduledTask -TaskPath $t[0] -TaskName $t[1] -ErrorAction Stop | Out-Null; Write-WfLog "Tarefa desativada: $($t[0])$($t[1])" }
+                  catch { Write-WfLog "Tarefa ausente: $($t[0])$($t[1])" }
+                }
+                """);
+        }
+
+        if (steps.Contains(ScriptStep.SysMainEnable) || steps.Contains(ScriptStep.SysMainDisable) || steps.Contains(ScriptStep.SysMainByDiskType))
+        {
+            var mode = steps.Contains(ScriptStep.SysMainEnable) ? "on" : steps.Contains(ScriptStep.SysMainDisable) ? "off" : "auto";
+            sb.AppendLine(CultureInfo.InvariantCulture, $"\r\n$sysMain = '{mode}'");
+            sb.AppendLine("""
+                if ($sysMain -eq 'auto') {
+                  $media = @(Get-PhysicalDisk -ErrorAction SilentlyContinue | ForEach-Object { "$($_.MediaType)" })
+                  if ($media -contains 'HDD') { $sysMain = 'on' }
+                  elseif ($media.Count -gt 0 -and @($media | Where-Object { $_ -ne 'SSD' }).Count -eq 0) { $sysMain = 'off' }
+                  else { $sysMain = 'keep'; Write-WfLog "SysMain: tipo de disco desconhecido ($($media -join ', ')), mantido" }
+                }
+                try {
+                  if ($sysMain -eq 'on') { Set-Service -Name SysMain -StartupType Automatic -ErrorAction Stop; Write-WfLog 'SysMain ligado' }
+                  elseif ($sysMain -eq 'off') { Stop-Service -Name SysMain -Force -ErrorAction SilentlyContinue; Set-Service -Name SysMain -StartupType Disabled -ErrorAction Stop; Write-WfLog 'SysMain desligado' }
+                } catch { Write-WfLog "SysMain - $($_.Exception.Message)" }
+                """);
+        }
+
+        if (steps.Contains(ScriptStep.DisableAiTasks))
+        {
+            sb.AppendLine("""
+
+                $aiTasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -like '\Microsoft\Windows\WindowsAI\*' })
+                foreach ($task in $aiTasks) {
+                  try { $task | Disable-ScheduledTask -ErrorAction Stop | Out-Null; Write-WfLog "Tarefa de IA desativada: $($task.TaskPath)$($task.TaskName)" }
+                  catch { Write-WfLog "Tarefa de IA $($task.TaskName) - $($_.Exception.Message)" }
+                }
+                if ($aiTasks.Count -eq 0) { Write-WfLog 'Nenhuma tarefa de IA encontrada' }
+                """);
+        }
     }
 
     private static string Q(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";

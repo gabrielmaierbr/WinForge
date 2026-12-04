@@ -67,6 +67,18 @@ public static class PersonalizationPlanner
             Add("start.hideRecommended", Machine, @"SOFTWARE\Microsoft\PolicyManager\current\device\Education", "IsEducationEnvironment", DWord, "1");
         }
 
+        if (s.HideExplorerGallery)
+        {
+            Add("explorer.gallery", DefaultUser, @"Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "System.IsPinnedToNameSpaceTree", DWord, "0");
+        }
+
+        if (s.EmptyStartPins)
+        {
+            // Mesma política do unattend-generator de C. Schneegans: lista de fixados vazia no Windows 11.
+            Add("start.emptyPins", Machine, @"SOFTWARE\Microsoft\PolicyManager\current\device\Start", "ConfigureStartPins", Text, """{"pinnedList":[]}""");
+            Add("start.emptyPins", Machine, @"SOFTWARE\Microsoft\PolicyManager\current\device\Start", "ConfigureStartPins_ProviderSet", DWord, "1");
+        }
+
         var searchMode = s.TaskbarSearch switch
         {
             TaskbarSearchMode.Hidden => "0",

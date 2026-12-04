@@ -35,6 +35,8 @@ public static class AppLibraryCatalog
                 MainFile: "DXSETUP.exe",
                 Arguments: ["/silent"],
                 Version: "9.29.1974 (junho/2010)")),
+        // Recurso do Windows: instalado da própria ISO (sources\sxs) no specialize, sem download.
+        new("lib.netfx3", ".NET Framework 3.5", "Runtimes", [], IconUrl: Google("https://dotnet.microsoft.com/"), WindowsFeature: "NetFx3"),
         new("lib.dotnetdesktop", ".NET Desktop Runtimes", "Runtimes",
             ["Microsoft.DotNet.DesktopRuntime.8", "Microsoft.DotNet.DesktopRuntime.9", "Microsoft.DotNet.DesktopRuntime.10"],
             IconUrl: Google("https://dotnet.microsoft.com/")),

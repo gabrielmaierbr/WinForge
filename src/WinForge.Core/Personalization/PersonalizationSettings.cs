@@ -26,6 +26,12 @@ public sealed record PersonalizationSettings
     /// <summary>Ocultar a seção Recomendados do Iniciar (Pro ou superior).</summary>
     public bool HideStartRecommended { get; init; }
 
+    /// <summary>Oculta a Galeria no painel de navegação do Explorador.</summary>
+    public bool HideExplorerGallery { get; init; }
+
+    /// <summary>Iniciar sem nenhum aplicativo fixado (política ConfigureStartPins). Experimental.</summary>
+    public bool EmptyStartPins { get; init; }
+
     // Barra de tarefas e pesquisa
     public TaskbarSearchMode TaskbarSearch { get; init; }
 

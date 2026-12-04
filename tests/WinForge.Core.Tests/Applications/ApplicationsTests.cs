@@ -88,7 +88,8 @@ public class ApplicationsTests
         Assert.Equal(all.Count, all.Select(static a => a.Id).Distinct().Count());
         Assert.Equal(wingetIds.Count, wingetIds.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.All(all, static a => Assert.Contains(a.Category, AppLibraryCatalog.Categories));
-        Assert.All(all, static a => Assert.True(a.WingetIds.Count > 0 ^ a.Direct is not null));
+        // Exatamente uma origem: winget, download direto ou recurso do Windows (da própria ISO).
+        Assert.All(all, static a => Assert.Equal(1, (a.WingetIds.Count > 0 ? 1 : 0) + (a.Direct is not null ? 1 : 0) + (a.WindowsFeature is not null ? 1 : 0)));
         Assert.Equal(["Google Chrome", "Mozilla Firefox", "Brave Browser", "Zen Browser", "Waterfox"],
             all.Where(static a => a.Featured).Select(static a => a.Name));
     }

@@ -5,4 +5,19 @@ public enum ScriptStep
 {
     RemoveEdgeDesktopShortcut,
     EnableRemoteDesktopFirewallRules,
+
+    /// <summary>DiagTrack e dmwappushservice desativados; tarefas agendadas de telemetria desativadas.</summary>
+    DisableTelemetryServices,
+
+    /// <summary><c>net accounts /maxpwage:UNLIMITED</c>.</summary>
+    PasswordsNeverExpire,
+
+    SysMainEnable,
+    SysMainDisable,
+
+    /// <summary>Ligado se houver HD; desligado se todos os discos forem SSD; tipo desconhecido não altera.</summary>
+    SysMainByDiskType,
+
+    /// <summary>Tarefas agendadas em <c>\Microsoft\Windows\WindowsAI\</c> (Recall) desativadas.</summary>
+    DisableAiTasks,
 }

@@ -26,9 +26,10 @@ public sealed partial class PanelViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanUpdatesCommand), nameof(InstallUpdatesCommand))]
+    [NotifyPropertyChangedFor(nameof(IsUpdatesBusy))]
     private bool _isScanningUpdates;
 
-    [ObservableProperty] private string _updatesText = "Ainda não consultado";
+    [ObservableProperty] private string _updatesText = "Pendentes: clique em Procurar para consultar";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUpdatesMessage))]

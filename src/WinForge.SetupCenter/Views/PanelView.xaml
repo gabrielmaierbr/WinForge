@@ -139,7 +139,8 @@
 
   <Grid Margin="20,8,28,24">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="200" />
+      <!-- Largura pelo maior nome de seção (português ou inglês): nada fica cortado. -->
+      <ColumnDefinition Width="Auto" MinWidth="200" />
       <ColumnDefinition Width="*" />
     </Grid.ColumnDefinitions>
     <Grid.RowDefinitions>
@@ -232,6 +233,7 @@
                 <TextBlock FontSize="14" Text="{Binding ComputerName}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" Text="{Binding Membership}" />
                 <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" Text="{Binding WindowsText}" />
+                <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding ActivationText}" />
                 <ui:Button HorizontalAlignment="Right" Margin="0,12,0,0" Content="Ingressar em domínio" Command="{Binding ShowSectionCommand}" CommandParameter="domain" />
               </StackPanel>
             </Border>
@@ -260,6 +262,34 @@
                   <Run Text="Criptografia automática:" />
                   <Run Text="{Binding BitLockerPreferenceText, Mode=OneWay}" />
                 </TextBlock>
+              </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,6,12">
+              <DockPanel LastChildFill="True">
+                <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,12,0,0" Content="Ver atualizações"
+                           Command="{Binding ShowSectionCommand}" CommandParameter="updates" />
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                  <ui:SymbolIcon Symbol="ArrowSyncCircle24" FontSize="18" Margin="0,0,10,0" />
+                  <TextBlock Style="{StaticResource CardTitle}" Text="Windows Update" />
+                </StackPanel>
+                <TextBlock FontSize="14" TextWrapping="Wrap" Text="{Binding UpdatesText}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+              </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="6,0,0,12">
+              <DockPanel LastChildFill="True">
+                <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,12,0,0" Content="Ver saúde do hardware"
+                           Command="{Binding ShowSectionCommand}" CommandParameter="health" />
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                  <ui:SymbolIcon Symbol="DeveloperBoard24" FontSize="18" Margin="0,0,10,0" />
+                  <TextBlock Style="{StaticResource CardTitle}" Text="Hardware" />
+                </StackPanel>
+                <TextBlock FontSize="14" TextWrapping="Wrap" Text="{Binding CpuText}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding MemoryOverviewText}" />
+                <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding DevicesOverviewText}" />
               </StackPanel>
               </DockPanel>
             </Border>
@@ -793,6 +823,31 @@
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="SysMain (Superfetch)" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap"
+                         Text="Pré-carrega na memória os programas mais usados. Ajuda com HD; com SSD quase não faz diferença" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0">
+                <Run Text="Situação:" />
+                <Run Text="{Binding SysMainStatusText, Mode=OneWay}" />
+              </TextBlock>
+              <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" Text="{Binding SysMainDisksText}" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding SysMainAdvice}" />
+              <StackPanel IsEnabled="{Binding SysMainAvailable}">
+                <RadioButton Margin="0,10,0,0" GroupName="SysMain" Content="Ligado" IsChecked="{Binding SysMainWanted}" />
+                <RadioButton Margin="0,6,0,0" GroupName="SysMain" Content="Desligado" IsChecked="{Binding SysMainOff}" />
+              </StackPanel>
+              <TextBlock Style="{StaticResource Message}" Tag="{Binding SysMainMessageKind}" Text="{Binding SysMainMessage}"
+                         Visibility="{Binding HasSysMainMessage, Converter={StaticResource BoolToVis}}" />
+              <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
+                                 Visibility="{Binding IsSystemBusy, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Appearance="Primary" Content="Aplicar" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding ApplySysMainCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Proxy" />
               <RadioButton Margin="0,10,0,0" GroupName="Proxy" Content="Sem proxy" IsChecked="{Binding ProxyOff}" />
               <RadioButton Margin="0,6,0,0" GroupName="Proxy" Content="Usar um servidor proxy" IsChecked="{Binding ProxyOn}" />
@@ -851,34 +906,12 @@
                      Text="Procura, baixa e instala todas as atualizações, repete até não sobrar nenhuma e continua sozinho depois de cada reinício. Experimental" />
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Style="{StaticResource CardTitle}" Text="Instalar tudo" />
-              <TextBlock FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding UpdateRunText}" />
-              <CheckBox Margin="0,10,0,0" Content="Reiniciar sozinho quando for preciso e continuar depois do logon" IsChecked="{Binding AutoRebootUpdates}" />
-              <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding UpdateLog}" Visibility="{Binding HasUpdateLog, Converter={StaticResource BoolToVis}}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <TextBlock Style="{StaticResource Body}" Margin="0,2" TextWrapping="Wrap" Text="{Binding}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
-                                 Visibility="{Binding IsInstallingUpdates, Converter={StaticResource BoolToVis}}" />
-                <ui:Button Margin="0,0,8,0" Content="Reiniciar e continuar" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RestartForUpdatesCommand}"
-                           Visibility="{Binding NeedsUpdateRestart, Converter={StaticResource BoolToVis}}" />
-                <ui:Button Appearance="Primary" Content="Instalar tudo" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding InstallUpdatesCommand}" />
-              </StackPanel>
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Style="{StaticResource CardTitle}" Text="Pendentes agora" />
+              <TextBlock Style="{StaticResource CardTitle}" Text="Atualizações" />
               <TextBlock FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding UpdatesText}" />
               <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding PendingUpdates}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <TextBlock Style="{StaticResource Body}" Margin="0,2">
+                    <TextBlock Style="{StaticResource Body}" Margin="0,2" TextWrapping="Wrap">
                       <Run Text="•" />
                       <Run Text="{Binding Title, Mode=OneWay}" />
                     </TextBlock>
@@ -887,12 +920,25 @@
               </ItemsControl>
               <TextBlock Style="{StaticResource Message}" Tag="{Binding UpdatesMessageKind}" Text="{Binding UpdatesMessage}"
                          Visibility="{Binding HasUpdatesMessage, Converter={StaticResource BoolToVis}}" />
-              <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+              <Border Margin="0,12,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" />
+              <TextBlock FontSize="13" Margin="0,10,0,0" TextWrapping="Wrap" Text="{Binding UpdateRunText}" />
+              <CheckBox Margin="0,10,0,0" Content="Reiniciar sozinho quando for preciso e continuar depois do logon" IsChecked="{Binding AutoRebootUpdates}" />
+              <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding UpdateLog}" Visibility="{Binding HasUpdateLog, Converter={StaticResource BoolToVis}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,2" TextWrapping="Wrap" Text="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <WrapPanel Margin="0,14,0,0" HorizontalAlignment="Right">
                 <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
-                                 Visibility="{Binding IsScanningUpdates, Converter={StaticResource BoolToVis}}" />
+                                 Visibility="{Binding IsUpdatesBusy, Converter={StaticResource BoolToVis}}" />
                 <ui:Button Margin="0,0,8,0" Content="Abrir Windows Update" Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenWindowsUpdateCommand}" />
-                <ui:Button Content="Só procurar" Icon="{ui:SymbolIcon Search24}" Command="{Binding ScanUpdatesCommand}" />
-              </StackPanel>
+                <ui:Button Margin="0,0,8,0" Content="Procurar" Icon="{ui:SymbolIcon Search24}" Command="{Binding ScanUpdatesCommand}" />
+                <ui:Button Margin="0,0,8,0" Content="Reiniciar e continuar" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RestartForUpdatesCommand}"
+                           Visibility="{Binding NeedsUpdateRestart, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Appearance="Primary" Content="Instalar tudo" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding InstallUpdatesCommand}" />
+              </WrapPanel>
             </StackPanel>
           </Border>
         </StackPanel>
@@ -1039,6 +1085,12 @@
               <CheckBox Margin="0,12,0,0" Content="Componentes antigos do Windows (substituídos por atualizações)" IsChecked="{Binding CleanComponentsChecked}" />
               <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap"
                          Text="Pode levar muitos minutos. As atualizações instaladas continuam podendo ser desinstaladas" />
+              <CheckBox Margin="0,12,0,0" Content="Arquivos de resposta e scripts da instalação" IsChecked="{Binding CleanAnswerFilesChecked}" />
+              <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding AnswerFilesText}" />
+              <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap"
+                         Text="Cópias do XML usado na instalação, com as senhas apenas ocultadas. Os logs da instalação ficam" />
+              <CheckBox Margin="0,12,0,0" Content="Instalação anterior do Windows (Windows.old)" IsChecked="{Binding CleanOldWindowsChecked}" IsEnabled="{Binding HasOldWindows}" />
+              <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding OldWindowsText}" />
               <TextBlock Style="{StaticResource Body}" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding CleanupProgress}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"

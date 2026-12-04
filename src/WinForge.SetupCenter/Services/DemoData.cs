@@ -183,6 +183,14 @@ public static class DemoData
 
         public ProxyState ReadProxy() => reader.ReadProxy();
 
+        public Task<SysMainState> ReadSysMainAsync(CancellationToken cancellationToken) => reader.ReadSysMainAsync(cancellationToken);
+
+        public async Task<SystemChangeResult> SetSysMainAsync(bool enable, CancellationToken cancellationToken)
+        {
+            await Task.Delay(800, cancellationToken).ConfigureAwait(false);
+            return new SystemChangeResult(true, 0, enable ? "Simulado: SysMain ligado." : "Simulado: SysMain desligado.");
+        }
+
         public async Task<SystemChangeResult> SetProxyAsync(string? server, string? bypass, bool alsoSystem, CancellationToken cancellationToken)
         {
             await Task.Delay(800, cancellationToken).ConfigureAwait(false);

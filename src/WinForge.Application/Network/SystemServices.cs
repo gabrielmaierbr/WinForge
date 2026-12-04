@@ -14,6 +14,9 @@ public sealed record PowerState(PowerPlan Plan, string? PlanName, int? MonitorAc
 /// <summary>Área de Trabalho Remota: disponível (não é Home) e ativada.</summary>
 public sealed record RdpState(bool Available, bool Enabled);
 
+/// <summary>SysMain (Superfetch): existe, está habilitado (início automático ou manual), está rodando; tipos de mídia dos discos.</summary>
+public sealed record SysMainState(bool Exists, bool Enabled, bool Running, IReadOnlyList<string> MediaTypes);
+
 /// <summary>
 /// Configurações do painel "Sistema" no Setup Center. Nada é alterado ao ler; cada alteração
 /// vem de um clique com confirmação. Em demonstração as alterações são simuladas.
@@ -33,8 +36,21 @@ public interface ISystemSettings
     /// <summary><paramref name="server"/> nulo desliga o proxy. <paramref name="alsoSystem"/> também ajusta o WinHTTP (serviços).</summary>
     Task<SystemChangeResult> SetProxyAsync(string? server, string? bypass, bool alsoSystem, CancellationToken cancellationToken);
 
+    Task<SysMainState> ReadSysMainAsync(CancellationToken cancellationToken);
+
+    Task<SystemChangeResult> SetSysMainAsync(bool enable, CancellationToken cancellationToken);
+
     /// <summary>Em domínio, a conta e a senha renomeiam também a conta do computador no AD.</summary>
     Task<SystemChangeResult> RenameComputerAsync(string newName, string? account, string? password, CancellationToken cancellationToken);
+}
+
+/// <summary>Saída do <c>sc.exe query</c>: o rótulo ("STATE"/"ESTADO") muda com o idioma; o código e o nome do estado não (4 RUNNING).</summary>
+public static partial class ServiceText
+{
+    public static bool IsRunning(string output) => StateCode().Match(output ?? string.Empty) is { Success: true } m && m.Groups[1].Value == "4";
+
+    [GeneratedRegex(@":\s*(\d+)\s+(?:RUNNING|STOPPED|START_PENDING|STOP_PENDING|CONTINUE_PENDING|PAUSE_PENDING|PAUSED)\b")]
+    private static partial Regex StateCode();
 }
 
 /// <summary>Leitura da saída do powercfg (texto traduzido: usa só GUIDs e valores 0x).</summary>

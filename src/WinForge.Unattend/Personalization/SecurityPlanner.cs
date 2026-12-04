@@ -287,6 +287,142 @@ public static class SecurityPlanner
             }
         }
 
+        PlanExtras(s, Add, steps);
         return (edits, steps);
+    }
+
+    /// <summary>Opções vindas da comparação com autounattends de terceiros (2026-12-04): sistema, privacidade, Edge e IA.</summary>
+    private static void PlanExtras(SecuritySettings s, Action<string, RegistryHive, string, string, RegistryValueKind, string> add, List<ScriptStep> steps)
+    {
+        if (s.BypassHardwareRequirements)
+        {
+            // Os valores do LabConfig vão no windowsPE (SecurityFeatureHandler); este permite as atualizações de recursos depois.
+            add("system.bypassRequirements", Machine, @"SYSTEM\Setup\MoSetup", "AllowUpgradesWithUnsupportedTPMOrCPU", DWord, "1");
+        }
+
+        if (s.PasswordsNeverExpire)
+        {
+            steps.Add(ScriptStep.PasswordsNeverExpire);
+        }
+
+        if (s.ShowCrashDetails)
+        {
+            add("system.crashDetails", Machine, @"SYSTEM\CurrentControlSet\Control\CrashControl", "DisplayParameters", DWord, "1");
+        }
+
+        if (s.DisableStorageSense)
+        {
+            add("system.storageSense", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "01", DWord, "0");
+        }
+
+        switch (s.SysMain)
+        {
+            case SysMainMode.Enable:
+                steps.Add(ScriptStep.SysMainEnable);
+                break;
+            case SysMainMode.Disable:
+                steps.Add(ScriptStep.SysMainDisable);
+                break;
+            case SysMainMode.ByDiskType:
+                steps.Add(ScriptStep.SysMainByDiskType);
+                break;
+        }
+
+        if (s.DisableTelemetryServices)
+        {
+            add("privacy.telemetryServices", Machine, @"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "POWERSHELL_TELEMETRY_OPTOUT", Text, "1");
+            steps.Add(ScriptStep.DisableTelemetryServices);
+        }
+
+        if (s.DisableAdvertisingId)
+        {
+            add("privacy.advertisingId", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", DWord, "0");
+            add("privacy.advertisingId", Machine, @"SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo", "DisabledByGroupPolicy", DWord, "1");
+        }
+
+        if (s.DisableAppLaunchTracking)
+        {
+            add("privacy.appLaunchTracking", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "Start_TrackProgs", DWord, "0");
+        }
+
+        if (s.DisableLanguageListAccess)
+        {
+            add("privacy.languageList", DefaultUser, @"Control Panel\International\User Profile", "HttpAcceptLanguageOptOut", DWord, "1");
+        }
+
+        if (s.DisableOnlineSpeech)
+        {
+            add("privacy.onlineSpeech", DefaultUser, @"Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy", "HasAccepted", DWord, "0");
+            add("privacy.onlineSpeech", Machine, @"SOFTWARE\Policies\Microsoft\InputPersonalization", "AllowInputPersonalization", DWord, "0");
+        }
+
+        if (s.DisableSearchHistory)
+        {
+            const string searchSettings = @"Software\Microsoft\Windows\CurrentVersion\SearchSettings";
+            add("privacy.searchHistory", DefaultUser, searchSettings, "IsDeviceSearchHistoryEnabled", DWord, "0");
+            add("privacy.searchHistory", DefaultUser, searchSettings, "IsMSACloudSearchEnabled", DWord, "0");
+            add("privacy.searchHistory", DefaultUser, searchSettings, "IsAADCloudSearchEnabled", DWord, "0");
+        }
+
+        if (s.DisableSearchHighlights)
+        {
+            add("privacy.searchHighlights", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\SearchSettings", "IsDynamicSearchBoxEnabled", DWord, "0");
+            add("privacy.searchHighlights", Machine, @"SOFTWARE\Policies\Microsoft\Windows\Windows Search", "EnableDynamicContentInWSB", DWord, "0");
+        }
+
+        if (s.DenyLocation)
+        {
+            add("privacy.location", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", Text, "Deny");
+        }
+
+        if (s.DisableGameDvr)
+        {
+            add("privacy.gameDvr", DefaultUser, @"System\GameConfigStore", "GameDVR_Enabled", DWord, "0");
+            add("privacy.gameDvr", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", DWord, "0");
+            add("privacy.gameDvr", Machine, @"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", DWord, "0");
+        }
+
+        // Edge: políticas documentadas da Microsoft (HKLM\SOFTWARE\Policies\Microsoft\Edge).
+        if (s.DisableEdgeRecommendations)
+        {
+            foreach (var name in new[]
+            {
+                "ShowRecommendationsEnabled", "EdgeShoppingAssistantEnabled", "ShowMicrosoftRewards", "PromotionalTabsEnabled",
+                "SpotlightExperiencesAndRecommendationsEnabled", "NewTabPageContentEnabled", "NewTabPageQuickLinksEnabled",
+                "EdgeFollowEnabled", "EdgeCollectionsEnabled", "WalletDonationEnabled", "PersonalizeTopSitesInCustomizeSidebarEnabled",
+            })
+            {
+                add("edge.recommendations", Machine, EdgePolicy, name, DWord, "0");
+            }
+
+            add("edge.recommendations", Machine, EdgePolicy, "NewTabPageHideDefaultTopSites", DWord, "1");
+        }
+
+        if (s.DisableEdgeTelemetry)
+        {
+            add("edge.telemetry", Machine, EdgePolicy, "DiagnosticData", DWord, "0");
+            add("edge.telemetry", Machine, EdgePolicy, "PersonalizationReportingEnabled", DWord, "0");
+            add("edge.telemetry", Machine, EdgePolicy, "UserFeedbackAllowed", DWord, "0");
+            add("edge.telemetry", Machine, EdgePolicy, "ConfigureDoNotTrack", DWord, "1");
+        }
+
+        if (s.DisableEdgeSidebar)
+        {
+            add("edge.sidebar", Machine, EdgePolicy, "HubsSidebarEnabled", DWord, "0");
+            add("edge.sidebar", Machine, EdgePolicy, "StandaloneHubsSidebarEnabled", DWord, "0");
+        }
+
+        if (s.DisableEdgeDefaultBrowserPrompt)
+        {
+            add("edge.defaultPrompt", Machine, EdgePolicy, "DefaultBrowserSettingEnabled", DWord, "0");
+            add("edge.defaultPrompt", Machine, EdgePolicy, "DefaultBrowserSettingsCampaignEnabled", DWord, "0");
+        }
+
+        if (s.RemoveAiExtras)
+        {
+            // Sem TrustedInstaller nem troca de permissões: só política e tarefas agendadas.
+            add("ai.extras", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer", "SettingsPageVisibility", Text, "hide:aicomponents");
+            steps.Add(ScriptStep.DisableAiTasks);
+        }
     }
 }

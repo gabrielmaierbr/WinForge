@@ -40,7 +40,12 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
 
     public IReadOnlyList<string> WingetIds => App.WingetIds;
 
-    public string Subtitle => App.Direct is not null ? "Download direto · " + App.Direct.Publisher
+    public const string FeatureIncludedText = "Incluído: instalado da própria ISO";
+
+    public bool IsWindowsFeature => App.WindowsFeature is not null;
+
+    public string Subtitle => IsWindowsFeature ? "Recurso do Windows · sem download"
+        : App.Direct is not null ? "Download direto · " + App.Direct.Publisher
         : App.WingetIds.Count == 1 ? App.WingetIds[0] : $"{App.WingetIds.Count} pacotes";
 
     public bool Featured => App.Featured;
@@ -59,7 +64,8 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
 
     public SymbolRegular Icon => CategoryIcon(App.Category);
 
-    public string ToolTipText => (App.Direct is null ? string.Join(Environment.NewLine, App.WingetIds) : App.Direct.Url)
+    public string ToolTipText => (IsWindowsFeature ? "Instalado da pasta sources\\sxs da própria ISO durante a instalação, sem internet. Não precisa baixar."
+        : App.Direct is null ? string.Join(Environment.NewLine, App.WingetIds) : App.Direct.Url)
         + (App.RequiresNetwork ? Environment.NewLine + "Precisa de internet durante a instalação." : string.Empty)
         + (App.RunAsUser ? Environment.NewLine + "O instalador recusa administrador: o Setup Center o executa como o usuário conectado." : string.Empty)
         + (App.Unsupported is null ? string.Empty : Environment.NewLine + App.Unsupported);

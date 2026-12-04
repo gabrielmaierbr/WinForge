@@ -42,6 +42,25 @@ public sealed partial class SecurityViewModel : ObservableObject
     [ObservableProperty] private bool _disableTailoredExperiences;
     [ObservableProperty] private bool _disableFeedbackRequests;
     [ObservableProperty] private bool _blockOneDriveBackup;
+    [ObservableProperty] private bool _bypassHardwareRequirements;
+    [ObservableProperty] private bool _passwordsNeverExpire;
+    [ObservableProperty] private bool _showCrashDetails;
+    [ObservableProperty] private bool _disableStorageSense;
+    [ObservableProperty] private bool _disableTelemetryServices;
+    [ObservableProperty] private bool _disableAdvertisingId;
+    [ObservableProperty] private bool _disableAppLaunchTracking;
+    [ObservableProperty] private bool _disableLanguageListAccess;
+    [ObservableProperty] private bool _disableOnlineSpeech;
+    [ObservableProperty] private bool _disableSearchHistory;
+    [ObservableProperty] private bool _disableSearchHighlights;
+    [ObservableProperty] private bool _denyLocation;
+    [ObservableProperty] private bool _disableGameDvr;
+    [ObservableProperty] private bool _disableEdgeRecommendations;
+    [ObservableProperty] private bool _disableEdgeTelemetry;
+    [ObservableProperty] private bool _disableEdgeSidebar;
+    [ObservableProperty] private bool _disableEdgeDefaultBrowserPrompt;
+    [ObservableProperty] private bool _removeAiExtras;
+    [ObservableProperty] private ChoiceOption<SysMainMode> _sysMain;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUseLatestUpdates), nameof(IsSecurityOnlyOnHome))]
@@ -70,6 +89,7 @@ public sealed partial class SecurityViewModel : ObservableObject
         _suggestions = SuggestionModes[0];
         _updatePolicy = UpdatePolicies[0];
         _deliveryOptimization = DeliveryModes[0];
+        _sysMain = SysMainModes[0];
         session.ProjectReplaced += (_, _) => Load();
         session.PropertyChanged += (_, e) =>
         {
@@ -113,6 +133,9 @@ public sealed partial class SecurityViewModel : ObservableObject
         new(DeliveryOptimizationMode.Disabled, "Desativada (baixar só da Microsoft)"),
     ];
 
+    public static IReadOnlyList<ChoiceOption<SysMainMode>> SysMainModes { get; } =
+        [.. Enum.GetValues<SysMainMode>().Select(static m => new ChoiceOption<SysMainMode>(m, SysMainRules.Label(m)))];
+
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
@@ -155,6 +178,25 @@ public sealed partial class SecurityViewModel : ObservableObject
         UpdatesAsSoonAsAvailable = UpdatesAsSoonAsAvailable && CanUseLatestUpdates,
         PreventUpdateAutoRestart = PreventUpdateAutoRestart,
         DeliveryOptimization = DeliveryOptimization.Value,
+        BypassHardwareRequirements = BypassHardwareRequirements,
+        PasswordsNeverExpire = PasswordsNeverExpire,
+        ShowCrashDetails = ShowCrashDetails,
+        DisableStorageSense = DisableStorageSense,
+        DisableTelemetryServices = DisableTelemetryServices,
+        DisableAdvertisingId = DisableAdvertisingId,
+        DisableAppLaunchTracking = DisableAppLaunchTracking,
+        DisableLanguageListAccess = DisableLanguageListAccess,
+        DisableOnlineSpeech = DisableOnlineSpeech,
+        DisableSearchHistory = DisableSearchHistory,
+        DisableSearchHighlights = DisableSearchHighlights,
+        DenyLocation = DenyLocation,
+        DisableGameDvr = DisableGameDvr,
+        DisableEdgeRecommendations = DisableEdgeRecommendations,
+        DisableEdgeTelemetry = DisableEdgeTelemetry,
+        DisableEdgeSidebar = DisableEdgeSidebar,
+        DisableEdgeDefaultBrowserPrompt = DisableEdgeDefaultBrowserPrompt,
+        RemoveAiExtras = RemoveAiExtras,
+        SysMain = SysMain.Value,
     };
 
     private void Push()
@@ -199,6 +241,25 @@ public sealed partial class SecurityViewModel : ObservableObject
         UpdatesAsSoonAsAvailable = s.UpdatesAsSoonAsAvailable;
         PreventUpdateAutoRestart = s.PreventUpdateAutoRestart;
         DeliveryOptimization = DeliveryModes.First(o => o.Value == s.DeliveryOptimization);
+        BypassHardwareRequirements = s.BypassHardwareRequirements;
+        PasswordsNeverExpire = s.PasswordsNeverExpire;
+        ShowCrashDetails = s.ShowCrashDetails;
+        DisableStorageSense = s.DisableStorageSense;
+        DisableTelemetryServices = s.DisableTelemetryServices;
+        DisableAdvertisingId = s.DisableAdvertisingId;
+        DisableAppLaunchTracking = s.DisableAppLaunchTracking;
+        DisableLanguageListAccess = s.DisableLanguageListAccess;
+        DisableOnlineSpeech = s.DisableOnlineSpeech;
+        DisableSearchHistory = s.DisableSearchHistory;
+        DisableSearchHighlights = s.DisableSearchHighlights;
+        DenyLocation = s.DenyLocation;
+        DisableGameDvr = s.DisableGameDvr;
+        DisableEdgeRecommendations = s.DisableEdgeRecommendations;
+        DisableEdgeTelemetry = s.DisableEdgeTelemetry;
+        DisableEdgeSidebar = s.DisableEdgeSidebar;
+        DisableEdgeDefaultBrowserPrompt = s.DisableEdgeDefaultBrowserPrompt;
+        RemoveAiExtras = s.RemoveAiExtras;
+        SysMain = SysMainModes.First(o => o.Value == s.SysMain);
         IsHomeEdition = _session.Project.Target.Edition?.StartsWith("Core", StringComparison.OrdinalIgnoreCase) == true;
         _loading = false;
         Refresh(s);

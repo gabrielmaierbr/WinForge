@@ -67,21 +67,23 @@ public sealed partial class PanelViewModel : ObservableObject
 
     public ObservableCollection<PanelSection> Sections { get; } =
     [
+        // Ordem do roteiro de entrega: drivers e atualizações primeiro, depois programas e dados,
+        // configurações, conferências e, por fim, limpeza e relatório.
         new("overview", "Visão geral", SymbolRegular.Home24),
-        new("apps", "Aplicativos", SymbolRegular.Apps24),
+        new("drivers", "Drivers", SymbolRegular.Wrench24),
         new("updates", "Windows Update", SymbolRegular.ArrowSyncCircle24),
+        new("apps", "Aplicativos", SymbolRegular.Apps24),
+        new("data", "Dados do usuário", SymbolRegular.Folder24),
         new("network", "Rede", SymbolRegular.Globe24),
         new("domain", "Domínio", SymbolRegular.Building24),
         new("users", "Usuários", SymbolRegular.People24),
         new("sharing", "Impressoras e rede", SymbolRegular.Print24),
         new("system", "Sistema", SymbolRegular.Settings24),
         new("shell", "Atalhos e padrões", SymbolRegular.Pin24),
-        new("drivers", "Drivers", SymbolRegular.Wrench24),
-        new("data", "Dados do usuário", SymbolRegular.Folder24),
         new("health", "Saúde do hardware", SymbolRegular.HeartPulse24),
-        new("cleanup", "Limpeza final", SymbolRegular.Broom24),
         new("diagnostics", "Diagnóstico", SymbolRegular.Pulse24),
         new("bitlocker", "BitLocker", SymbolRegular.LockClosed24),
+        new("cleanup", "Limpeza final", SymbolRegular.Broom24),
         new("report", "Relatório", SymbolRegular.DocumentText24),
     ];
 
@@ -133,6 +135,12 @@ public sealed partial class PanelViewModel : ObservableObject
 
     public string WindowsText => Text("system.os");
 
+    public string CpuText => Text("hardware.cpu");
+
+    public string MemoryOverviewText => "Memória: " + Text("hardware.memory");
+
+    public string DevicesOverviewText => "Dispositivos com problema: " + Text("devices.problems");
+
     public string SecurityText => $"TPM: {Text("security.tpm")}{Environment.NewLine}Inicialização segura: {Text("security.secureboot")}";
 
     public string BitLockerStatusText => Diagnostics?.BitLocker is not { } bl
@@ -154,8 +162,10 @@ public sealed partial class PanelViewModel : ObservableObject
         await LoadDriverBackupAsync().ConfigureAwait(true);
         await LoadChecksAsync().ConfigureAwait(true);
         ResumeUpdatesIfAsked();
+        // A consulta ao Windows Update só lê: as pendências já aparecem na visão geral.
+        var scan = IsInstallingUpdates ? Task.CompletedTask : ScanUpdatesAsync();
         await Task.WhenAll(RefreshAsync(), LoadNetworkAsync(), LoadSystemAsync(), LoadSharingAsync(), ScanDevicesAsync(), LoadShellAsync(),
-            ReadHealthAsync(), MeasureCleanupAsync()).ConfigureAwait(true);
+            ReadHealthAsync(), MeasureCleanupAsync(), scan).ConfigureAwait(true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]

@@ -19,6 +19,8 @@ public sealed partial class PersonalizationViewModel : ObservableObject
 
     [ObservableProperty] private bool _showFileExtensions;
     [ObservableProperty] private bool _openExplorerToThisPc;
+    [ObservableProperty] private bool _hideExplorerGallery;
+    [ObservableProperty] private bool _emptyStartPins;
     [ObservableProperty] private bool _classicContextMenu;
     [ObservableProperty] private bool _disableMouseAcceleration;
     [ObservableProperty] private bool _removeEdgeDesktopShortcut;
@@ -445,6 +447,8 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     {
         ShowFileExtensions = ShowFileExtensions,
         OpenExplorerToThisPc = OpenExplorerToThisPc,
+        HideExplorerGallery = HideExplorerGallery,
+        EmptyStartPins = EmptyStartPins,
         ClassicContextMenu = ClassicContextMenu,
         DisableMouseAcceleration = DisableMouseAcceleration,
         RemoveEdgeDesktopShortcut = RemoveEdgeDesktopShortcut,
@@ -491,6 +495,8 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         var s = _session.Project.Personalization;
         ShowFileExtensions = s.ShowFileExtensions;
         OpenExplorerToThisPc = s.OpenExplorerToThisPc;
+        HideExplorerGallery = s.HideExplorerGallery;
+        EmptyStartPins = s.EmptyStartPins;
         ClassicContextMenu = s.ClassicContextMenu;
         DisableMouseAcceleration = s.DisableMouseAcceleration;
         RemoveEdgeDesktopShortcut = s.RemoveEdgeDesktopShortcut;
