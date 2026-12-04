@@ -82,6 +82,7 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
         WinForge.Shared.UiText.Install();
+        WinForge.Shared.InputBehavior.Install();
         ApplicationAccentColorManager.Apply(BrandAccent, ApplicationTheme.Dark);
         await _host.StartAsync().ConfigureAwait(true);
         _host.Services.GetRequiredService<MainWindow>().Show();

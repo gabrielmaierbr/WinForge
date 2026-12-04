@@ -55,6 +55,13 @@ public static class JsonProjectStore
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         await using var stream = File.OpenRead(path);
+        return await LoadAsync(stream, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Carrega de um fluxo já aberto (ex.: modelos prontos embutidos no programa).</summary>
+    public static async Task<WinForgeProject> LoadAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
         JsonDocument json;
         try
         {

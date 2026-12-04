@@ -28,6 +28,16 @@ public class PageShell : ContentControl
     public static readonly DependencyProperty IsFinalProperty =
         DependencyProperty.Register(nameof(IsFinal), typeof(bool), typeof(PageShell), new PropertyMetadata(false));
 
+    /// <summary>Mostra o escudo do UAC ao lado do título: a tela faz algo que pede administrador.</summary>
+    public static readonly DependencyProperty RequiresAdminProperty =
+        DependencyProperty.Register(nameof(RequiresAdmin), typeof(bool), typeof(PageShell), new PropertyMetadata(false));
+
+    public bool RequiresAdmin
+    {
+        get => (bool)GetValue(RequiresAdminProperty);
+        set => SetValue(RequiresAdminProperty, value);
+    }
+
     /// <summary>Mostra o indicador de carregamento no canto superior direito da página.</summary>
     public static readonly DependencyProperty IsBusyProperty =
         DependencyProperty.Register(nameof(IsBusy), typeof(bool), typeof(PageShell), new PropertyMetadata(false));

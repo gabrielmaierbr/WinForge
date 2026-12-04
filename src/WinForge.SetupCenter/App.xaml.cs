@@ -19,6 +19,7 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
         WinForge.Shared.UiText.Install();
+        WinForge.Shared.InputBehavior.Install();
         var options = SetupCenterOptions.Parse(e.Args);
 
         // Instalar aplicativos, drivers e ler BitLocker/TPM exige administrador: reabre elevado.

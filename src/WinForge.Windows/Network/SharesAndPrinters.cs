@@ -2,7 +2,9 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Win32;
 using WinForge.Application.Network;
+using WinForge.Application.UserData;
 using WinForge.Core.Network;
+using WinForge.Core.UserData;
 using WinForge.Windows.Processes;
 
 namespace WinForge.Windows.Network;
@@ -141,7 +143,7 @@ public sealed partial class WindowsNetworkDrives : INetworkDrives
 /// Impressoras com os cmdlets do Windows (scripts fixos; nomes e endereços já validados vão por variáveis de ambiente).
 /// Só usa drivers já instalados: nenhum download nem injeção de driver.
 /// </summary>
-public sealed class PowerShellPrinters : IPrinters
+public sealed class PowerShellPrinters : IPrinters, IPrinterRestorer
 {
     private static string PowerShellPath => Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
 
@@ -162,6 +164,38 @@ public sealed class PowerShellPrinters : IPrinters
             .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
         return new PrinterState(printers, drivers);
     }
+
+    /// <summary>Impressoras com a porta (endereço) e o .inf do driver, para o backup. Só lê.</summary>
+    public static async Task<IReadOnlyList<PrinterFound>> ReadForBackupAsync(CancellationToken cancellationToken)
+    {
+        var r = await Run(BackupScript, null, cancellationToken).ConfigureAwait(false);
+        if (r.ExitCode != 0 || r.StandardOutput.Trim().Length == 0)
+        {
+            throw new InvalidOperationException("Não foi possível ler as impressoras: " + r.StandardError.Trim());
+        }
+
+        return ParseBackupList(r.StandardOutput);
+    }
+
+    public static IReadOnlyList<PrinterFound> ParseBackupList(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement.ValueKind == JsonValueKind.Array ? doc.RootElement.EnumerateArray().ToList() : [doc.RootElement];
+        return [.. root.Where(static p => p.ValueKind == JsonValueKind.Object).Select(static p => new PrinterFound(
+            Text(p, "name") ?? string.Empty, Text(p, "driver") ?? string.Empty, Text(p, "port") ?? string.Empty, Text(p, "host"),
+            p.TryGetProperty("connection", out var c) && c.ValueKind == JsonValueKind.True,
+            p.TryGetProperty("default", out var d) && d.ValueKind == JsonValueKind.True,
+            Text(p, "inf")))];
+
+        static string? Text(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } t ? t : null;
+    }
+
+    public async Task<IReadOnlyList<string>> PrinterNamesAsync(CancellationToken cancellationToken) =>
+        [.. (await ReadAsync(cancellationToken).ConfigureAwait(false)).Printers.Select(static p => p.Name)];
+
+    public Task<SystemChangeResult> AddDriverAsync(string driver, string? infPath, CancellationToken cancellationToken) =>
+        Change(AddDriverScript, new() { ["WF_DRIVER"] = driver, ["WF_INF"] = infPath ?? string.Empty }, $"Driver {driver} instalado.", cancellationToken);
 
     public Task<SystemChangeResult> AddIpAsync(string name, string address, string driver, CancellationToken cancellationToken) =>
         Change(AddIpScript, new() { ["WF_NAME"] = name, ["WF_IP"] = address, ["WF_DRIVER"] = driver }, $"Impressora {name} adicionada.", cancellationToken);
@@ -203,6 +237,27 @@ public sealed class PowerShellPrinters : IPrinters
           [ordered]@{ name = "$($_.Name)"; driver = "$($_.DriverName)"; port = "$($_.PortName)"; default = ($_.Name -eq $default); connection = ("$($_.Type)" -eq 'Connection') } })
         $drivers = @(Get-PrinterDriver | ForEach-Object { "$($_.Name)" })
         [ordered]@{ printers = $printers; drivers = $drivers } | ConvertTo-Json -Depth 4 -Compress
+        """;
+
+    private const string BackupScript = """
+        $default = (Get-CimInstance Win32_Printer | Where-Object { $_.Default } | Select-Object -First 1).Name
+        $infs = @{}
+        Get-PrinterDriver | ForEach-Object { if ($_.InfPath) { $infs["$($_.Name)"] = "$($_.InfPath)" } }
+        $hosts = @{}
+        Get-PrinterPort | ForEach-Object { if ($_.PrinterHostAddress) { $hosts["$($_.Name)"] = "$($_.PrinterHostAddress)" } }
+        $list = @(Get-Printer | ForEach-Object {
+          [ordered]@{ name = "$($_.Name)"; driver = "$($_.DriverName)"; port = "$($_.PortName)"; host = $hosts["$($_.PortName)"];
+                      connection = ("$($_.Type)" -eq 'Connection'); default = ($_.Name -eq $default); inf = $infs["$($_.DriverName)"] } })
+        ConvertTo-Json -InputObject $list -Depth 3 -Compress
+        """;
+
+    /// <summary>pnputil põe o pacote no Driver Store (259 = já estava; 3010 = pede reinício); depois o driver é registrado pelo nome.</summary>
+    private const string AddDriverScript = """
+        if ($env:WF_INF) {
+          & (Join-Path $env:SystemRoot 'System32\pnputil.exe') /add-driver $env:WF_INF | Out-Null
+          if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 259 -and $LASTEXITCODE -ne 3010) { throw ('O pnputil recusou o driver (código ' + $LASTEXITCODE + ').') }
+        }
+        if (-not (Get-PrinterDriver -Name $env:WF_DRIVER -ErrorAction SilentlyContinue)) { Add-PrinterDriver -Name $env:WF_DRIVER }
         """;
 
     private const string AddIpScript = """

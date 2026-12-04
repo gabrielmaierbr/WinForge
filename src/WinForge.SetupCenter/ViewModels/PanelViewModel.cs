@@ -31,7 +31,7 @@ public sealed partial class PanelViewModel : ObservableObject
     private readonly ISnackbarService _snackbar;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsApps), nameof(IsDiagnostics), nameof(IsBitLocker), nameof(IsReport), nameof(IsDrivers), nameof(IsNetwork), nameof(IsDomain), nameof(IsSystem), nameof(IsUsers), nameof(IsSharing), nameof(IsChecks))]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsApps), nameof(IsDiagnostics), nameof(IsBitLocker), nameof(IsReport), nameof(IsDrivers), nameof(IsNetwork), nameof(IsDomain), nameof(IsSystem), nameof(IsUsers), nameof(IsSharing), nameof(IsChecks), nameof(IsData))]
     private PanelSection _selectedSection;
 
     [ObservableProperty]
@@ -75,6 +75,7 @@ public sealed partial class PanelViewModel : ObservableObject
         new("sharing", "Impressoras e rede", SymbolRegular.Print24),
         new("system", "Sistema", SymbolRegular.Settings24),
         new("drivers", "Drivers", SymbolRegular.Wrench24),
+        new("data", "Dados do usuário", SymbolRegular.Folder24),
         new("diagnostics", "Diagnóstico", SymbolRegular.Pulse24),
         new("bitlocker", "BitLocker", SymbolRegular.LockClosed24),
         new("report", "Relatório", SymbolRegular.DocumentText24),

@@ -17,7 +17,12 @@
             </Grid.ColumnDefinitions>
             <StackPanel>
               <Grid>
-                <TextBlock Style="{StaticResource WfPageTitle}" Text="{TemplateBinding Title}" />
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Style="{StaticResource WfPageTitle}" Text="{TemplateBinding Title}" />
+                  <Image x:Name="AdminShield" Source="{x:Static controls:UacShield.Image}" Width="24" Height="24" Margin="12,0,0,0"
+                         VerticalAlignment="Center" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"
+                         ToolTip="Precisa de permissão de administrador" />
+                </StackPanel>
                 <ui:ProgressRing x:Name="BusyRing" HorizontalAlignment="Right" VerticalAlignment="Center" Width="28" Height="28"
                                  IsIndeterminate="True" Visibility="Collapsed" />
               </Grid>
@@ -38,6 +43,9 @@
             </StackPanel>
           </Grid>
           <ControlTemplate.Triggers>
+            <Trigger Property="RequiresAdmin" Value="True">
+              <Setter TargetName="AdminShield" Property="Visibility" Value="Visible" />
+            </Trigger>
             <Trigger Property="IsBusy" Value="True">
               <Setter TargetName="BusyRing" Property="Visibility" Value="Visible" />
             </Trigger>

@@ -53,6 +53,39 @@ public sealed partial class HomeViewModel : ObservableObject
         new(null, "Pendrive", "Opcional: grave a ISO num pendrive", SymbolRegular.UsbStick24, typeof(UsbPage)),
     ];
 
+    /// <summary>Modelos prontos: começam um projeto novo com as escolhas já marcadas.</summary>
+    public IReadOnlyList<PresetCard> Presets { get; } =
+    [
+        .. ProjectPresets.All.Select(preset => new PresetCard(preset, preset.Id switch
+        {
+            "privacy" => SymbolRegular.ShieldLock24,
+            "gaming" => SymbolRegular.Games24,
+            _ => SymbolRegular.Star24,
+        })),
+    ];
+
+    [RelayCommand]
+    private async Task UsePresetAsync(PresetCard? card)
+    {
+        if (card is null || !ConfirmDiscard())
+        {
+            return;
+        }
+
+        try
+        {
+            var project = await ProjectPresets.LoadAsync(card.Preset.Id, CancellationToken.None).ConfigureAwait(true);
+            _session.Replace(project, null);
+            Status = null;
+            _toast.Success(card.Preset.Title, "Modelo aplicado. Escolha a ISO e confira cada etapa antes de gerar");
+            _navigationService.Navigate(typeof(IsoSourcePage));
+        }
+        catch (ProjectFileException ex)
+        {
+            Status = new StatusMessage("Não foi possível usar o modelo", ex.Message, InfoBarSeverity.Error);
+        }
+    }
+
     [RelayCommand]
     private void OpenStep(FlowStep? step)
     {
@@ -137,3 +170,6 @@ public sealed partial class HomeViewModel : ObservableObject
     private bool ConfirmDiscard() =>
         !_session.IsDirty || _dialogs.Confirm("Alterações não salvas", "Descartar as alterações do projeto atual?");
 }
+
+/// <summary>Cartão de modelo pronto no Início.</summary>
+public sealed record PresetCard(ProjectPreset Preset, SymbolRegular Symbol);

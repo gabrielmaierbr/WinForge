@@ -6,6 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Projects\Presets\*.winforge.json" LogicalName="WinForge.Presets.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\WinForge.Core\WinForge.Core.csproj" />
   </ItemGroup>
 

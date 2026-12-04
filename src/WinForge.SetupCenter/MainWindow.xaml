@@ -17,10 +17,18 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Title="WinForge Setup Center" ShowMaximize="False">
+    <ui:TitleBar ShowMaximize="False">
       <ui:TitleBar.Icon>
         <ui:ImageIcon x:Name="TitleIcon" Width="16" Height="16" />
       </ui:TitleBar.Icon>
+      <ui:TitleBar.Header>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock VerticalAlignment="Center" FontSize="12" Text="WinForge Setup Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+          <!-- Idioma da interface: o mesmo botão do Studio; a escolha vale para os três apps. -->
+          <ui:Button x:Name="LanguageButton" Margin="10,0,0,0" Padding="6,3" Appearance="Transparent" BorderThickness="0"
+                     Icon="{ui:SymbolIcon LocalLanguage20}" ToolTip="Idioma" VerticalAlignment="Center" Click="OnLanguageClick" />
+        </StackPanel>
+      </ui:TitleBar.Header>
     </ui:TitleBar>
 
     <ContentControl Grid.Row="1" Content="{Binding Current}" Focusable="False">

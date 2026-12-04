@@ -110,12 +110,12 @@
     <Grid Grid.Row="5" Margin="0,16,0,0">
       <ui:Button HorizontalAlignment="Left" Content="Ver logs" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding OpenLogsCommand}" />
       <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-        <ui:Button Margin="0,0,8,0" Content="Pausar após o atual" Command="{Binding PauseCommand}"
+        <ui:Button Margin="8,0,0,0" Content="Pausar após o atual" Command="{Binding PauseCommand}"
                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
-        <ui:Button Margin="0,0,8,0" Content="Retomar fila" Command="{Binding ResumeCommand}"
+        <ui:Button Margin="8,0,0,0" Content="Retomar fila" Command="{Binding ResumeCommand}"
                    Visibility="{Binding PauseRequested, Converter={StaticResource BoolToVis}}" />
-        <ui:Button Margin="0,0,8,0" Content="Cancelar restantes" Command="{Binding CancelRemainingCommand}" />
-        <ui:Button Appearance="Primary" Content="Continuar" Icon="{ui:SymbolIcon ArrowRight24}" Command="{Binding ContinueCommand}"
+        <ui:Button Margin="8,0,0,0" Content="Cancelar restantes" Command="{Binding CancelRemainingCommand}" />
+        <ui:Button Margin="8,0,0,0" Appearance="Primary" Content="Continuar" Icon="{ui:SymbolIcon ArrowRight24}" Command="{Binding ContinueCommand}"
                    Visibility="{Binding CanContinue, Converter={StaticResource BoolToVis}}" />
       </StackPanel>
     </Grid>

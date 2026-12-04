@@ -19,5 +19,9 @@ public partial class MainWindow : FluentWindow
         MinHeight = Math.Min(MinHeight, fit.Height);
         (Left, Top, Width, Height) = (fit.Left, fit.Top, fit.Width, fit.Height);
         snackbar.SetSnackbarPresenter(SnackbarPresenter);
+        Loaded += async (_, _) => await viewModel.LoadOemKeyAsync().ConfigureAwait(true);
     }
+
+    /// <summary>Menu de idioma, igual ao do Studio.</summary>
+    private void OnLanguageClick(object sender, System.Windows.RoutedEventArgs e) => WinForge.Shared.LanguageMenu.Show(LanguageButton);
 }

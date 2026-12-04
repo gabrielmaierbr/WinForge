@@ -47,6 +47,36 @@
     <ui:InfoBar Margin="0,12,12,0" IsClosable="False" IsOpen="{Binding HasStatus}"
                 Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
 
+    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Modelos prontos" />
+    <ItemsControl ItemsSource="{Binding Presets}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <controls:AdaptiveUniformGrid MaxColumns="3" MinColumnWidth="260" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate>
+          <ui:CardAction Margin="0,0,12,12" Padding="20,18" VerticalAlignment="Stretch" VerticalContentAlignment="Top"
+                         Command="{Binding DataContext.UsePresetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                         CommandParameter="{Binding}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="28" Margin="0,0,16,0" VerticalAlignment="Top"
+                             Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+              <StackPanel Grid.Column="1">
+                <TextBlock FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Preset.Title}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Margin="0,4,0,0" FontSize="12.5" TextWrapping="Wrap" Text="{Binding Preset.Description}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+              </StackPanel>
+            </Grid>
+          </ui:CardAction>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
     <TextBlock Style="{StaticResource WfSectionTitle}" Text="Como funciona" />
     <ItemsControl ItemsSource="{Binding Steps}">
       <ItemsControl.ItemsPanel>

@@ -5,7 +5,9 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 using WinForge.Application.Drivers;
 using WinForge.Core.Drivers;
+using WinForge.Core.Licensing;
 using WinForge.Windows.Drivers;
+using WinForge.Windows.Security;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 
@@ -92,6 +94,43 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
     [ObservableProperty] private string _installMessageKind = "error";
 
     public bool IsDemo { get; } = demo;
+
+    [ObservableProperty] private string _oemKeyText = "Verificando…";
+
+    [ObservableProperty] private string _oemKeyAdvice = string.Empty;
+
+    /// <summary>Chave do Windows gravada na placa-mãe: só a edição e o final. A chave inteira nunca aparece.</summary>
+    public async Task LoadOemKeyAsync()
+    {
+        OemKeyInfo key;
+        string? installed;
+        if (IsDemo)
+        {
+            (key, installed) = (new OemKeyInfo("3V66T", "Professional"), "Professional");
+        }
+        else
+        {
+            installed = OemKeyReader.InstalledEditionId();
+            try
+            {
+                key = await OemKeyReader.ReadAsync(CancellationToken.None).ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception)
+            {
+                OemKeyText = "Não foi possível verificar";
+                OemKeyAdvice = ex.Message;
+                return;
+            }
+        }
+
+        OemKeyText = OemKeyRules.Describe(key);
+        OemKeyAdvice = OemKeyRules.Advice(key, installed);
+    }
+
+    private UserDataBackupViewModel? _userData;
+
+    /// <summary>Backup dos dados do usuário (pastas, favoritos, Outlook) antes de formatar.</summary>
+    public UserDataBackupViewModel UserData => _userData ??= new UserDataBackupViewModel(IsDemo, Toast);
 
     public ObservableCollection<DriverRow> Drivers { get; } = [];
 

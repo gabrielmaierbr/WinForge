@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "name": "Desempenho para jogos",
+  "debloat": {
+    "selectedIds": [
+      "debloat.copilot",
+      "debloat.recall",
+      "debloat.cortana",
+      "debloat.bingSearch",
+      "debloat.news",
+      "debloat.weather",
+      "debloat.tips",
+      "debloat.feedbackHub",
+      "debloat.getHelp",
+      "debloat.people",
+      "debloat.office365",
+      "debloat.outlook",
+      "debloat.family",
+      "debloat.clipchamp",
+      "debloat.maps",
+      "debloat.mixedReality",
+      "debloat.devHome",
+      "debloat.powerAutomate",
+      "debloat.teams",
+      "debloat.skype",
+      "debloat.solitaire",
+      "debloat.toDo"
+    ]
+  },
+  "personalization": {
+    "disableMouseAcceleration": true,
+    "disableStickyKeys": true,
+    "showEndTaskInTaskbar": true,
+    "disableWidgets": true,
+    "disableWebSearch": true
+  },
+  "security": {
+    "suggestions": "disable",
+    "disableEdgeStartupBoost": true,
+    "disableEdgeBackgroundMode": true,
+    "gamingSystemResponsiveness": true,
+    "gamingCpuPriority": true,
+    "gamingHighScheduling": true,
+    "disableWindowsAi": true,
+    "disableFastStartup": true,
+    "powerPlan": "highPerformance"
+  }
+}

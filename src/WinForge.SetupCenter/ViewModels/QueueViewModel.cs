@@ -127,8 +127,10 @@ public sealed partial class QueueViewModel(SetupCenterOptions options) : Observa
                 var located = options.Locate();
                 if (located is null)
                 {
-                    Error = "Nenhuma implantação do WinForge encontrada neste computador.";
-                    Subtitle = Error;
+                    // Computador que não veio de uma ISO do WinForge: não há fila, só o painel interessa.
+                    Subtitle = "Nenhuma implantação do WinForge encontrada neste computador.";
+                    IsFinished = true;
+                    ContinueRequested?.Invoke(this, EventArgs.Empty);
                     return;
                 }
 

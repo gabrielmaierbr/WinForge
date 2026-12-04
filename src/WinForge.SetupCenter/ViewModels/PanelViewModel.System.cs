@@ -4,8 +4,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinForge.Application.Network;
 using WinForge.Core.Diagnostics;
+using WinForge.Core.Licensing;
 using WinForge.Core.Network;
 using WinForge.Core.Security;
+using WinForge.Windows.Security;
 using Wpf.Ui.Controls;
 
 namespace WinForge.SetupCenter.ViewModels;
@@ -127,6 +129,42 @@ public sealed partial class PanelViewModel
         var bypass = proxy.Bypass ?? string.Empty;
         ProxyBypassLocal = proxy.Bypass is null || bypass.Contains("<local>", StringComparison.OrdinalIgnoreCase);
         ProxyExceptions = ProxyInput.BuildBypass(bypass, bypassLocal: false).Replace(";", "; ", StringComparison.Ordinal);
+        await LoadOemKeyAsync().ConfigureAwait(true);
+    }
+
+    [ObservableProperty] private string _oemKeyText = "Chave na placa-mãe: verificando…";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasOemKeyWarning))]
+    private string? _oemKeyWarning;
+
+    public bool HasOemKeyWarning => OemKeyWarning is not null;
+
+    /// <summary>Chave de fábrica: só edição e final; avisa quando a edição instalada é outra (não ativa sozinho).</summary>
+    private async Task LoadOemKeyAsync()
+    {
+        OemKeyInfo key;
+        string? installed;
+        if (Queue.IsDemo)
+        {
+            (key, installed) = (new OemKeyInfo("3V66T", "Professional"), "Core");
+        }
+        else
+        {
+            installed = OemKeyReader.InstalledEditionId();
+            try
+            {
+                key = await OemKeyReader.ReadAsync(CancellationToken.None).ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception)
+            {
+                OemKeyText = "Chave na placa-mãe: não foi possível verificar";
+                return;
+            }
+        }
+
+        OemKeyText = "Chave na placa-mãe: " + OemKeyRules.Describe(key);
+        OemKeyWarning = OemKeyRules.Mismatch(key, installed);
     }
 
     private bool SystemIdle() => !IsSystemBusy;

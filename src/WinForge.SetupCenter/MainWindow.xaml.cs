@@ -39,4 +39,7 @@ public partial class MainWindow : FluentWindow
 
         base.OnClosing(e);
     }
+
+    /// <summary>Menu de idioma, igual ao do Studio.</summary>
+    private void OnLanguageClick(object sender, System.Windows.RoutedEventArgs e) => WinForge.Shared.LanguageMenu.Show(LanguageButton);
 }

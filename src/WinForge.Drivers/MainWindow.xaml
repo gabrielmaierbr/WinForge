@@ -48,10 +48,18 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar Title="WinForge Drivers" ShowMaximize="False">
+    <ui:TitleBar ShowMaximize="False">
       <ui:TitleBar.Icon>
         <ui:ImageIcon x:Name="TitleIcon" Width="16" Height="16" />
       </ui:TitleBar.Icon>
+      <ui:TitleBar.Header>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock VerticalAlignment="Center" FontSize="12" Text="WinForge Drivers" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+          <!-- Idioma da interface: o mesmo botão do Studio; a escolha vale para os três apps. -->
+          <ui:Button x:Name="LanguageButton" Margin="10,0,0,0" Padding="6,3" Appearance="Transparent" BorderThickness="0"
+                     Icon="{ui:SymbolIcon LocalLanguage20}" ToolTip="Idioma" VerticalAlignment="Center" Click="OnLanguageClick" />
+        </StackPanel>
+      </ui:TitleBar.Header>
     </ui:TitleBar>
 
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -166,6 +174,65 @@
             <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
               <ui:Button Margin="0,0,8,0" Content="Escolher backup" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseBackupCommand}" />
               <ui:Button Appearance="Primary" Content="Instalar" Icon="{ui:SymbolIcon Wrench24}" Command="{Binding InstallCommand}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Chave OEM (só a edição e o final) -->
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource CardTitle}" Text="Chave do Windows na placa-mãe" />
+            <TextBlock FontSize="14" Margin="0,6,0,0" Text="{Binding OemKeyText}" />
+            <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding OemKeyAdvice}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Dados do usuário (antes de formatar) -->
+        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,12,0,4" Text="Dados do usuário" />
+        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,14"
+                   Text="Salve os arquivos, os favoritos e as impressoras deste usuário antes de formatar. Nada aqui é alterado: os dados só são copiados. Senhas salvas no navegador não entram no backup; antes de formatar, ative a sincronização do navegador ou exporte as senhas por ele." />
+        <Border Style="{StaticResource Card}" DataContext="{Binding UserData}">
+          <StackPanel>
+            <Grid>
+              <TextBlock Style="{StaticResource CardTitle}" VerticalAlignment="Center" Text="Fazer backup dos dados" />
+              <ui:Button HorizontalAlignment="Right" Content="Procurar dados" Icon="{ui:SymbolIcon Search24}" Command="{Binding ScanCommand}" />
+            </Grid>
+            <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" Text="{Binding Summary}" />
+            <StackPanel Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}">
+              <StackPanel Margin="0,10,0,6" Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Margin="0,0,8,0" Padding="10,4" Content="Marcar todos" Command="{Binding SelectAllCommand}" CommandParameter="all" />
+                <ui:Button Padding="10,4" Content="Desmarcar todos" Command="{Binding SelectAllCommand}" CommandParameter="none" />
+              </StackPanel>
+              <Border BorderThickness="1" CornerRadius="6" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                <ItemsControl ItemsSource="{Binding Rows}" Margin="8,4">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:UserDataRow}">
+                      <Grid Margin="0,4">
+                        <CheckBox IsChecked="{Binding IsSelected}" Content="{Binding Label}" />
+                        <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Text="{Binding SizeText}"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+              <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:TextBox IsReadOnly="True" PlaceholderText="Escolha onde salvar (de preferência um disco externo)" Icon="{ui:SymbolIcon Folder24}" Text="{Binding Destination, Mode=OneWay}" />
+                <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Escolher pasta" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseDestinationCommand}" />
+              </Grid>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Message}" Tag="{Binding MessageKind}" Text="{Binding Message}"
+                       Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsCopying, Converter={StaticResource BoolToVis}}">
+              <TextBlock FontSize="12" Text="{Binding ProgressText}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+              <ProgressBar Margin="0,6,0,0" Maximum="100" Value="{Binding Percent}" />
+            </StackPanel>
+            <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+              <ui:Button Appearance="Primary" Content="Fazer backup dos dados" Icon="{ui:SymbolIcon Save24}" Command="{Binding BackupCommand}" />
             </StackPanel>
           </StackPanel>
         </Border>

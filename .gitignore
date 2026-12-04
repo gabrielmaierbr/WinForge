@@ -101,6 +101,8 @@ credentials*.json
 autounattend.xml
 unattend.xml
 *.winforge.json
+# Modelos prontos embutidos no Studio (sem ISO, usuários nem chaves; conferidos por ProjectPresetsTests)
+!src/WinForge.Application/Projects/Presets/*.winforge.json
 deployment.json
 packages.json
 state.json

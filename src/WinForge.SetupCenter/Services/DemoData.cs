@@ -260,4 +260,52 @@ public static class DemoData
         await Task.Delay(600, cancellationToken).ConfigureAwait(false);
         return new SystemChangeResult(true, 0, message);
     }
+
+    /// <summary>Backup de dados fictício (modo demonstração): nada é lido nem copiado.</summary>
+    public static WinForge.Core.UserData.UserDataManifest UserDataBackup { get; } = new(
+        WinForge.Core.UserData.UserDataManifest.CurrentSchemaVersion, new DateTime(2026, 12, 4, 18, 30, 0, DateTimeKind.Utc), "PC-ANTIGO", "Cliente",
+        [
+            new("folder.desktop", WinForge.Core.UserData.UserDataKind.Folder, "Área de Trabalho", "folder.desktop", 640_000_000, 212, 0),
+            new("folder.documents", WinForge.Core.UserData.UserDataKind.Folder, "Documentos", "folder.documents", 3_400_000_000, 4_812, 2),
+            new("folder.pictures", WinForge.Core.UserData.UserDataKind.Folder, "Imagens", "folder.pictures", 12_800_000_000, 9_340, 0),
+            new("folder.downloads", WinForge.Core.UserData.UserDataKind.Folder, "Downloads", "folder.downloads", 5_100_000_000, 388, 0),
+            new("bookmarks.chrome.Default", WinForge.Core.UserData.UserDataKind.Bookmarks, "Favoritos — Google Chrome", "bookmarks.chrome.Default", 180_000, 2, 0, "chrome", "Default"),
+            new("bookmarks.firefox.x", WinForge.Core.UserData.UserDataKind.Bookmarks, "Favoritos — Mozilla Firefox", "bookmarks.firefox.x", 5_200_000, 3, 0, "firefox", "x"),
+            new("outlook.pst", WinForge.Core.UserData.UserDataKind.OutlookData, "Arquivos de dados do Outlook (.pst)", "outlook.pst", 2_300_000_000, 1, 0),
+            new("printer.HP_LaserJet_Escritório", WinForge.Core.UserData.UserDataKind.Printer, "Impressora — HP LaserJet Escritório — rede 192.168.0.50",
+                "printer.HP_LaserJet_Escritório", 48_000_000, 214, 0,
+                Printer: new("HP LaserJet Escritório", "HP Universal Printing PCL 6", WinForge.Core.UserData.PrinterLink.Network, "192.168.0.50", true, "hpcu270u.inf")),
+            new("printer.Epson_L3250", WinForge.Core.UserData.UserDataKind.Printer, "Impressora — Epson L3250 — USB ou local",
+                "printer.Epson_L3250", 31_000_000, 96, 0,
+                Printer: new("Epson L3250", "EPSON L3250 Series", WinForge.Core.UserData.PrinterLink.Local, "USB001", false, "e_jf1ere.inf")),
+        ]);
+
+    public static async Task<IReadOnlyList<WinForge.Application.UserData.UserDataRestoreResult>> SimulateUserDataRestoreAsync(
+        WinForge.Core.UserData.UserDataManifest manifest, IReadOnlyCollection<string> ids, IProgress<WinForge.Application.UserData.UserDataProgress> progress)
+    {
+        var chosen = manifest.Items.Where(i => ids.Contains(i.Id)).ToList();
+        var total = chosen.Sum(static i => i.Bytes);
+        long done = 0;
+        var results = new List<WinForge.Application.UserData.UserDataRestoreResult>();
+        foreach (var item in chosen)
+        {
+            for (var step = 1; step <= 5; step++)
+            {
+                await Task.Delay(120).ConfigureAwait(true);
+                progress.Report(new(item.Label, done + (item.Bytes * step / 5), total));
+            }
+
+            done += item.Bytes;
+            results.Add(item.Id switch
+            {
+                "bookmarks.firefox.x" => new(item.Id, item.Label, "warn", "Abra o Mozilla Firefox uma vez e restaure de novo para ir direto ao navegador; o arquivo para importar está em Área de Trabalho\\Favoritos restaurados"),
+                _ when item.Kind == WinForge.Core.UserData.UserDataKind.Bookmarks => new(item.Id, item.Label, "ok", "Favoritos colocados no Google Chrome"),
+                _ when item.Printer?.Link == WinForge.Core.UserData.PrinterLink.Local => new(item.Id, item.Label, "ok", "Driver instalado; ligue a impressora e o Windows a adiciona com este driver"),
+                _ when item.Kind == WinForge.Core.UserData.UserDataKind.Printer => new(item.Id, item.Label, "ok", "Impressora adicionada; definida como padrão"),
+                _ => new(item.Id, item.Label, "ok", $"{item.Files} arquivos restaurados"),
+            });
+        }
+
+        return results;
+    }
 }

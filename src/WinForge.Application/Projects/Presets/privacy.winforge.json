@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "name": "Máxima privacidade",
+  "debloat": {
+    "selectedIds": [
+      "debloat.copilot",
+      "debloat.recall",
+      "debloat.cortana",
+      "debloat.bingSearch",
+      "debloat.news",
+      "debloat.weather",
+      "debloat.tips",
+      "debloat.feedbackHub",
+      "debloat.getHelp",
+      "debloat.people",
+      "debloat.yourPhone",
+      "debloat.oneDrive",
+      "debloat.office365",
+      "debloat.outlook",
+      "debloat.family",
+      "debloat.clipchamp",
+      "debloat.maps",
+      "debloat.mixedReality",
+      "debloat.devHome",
+      "debloat.powerAutomate",
+      "debloat.teams",
+      "debloat.skype"
+    ]
+  },
+  "personalization": {
+    "hideStartRecommended": true,
+    "disableWidgets": true,
+    "disableWebSearch": true
+  },
+  "security": {
+    "blockHardwareApps": true,
+    "suggestions": "disable",
+    "hideEdgeFirstRun": true,
+    "disableEdgeStartupBoost": true,
+    "disableEdgeBackgroundMode": true,
+    "disableWindowsAi": true,
+    "disableEdgeAi": true,
+    "disableOfficeAi": true,
+    "disableDiagnosticData": true,
+    "disableInkingTypingImprovement": true,
+    "disableTailoredExperiences": true,
+    "disableFeedbackRequests": true,
+    "blockOneDriveBackup": true,
+    "deliveryOptimization": "disabled"
+  }
+}
