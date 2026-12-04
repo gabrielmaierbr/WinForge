@@ -43,6 +43,9 @@ public sealed record WinForgeProject
 
     public PersonalizationSettings Personalization { get; init; } = PersonalizationSettings.None;
 
+    /// <summary>Informações OEM no Windows instalado (Sobre › Suporte). Padrão: não altera.</summary>
+    public SupportInfoSettings Support { get; init; } = SupportInfoSettings.None;
+
     public SecuritySettings Security { get; init; } = SecuritySettings.None;
 
     public ApplicationsSettings Applications { get; init; } = ApplicationsSettings.None;

@@ -282,6 +282,36 @@
           <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableStickyKeys}" Content="Desativar Teclas de Aderência (e o atalho de pressionar Shift cinco vezes)" />
         </StackPanel>
       </Border>
+
+      <!-- Informações OEM -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Informações OEM" />
+      <Border Style="{StaticResource WfCard}" DataContext="{Binding Support}">
+        <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding Apply}" Content="Mostrar Informações OEM no Windows" />
+          <StackPanel IsEnabled="{Binding Apply}">
+            <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="260">
+              <StackPanel Margin="0,0,16,8">
+                <TextBlock Style="{StaticResource WfFieldLabel}" Text="Empresa suporte" />
+                <ui:TextBox ClearButtonEnabled="False" MaxLength="128" Text="{Binding Manufacturer, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Margin="0,0,16,8">
+                <TextBlock Style="{StaticResource WfFieldLabel}" Text="Telefone" />
+                <ui:TextBox ClearButtonEnabled="False" MaxLength="128" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Margin="0,0,16,8">
+                <TextBlock Style="{StaticResource WfFieldLabel}" Text="Horário de atendimento" />
+                <ui:TextBox ClearButtonEnabled="False" MaxLength="128" Text="{Binding Hours, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+              <StackPanel Margin="0,0,16,8">
+                <TextBlock Style="{StaticResource WfFieldLabel}" Text="Site" />
+                <ui:TextBox ClearButtonEnabled="False" MaxLength="128" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+            </controls:AdaptiveUniformGrid>
+            <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding Problems}"
+                       Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </controls:PageShell>
 </Page>

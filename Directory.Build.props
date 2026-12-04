@@ -10,7 +10,7 @@
     <Deterministic>true</Deterministic>
     <Company>WinForge</Company>
     <Product>WinForge</Product>
-    <Version>1.0.7</Version>
+    <Version>1.0.8</Version>
     <NeutralLanguage>pt-BR</NeutralLanguage>
   </PropertyGroup>
 </Project>

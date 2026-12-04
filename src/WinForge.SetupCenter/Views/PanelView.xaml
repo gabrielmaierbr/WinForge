@@ -147,7 +147,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- Navegação: a lista rola quando a janela é baixa demais para todas as seções -->
+    <!-- Navegação: a janela cresce para caber todas as seções; só rola em telas baixas demais -->
     <Grid Margin="0,0,16,0">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
@@ -158,7 +158,7 @@
               Visibility="{Binding Queue.IsDemo, Converter={StaticResource BoolToVis}}">
         <TextBlock FontSize="12" Text="Modo demonstração" />
       </Border>
-      <ListBox Grid.Row="1" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" SelectionChanged="OnSectionChanged" Background="Transparent" BorderThickness="0"
+      <ListBox x:Name="Nav" Grid.Row="1" ScrollViewer.CanContentScroll="False" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" SelectionChanged="OnSectionChanged" Background="Transparent" BorderThickness="0"
                ItemContainerStyle="{StaticResource NavItem}" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
         <ListBox.ItemTemplate>
           <DataTemplate DataType="{x:Type vm:PanelSection}">
@@ -189,6 +189,23 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
+          </Border>
+
+          <Border Style="{StaticResource Card}" Visibility="{Binding RestorePoint.HasChanges, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+              <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                <ui:SymbolIcon Symbol="History24" FontSize="18" Margin="0,0,10,0" />
+                <TextBlock Style="{StaticResource CardTitle}" Text="Ponto de restauração" />
+              </StackPanel>
+              <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding RestorePoint.NoticeText}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+              <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding RestorePoint.Changes}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,2" Text="{Binding StringFormat=• {0}}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
           </Border>
 
           <UniformGrid Columns="2">
@@ -296,16 +313,6 @@
             <ui:Button Content="Ver logs" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding Queue.OpenLogsCommand}" />
           </StackPanel>
 
-          <Border Style="{StaticResource Card}" Margin="0,16,0,12">
-            <DockPanel>
-              <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,14,0,0" Appearance="Primary"
-                         Content="Apagar instaladores" Icon="{ui:SymbolIcon Delete24}" Command="{Binding CleanInstallersCommand}" />
-              <StackPanel>
-                <TextBlock Style="{StaticResource CardTitle}" Text="Liberar espaço" />
-                <TextBlock FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding CleanupText}" />
-              </StackPanel>
-            </DockPanel>
-          </Border>
         </StackPanel>
 
         <!-- Rede -->
@@ -706,6 +713,15 @@
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Ponto de restauração" />
               <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding RestorePoint.StatusText}" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding RestorePoint.NoticeText}"
+                         Visibility="{Binding RestorePoint.HasChanges, Converter={StaticResource BoolToVis}}" />
+              <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding RestorePoint.Changes}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,2" Text="{Binding StringFormat=• {0}}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               <CheckBox Margin="0,10,0,0" Content="Criar antes de restaurar drivers ou alterar rede, nome, domínio e sistema"
                         IsChecked="{Binding RestorePoint.IsEnabled}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right"
@@ -826,9 +842,38 @@
             </DockPanel>
           </Border>
 
+        </StackPanel>
+
+        <!-- Windows Update: instala tudo, repete até zerar e continua depois de cada reinício (ADR-0041) -->
+        <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsUpdates, Converter={StaticResource BoolToVis}}">
+          <TextBlock Style="{StaticResource PageTitle}" Text="Windows Update" />
+          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" TextWrapping="Wrap"
+                     Text="Procura, baixa e instala todas as atualizações, repete até não sobrar nenhuma e continua sozinho depois de cada reinício. Experimental" />
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Style="{StaticResource CardTitle}" Text="Windows Update" />
+              <TextBlock Style="{StaticResource CardTitle}" Text="Instalar tudo" />
+              <TextBlock FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding UpdateRunText}" />
+              <CheckBox Margin="0,10,0,0" Content="Reiniciar sozinho quando for preciso e continuar depois do logon" IsChecked="{Binding AutoRebootUpdates}" />
+              <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding UpdateLog}" Visibility="{Binding HasUpdateLog, Converter={StaticResource BoolToVis}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Style="{StaticResource Body}" Margin="0,2" TextWrapping="Wrap" Text="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
+                                 Visibility="{Binding IsInstallingUpdates, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Margin="0,0,8,0" Content="Reiniciar e continuar" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RestartForUpdatesCommand}"
+                           Visibility="{Binding NeedsUpdateRestart, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Appearance="Primary" Content="Instalar tudo" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding InstallUpdatesCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="Pendentes agora" />
               <TextBlock FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" Text="{Binding UpdatesText}" />
               <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding PendingUpdates}">
                 <ItemsControl.ItemTemplate>
@@ -845,8 +890,160 @@
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
                                  Visibility="{Binding IsScanningUpdates, Converter={StaticResource BoolToVis}}" />
-                <ui:Button Margin="0,0,8,0" Content="Procurar atualizações" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ScanUpdatesCommand}" />
-                <ui:Button Appearance="Primary" Content="Abrir Windows Update" Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenWindowsUpdateCommand}" />
+                <ui:Button Margin="0,0,8,0" Content="Abrir Windows Update" Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenWindowsUpdateCommand}" />
+                <ui:Button Content="Só procurar" Icon="{ui:SymbolIcon Search24}" Command="{Binding ScanUpdatesCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Atalhos e padrões: fixados e aplicativos padrão por política, no próximo logon -->
+        <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsShell, Converter={StaticResource BoolToVis}}">
+          <TextBlock Style="{StaticResource PageTitle}" Text="Atalhos e padrões" />
+          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" TextWrapping="Wrap"
+                     Text="Fixe os programas instalados na barra de tarefas e no Iniciar e escolha os aplicativos padrão. Vale no próximo logon. Experimental" />
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="Fixar programas" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,8" Text="{Binding ShellSummary}" />
+              <Grid Margin="0,0,0,4">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="140" />
+                  <ColumnDefinition Width="100" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Field}" Margin="0" Text="Programa" />
+                <TextBlock Grid.Column="1" Style="{StaticResource Field}" Margin="0" Text="Barra de tarefas" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Field}" Margin="0" Text="Iniciar" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding PinRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="0,2">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="100" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock VerticalAlignment="Center" FontSize="13" Text="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                      <CheckBox Grid.Column="1" IsChecked="{Binding Taskbar}" />
+                      <CheckBox Grid.Column="2" IsChecked="{Binding Start}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="Aplicativos padrão" />
+              <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding DefaultAppRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="0,4">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="160" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock VerticalAlignment="Center" FontSize="13" Text="{Binding Label}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                      <ComboBox Grid.Column="1" Width="320" HorizontalAlignment="Left" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" DisplayMemberPath="Label" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Style="{StaticResource Message}" Tag="{Binding ShellMessageKind}" Text="{Binding ShellMessage}"
+                         Visibility="{Binding HasShellMessage, Converter={StaticResource BoolToVis}}" />
+              <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
+                                 Visibility="{Binding IsShellBusy, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Margin="0,0,8,0" Content="Procurar de novo" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding LoadShellCommand}" />
+                <ui:Button Appearance="Primary" Content="Aplicar" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding ApplyShellCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Saúde do hardware: somente leitura -->
+        <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsHealth, Converter={StaticResource BoolToVis}}">
+          <Grid>
+            <TextBlock Style="{StaticResource PageTitle}" Text="Saúde do hardware" />
+            <ui:Button HorizontalAlignment="Right" Content="Ler de novo" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReadHealthCommand}" />
+          </Grid>
+          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" Text="{Binding HealthText}" />
+          <ItemsControl ItemsSource="{Binding HealthRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Title}" />
+                      <TextBlock FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding Summary}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                      <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding Details}"
+                                 Visibility="{Binding HasDetails, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+                    <TextBlock x:Name="Level" Grid.Column="1" VerticalAlignment="Top" Margin="12,0,0,0" FontWeight="SemiBold" Text="{Binding LevelText}"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                  </Grid>
+                </Border>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding Kind}" Value="ok">
+                    <Setter TargetName="Level" Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="warn">
+                    <Setter TargetName="Level" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="error">
+                    <Setter TargetName="Level" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Style="{StaticResource Card}">
+            <DockPanel>
+              <ui:Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,14,0,0" Content="Testar a memória"
+                         Icon="{ui:SymbolIcon Open24}" Command="{Binding TestMemoryCommand}" />
+              <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Memória" />
+                <TextBlock FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding MemoryText}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding MemoryModules}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <TextBlock Style="{StaticResource Body}" Margin="0,2" Text="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Text="O teste abre o Diagnóstico de Memória do Windows, que reinicia o computador para testar" />
+              </StackPanel>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- Limpeza final -->
+        <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsCleanup, Converter={StaticResource BoolToVis}}">
+          <TextBlock Style="{StaticResource PageTitle}" Text="Limpeza final" />
+          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" TextWrapping="Wrap"
+                     Text="Libera espaço antes da entrega. Logs e relatórios ficam" />
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <CheckBox Content="Instaladores dos aplicativos já instalados" IsChecked="{Binding CleanInstallersChecked}" />
+              <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding CleanupText}" />
+              <CheckBox Margin="0,12,0,0" Content="Arquivos temporários" IsChecked="{Binding CleanTempChecked}" />
+              <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding TempText}" />
+              <CheckBox Margin="0,12,0,0" Content="Componentes antigos do Windows (substituídos por atualizações)" IsChecked="{Binding CleanComponentsChecked}" />
+              <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap"
+                         Text="Pode levar muitos minutos. As atualizações instaladas continuam podendo ser desinstaladas" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding CleanupProgress}" />
+              <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
+                                 Visibility="{Binding IsCleaning, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Appearance="Primary" Content="Limpar agora" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RunCleanupCommand}" />
               </StackPanel>
             </StackPanel>
           </Border>
@@ -1183,11 +1380,14 @@
           <Border Height="16" />
           <Border Style="{StaticResource Card}">
             <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="Relatório de entrega" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,10" TextWrapping="Wrap"
+                         Text="Aplicativos, drivers, alterações, Windows Update, saúde do hardware e diagnóstico, em PDF para entregar ao cliente" />
               <CheckBox Content="Ocultar identificadores (endereço MAC)" IsChecked="{Binding HideIdentifiers}" />
               <StackPanel Orientation="Horizontal" Margin="0,12,0,0" HorizontalAlignment="Right">
                 <ui:Button Margin="0,0,8,0" Content="Abrir pasta" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportFolderCommand}"
                            Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}" />
-                <ui:Button Appearance="Primary" Content="Exportar relatório" Icon="{ui:SymbolIcon ArrowExportLtr24}"
+                <ui:Button Appearance="Primary" Content="Salvar relatório em PDF" Icon="{ui:SymbolIcon DocumentPdf24}"
                            Command="{Binding ExportReportCommand}" />
               </StackPanel>
               <TextBlock Style="{StaticResource Body}" Margin="0,10,0,0" Text="{Binding LastReportPath}" />

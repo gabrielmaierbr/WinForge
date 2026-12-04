@@ -19,7 +19,13 @@ public partial class MainWindow : FluentWindow
         MinHeight = Math.Min(MinHeight, fit.Height);
         (Left, Top, Width, Height) = (fit.Left, fit.Top, fit.Width, fit.Height);
         snackbar.SetSnackbarPresenter(SnackbarPresenter);
-        Loaded += async (_, _) => await viewModel.LoadOemKeyAsync().ConfigureAwait(true);
+        // Abre na altura que mostra a página inteira sem rolar (se a tela permitir); de novo depois da chave OEM.
+        Loaded += async (_, _) =>
+        {
+            WinForge.Shared.WindowAutoHeight.FitWhenLoaded(this, () => PageScroll);
+            await viewModel.LoadOemKeyAsync().ConfigureAwait(true);
+            WinForge.Shared.WindowAutoHeight.FitWhenLoaded(this, () => PageScroll);
+        };
     }
 
     /// <summary>Menu de idioma, igual ao do Studio.</summary>

@@ -32,6 +32,7 @@ public sealed class FeatureCompiler
         new DebloatFeatureHandler(),
         new PersonalizationFeatureHandler(),
         new WallpaperFeatureHandler(),
+        new SupportInfoFeatureHandler(),
         new ColorThemeFeatureHandler(),
         new UserFirstLogonFeatureHandler(),
         new SecurityFeatureHandler(),

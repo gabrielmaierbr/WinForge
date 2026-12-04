@@ -31,7 +31,7 @@ public sealed partial class PanelViewModel : ObservableObject
     private readonly ISnackbarService _snackbar;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsApps), nameof(IsDiagnostics), nameof(IsBitLocker), nameof(IsReport), nameof(IsDrivers), nameof(IsNetwork), nameof(IsDomain), nameof(IsSystem), nameof(IsUsers), nameof(IsSharing), nameof(IsChecks), nameof(IsData))]
+    [NotifyPropertyChangedFor(nameof(IsOverview), nameof(IsApps), nameof(IsDiagnostics), nameof(IsBitLocker), nameof(IsReport), nameof(IsDrivers), nameof(IsNetwork), nameof(IsDomain), nameof(IsSystem), nameof(IsUsers), nameof(IsSharing), nameof(IsChecks), nameof(IsData), nameof(IsUpdates), nameof(IsShell), nameof(IsHealth), nameof(IsCleanup))]
     private PanelSection _selectedSection;
 
     [ObservableProperty]
@@ -69,13 +69,17 @@ public sealed partial class PanelViewModel : ObservableObject
     [
         new("overview", "Visão geral", SymbolRegular.Home24),
         new("apps", "Aplicativos", SymbolRegular.Apps24),
+        new("updates", "Windows Update", SymbolRegular.ArrowSyncCircle24),
         new("network", "Rede", SymbolRegular.Globe24),
         new("domain", "Domínio", SymbolRegular.Building24),
         new("users", "Usuários", SymbolRegular.People24),
         new("sharing", "Impressoras e rede", SymbolRegular.Print24),
         new("system", "Sistema", SymbolRegular.Settings24),
+        new("shell", "Atalhos e padrões", SymbolRegular.Pin24),
         new("drivers", "Drivers", SymbolRegular.Wrench24),
         new("data", "Dados do usuário", SymbolRegular.Folder24),
+        new("health", "Saúde do hardware", SymbolRegular.HeartPulse24),
+        new("cleanup", "Limpeza final", SymbolRegular.Broom24),
         new("diagnostics", "Diagnóstico", SymbolRegular.Pulse24),
         new("bitlocker", "BitLocker", SymbolRegular.LockClosed24),
         new("report", "Relatório", SymbolRegular.DocumentText24),
@@ -149,7 +153,9 @@ public sealed partial class PanelViewModel : ObservableObject
     {
         await LoadDriverBackupAsync().ConfigureAwait(true);
         await LoadChecksAsync().ConfigureAwait(true);
-        await Task.WhenAll(RefreshAsync(), LoadNetworkAsync(), LoadSystemAsync(), LoadSharingAsync(), ScanDevicesAsync()).ConfigureAwait(true);
+        ResumeUpdatesIfAsked();
+        await Task.WhenAll(RefreshAsync(), LoadNetworkAsync(), LoadSystemAsync(), LoadSharingAsync(), ScanDevicesAsync(), LoadShellAsync(),
+            ReadHealthAsync(), MeasureCleanupAsync()).ConfigureAwait(true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
@@ -198,9 +204,23 @@ public sealed partial class PanelViewModel : ObservableObject
         {
             var report = SetupReportBuilder.Build(Queue.Manifest, Queue.State, Diagnostics, HideIdentifiers, DateTime.UtcNow, version,
                 DriverResults.Count > 0 ? [.. DriverResults.Select(static r => r.Result)] : Queue.DriverResults);
-            var (_, markdown) = await SetupReportBuilder.WriteAsync(report, Path.Combine(root, "Reports"), CancellationToken.None).ConfigureAwait(true);
-            LastReportPath = markdown;
-            _snackbar.Show("Relatório exportado", Path.GetDirectoryName(markdown) ?? markdown, ControlAppearance.Secondary,
+            await SetupReportBuilder.WriteAsync(report, Path.Combine(root, "Reports"), CancellationToken.None).ConfigureAwait(true);
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Salvar o relatório de entrega em PDF",
+                Filter = "PDF (*.pdf)|*.pdf",
+                FileName = $"Relatorio-{Environment.MachineName}-{DateTime.Now:yyyy-MM-dd}.pdf",
+                InitialDirectory = LastReportPath is { } last ? Path.GetDirectoryName(last) : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            };
+            if (dialog.ShowDialog() != true)
+            {
+                return;
+            }
+
+            var pdf = SimplePdf.FromMarkdown(SetupReportBuilder.ToMarkdown(report) + DeliveryExtras(), $"WinForge {version} · {Environment.MachineName}");
+            await File.WriteAllBytesAsync(dialog.FileName, pdf).ConfigureAwait(true);
+            LastReportPath = dialog.FileName;
+            _snackbar.Show("Relatório salvo", dialog.FileName, ControlAppearance.Secondary,
                 new SymbolIcon(SymbolRegular.CheckmarkCircle24) { Filled = true }, TimeSpan.FromSeconds(4));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -217,6 +237,40 @@ public sealed partial class PanelViewModel : ObservableObject
         {
             Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
         }
+    }
+
+    /// <summary>Partes do relatório de entrega que só o painel conhece: alterações, Windows Update e saúde do hardware.</summary>
+    private string DeliveryExtras()
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine().AppendLine("## Alterações feitas no Setup Center").AppendLine();
+        sb.AppendLine(RestorePoint.NoticeText);
+        foreach (var change in RestorePoint.Changes)
+        {
+            sb.AppendLine("- " + change);
+        }
+
+        if (UpdateLog.Count > 0)
+        {
+            sb.AppendLine().AppendLine("## Windows Update").AppendLine().AppendLine(UpdateRunText);
+            foreach (var line in UpdateLog)
+            {
+                sb.AppendLine("- " + line);
+            }
+        }
+
+        if (Health is not null)
+        {
+            sb.AppendLine().AppendLine("## Saúde do hardware").AppendLine();
+            foreach (var row in HealthRows)
+            {
+                sb.AppendLine($"- **{row.Title}:** {row.Summary}" + (row.HasDetails ? $" ({row.Details})" : string.Empty));
+            }
+
+            sb.AppendLine("- **Memória:** " + MemoryText);
+        }
+
+        return sb.ToString();
     }
 
     /// <summary>Mudanças de volume são feitas pelo usuário na interface nativa do Windows.</summary>

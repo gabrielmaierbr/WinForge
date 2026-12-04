@@ -2,14 +2,18 @@ using System.IO;
 
 namespace WinForge.SetupCenter.Services;
 
-/// <summary>Argumentos: <c>--demo</c>, <c>--manifest &lt;packages.json&gt;</c>, <c>--root &lt;pasta da implantação&gt;</c>.</summary>
-public sealed record SetupCenterOptions(bool Demo, string? ManifestPath, string? DeploymentRoot)
+/// <summary>
+/// Argumentos: <c>--demo</c>, <c>--manifest &lt;packages.json&gt;</c>, <c>--root &lt;pasta da implantação&gt;</c> e
+/// <c>--updates</c> (reaberto pelo RunOnce para continuar o Windows Update depois do reinício).
+/// </summary>
+public sealed record SetupCenterOptions(bool Demo, string? ManifestPath, string? DeploymentRoot, bool ResumeUpdates = false)
 {
     public static SetupCenterOptions Parse(IReadOnlyList<string> args)
     {
         ArgumentNullException.ThrowIfNull(args);
         var demo = args.Any(static a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
-        return new SetupCenterOptions(demo, Value(args, "--manifest"), Value(args, "--root"));
+        return new SetupCenterOptions(demo, Value(args, "--manifest"), Value(args, "--root"),
+            args.Any(static a => a.Equals("--updates", StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>

@@ -5,7 +5,7 @@
                  xmlns:vm="clr-namespace:WinForge.SetupCenter.ViewModels"
                  xmlns:views="clr-namespace:WinForge.SetupCenter.Views"
                  Title="WinForge Setup Center"
-                 Width="940" Height="660" MinWidth="720" MinHeight="500"
+                 Width="940" Height="884" MinWidth="720" MinHeight="500"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"

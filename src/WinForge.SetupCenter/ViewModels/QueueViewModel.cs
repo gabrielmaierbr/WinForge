@@ -78,6 +78,9 @@ public sealed partial class QueueViewModel(SetupCenterOptions options) : Observa
 
     public bool IsDemo => options.Demo;
 
+    /// <summary>Aberto pelo RunOnce depois de um reinício do Windows Update.</summary>
+    public bool ResumeUpdates => options.ResumeUpdates;
+
     /// <summary>Ponto de restauração antes da primeira alteração (drivers, rede, sistema), compartilhado com o painel.</summary>
     public RestorePointGuard RestorePoint { get; } = new(options.Demo ? new DemoData.SimulatedRestorePoints() : new WinForge.Windows.Recovery.RestorePointService());
 
@@ -89,6 +92,8 @@ public sealed partial class QueueViewModel(SetupCenterOptions options) : Observa
         {
             LogText += $"{DateTime.Now:HH:mm:ss}  {(result.Outcome == WinForge.Core.Drivers.RestorePointOutcome.Failed ? "!" : "✓")} Ponto de restauração: {RestorePoint.StatusText}{Environment.NewLine}";
         }
+
+        RestorePoint.Record(char.ToUpper(reason[0], System.Globalization.CultureInfo.CurrentCulture) + reason[1..]);
     }
 
     /// <summary>"Continuar para o painel": fila concluída ou nenhuma implantação encontrada.</summary>

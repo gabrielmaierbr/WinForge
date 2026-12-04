@@ -140,6 +140,11 @@ public sealed partial class PersonalizationViewModel : ObservableObject
 
     public bool CanHideStartRecommended => !IsHomeEdition;
 
+    private SupportInfoViewModel? _support;
+
+    /// <summary>Informações OEM (Sobre › Suporte).</summary>
+    public SupportInfoViewModel Support => _support ??= new SupportInfoViewModel(_session);
+
     /// <summary>Textos da janela "Opções de desempenho" do Windows.</summary>
     public static IReadOnlyList<ChoiceOption<VisualEffectsMode>> EffectModes { get; } =
     [

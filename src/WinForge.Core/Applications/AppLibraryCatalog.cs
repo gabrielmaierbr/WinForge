@@ -79,7 +79,8 @@ public static class AppLibraryCatalog
         new("lib.lightshot", "Lightshot", "Utilitários", ["Skillbrains.Lightshot"], IconUrl: Google("https://app.prntscr.com/")),
         new("lib.notepadpp", "Notepad++", "Utilitários", ["Notepad++.Notepad++"], IconUrl: Google("https://notepad-plus-plus.org/")),
         new("lib.winscp", "WinSCP", "Utilitários", ["WinSCP.WinSCP"], IconUrl: Google("https://winscp.net/")),
-        new("lib.putty", "PuTTY", "Utilitários", ["PuTTY.PuTTY"], IconUrl: Google("https://www.putty.org/")),
+        // putty.org não tem favicon: ícone oficial no Wikimedia Commons.
+        new("lib.putty", "PuTTY", "Utilitários", ["PuTTY.PuTTY"], IconUrl: "https://upload.wikimedia.org/wikipedia/commons/b/b6/PuTTY_icon_128px.png"),
         new("lib.git", "Git", "Utilitários", ["Git.Git"], IconUrl: Google("https://git-scm.com/")),
         new("lib.nodejs", "Node.js", "Utilitários", ["OpenJS.NodeJS"], IconUrl: Google("https://nodejs.org/")),
         new("lib.docker", "Docker Desktop", "Utilitários", ["Docker.DockerDesktop"], IconUrl: Google("https://www.docker.com/")),

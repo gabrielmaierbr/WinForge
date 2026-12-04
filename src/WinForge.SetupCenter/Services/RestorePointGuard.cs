@@ -12,6 +12,31 @@ public sealed partial class RestorePointGuard(IRestorePoints points) : Observabl
 {
     private bool _done;
 
+    /// <summary>Alterações pedidas nesta sessão, na ordem: o que o ponto permite desfazer.</summary>
+    public System.Collections.ObjectModel.ObservableCollection<string> Changes { get; } = [];
+
+    public bool HasChanges => Changes.Count > 0;
+
+    /// <summary>Hora em que o ponto foi criado (ou confirmado como recente) nesta sessão.</summary>
+    public DateTime? CreatedAt { get; private set; }
+
+    /// <summary>Aviso do painel: ponto criado logo antes da primeira alteração e o que veio depois.</summary>
+    public string NoticeText => CreatedAt is not { } at
+        ? !HasChanges ? "Nenhuma alteração feita nesta sessão"
+            : Last?.Outcome == RestorePointOutcome.Failed ? "O ponto de restauração falhou: as alterações abaixo não podem ser desfeitas pelo Windows"
+            : "Sem ponto de restauração nesta sessão (opção desligada): as alterações abaixo não podem ser desfeitas pelo Windows"
+        : Last?.Outcome == RestorePointOutcome.Recent
+            ? $"Já havia um ponto de restauração recente às {at:HH:mm}. Ele desfaz as alterações abaixo"
+            : $"Ponto de restauração criado às {at:HH:mm}, logo antes das alterações abaixo. Pelo Windows (Restauração do Sistema) é possível voltar a como estava";
+
+    /// <summary>Anota uma alteração (com a hora) para o aviso e o relatório.</summary>
+    public void Record(string change)
+    {
+        Changes.Add($"{DateTime.Now:HH:mm} · {change}");
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(NoticeText));
+    }
+
     [ObservableProperty]
     private bool _isEnabled = true;
 
@@ -53,6 +78,12 @@ public sealed partial class RestorePointGuard(IRestorePoints points) : Observabl
 
             Show(result, reason);
             _done = result.Outcome != RestorePointOutcome.Failed;
+            if (_done)
+            {
+                CreatedAt = DateTime.Now;
+                OnPropertyChanged(nameof(NoticeText));
+            }
+
             return result;
         }
         finally

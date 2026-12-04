@@ -15,7 +15,7 @@ namespace WinForge.SetupCenter.ViewModels;
 /// <summary>Windows Update (consulta), limpeza dos instaladores e perfis de configuração.</summary>
 public sealed partial class PanelViewModel
 {
-    private WindowsUpdateService? _windowsUpdate;
+    private IWindowsUpdate? _windowsUpdate;
     private IReadOnlyList<CleanupItem> _cleanup = [];
 
     public ObservableCollection<PendingUpdate> PendingUpdates { get; } = [];
@@ -25,7 +25,7 @@ public sealed partial class PanelViewModel
     public ObservableCollection<ProfileDrive> ProfileDrives { get; } = [];
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ScanUpdatesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ScanUpdatesCommand), nameof(InstallUpdatesCommand))]
     private bool _isScanningUpdates;
 
     [ObservableProperty] private string _updatesText = "Ainda não consultado";
@@ -55,7 +55,7 @@ public sealed partial class PanelViewModel
     [RelayCommand(CanExecute = nameof(CanScanUpdates))]
     private async Task ScanUpdatesAsync()
     {
-        _windowsUpdate ??= new WindowsUpdateService();
+        _windowsUpdate ??= CreateWindowsUpdate();
         IsScanningUpdates = true;
         UpdatesText = "Procurando atualizações… pode levar alguns minutos";
         try
@@ -84,7 +84,7 @@ public sealed partial class PanelViewModel
         }
     }
 
-    private bool CanScanUpdates() => !IsScanningUpdates;
+    private bool CanScanUpdates() => !IsScanningUpdates && !IsInstallingUpdates;
 
     /// <summary>Instalação pela tela oficial do Windows: o WinForge não força atualizações.</summary>
     [RelayCommand]

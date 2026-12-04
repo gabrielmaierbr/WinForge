@@ -308,4 +308,74 @@ public static class DemoData
 
         return results;
     }
+
+    /// <summary>Atalhos e programas de exemplo; aplicar não grava nada.</summary>
+    public sealed class SimulatedShellDefaults : WinForge.Windows.Shell.IShellDefaults
+    {
+        private const string Programs = @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\";
+
+        private static readonly string[] Names = ["7-Zip File Manager", "Adobe Acrobat", "AnyDesk", "Firefox", "Google Chrome", "LibreOffice Writer", "Microsoft Edge", "VLC media player"];
+
+        public IReadOnlyList<WinForge.Core.Shell.StartShortcut> FindShortcuts() =>
+        [
+            .. Names.Select(static n => new WinForge.Core.Shell.StartShortcut(n, Programs + n + ".lnk")),
+        ];
+
+        public IReadOnlyList<WinForge.Core.Shell.RegisteredApp> RegisteredApps() =>
+        [
+            new("Google Chrome", new Dictionary<string, string> { ["https"] = "ChromeHTML", ["http"] = "ChromeHTML", [".html"] = "ChromeHTML", [".pdf"] = "ChromeHTML" }),
+            new("Firefox", new Dictionary<string, string> { ["https"] = "FirefoxURL", ["http"] = "FirefoxURL", [".htm"] = "FirefoxHTML", [".pdf"] = "FirefoxPDF" }),
+            new("Microsoft Edge", new Dictionary<string, string> { ["https"] = "MSEdgeHTM", ["http"] = "MSEdgeHTM", [".pdf"] = "MSEdgePDF" }),
+            new("Adobe Acrobat", new Dictionary<string, string> { [".pdf"] = "Acrobat.Document.DC" }),
+            new("VLC media player", new Dictionary<string, string> { [".mp3"] = "VLC.mp3", [".mp4"] = "VLC.mp4", [".mkv"] = "VLC.mkv" }),
+            new("Fotos", new Dictionary<string, string> { [".jpg"] = "AppX43hnxtbyyps62jhe9sqpdzxn1790zetc", [".png"] = "AppXzgwnfqj7wvz6m6cvsmk9tbd5vh9t1ras" }),
+        ];
+
+        public IReadOnlyList<WinForge.Application.Network.SystemChangeResult> Apply(IReadOnlyList<string> taskbar, IReadOnlyList<string> start,
+            IReadOnlyList<WinForge.Core.Shell.DefaultAppChoice> defaults) =>
+            [new(true, 0, $"Simulado: {taskbar.Count} na barra, {start.Count} no Iniciar, {defaults.Count} padrão(ões)")];
+    }
+
+    /// <summary>Windows Update simulado: duas rodadas, a primeira pede reinício.</summary>
+    public sealed class SimulatedWindowsUpdate : WinForge.Windows.Network.IWindowsUpdate
+    {
+        private int _round;
+
+        public Task<WinForge.Windows.Network.UpdateScan> ScanAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new WinForge.Windows.Network.UpdateScan(
+            [
+                new("Atualização cumulativa para Windows 11 (KB5050001)", "KB5050001", false, 650_000_000),
+                new("Atualização de inteligência de segurança para o Microsoft Defender", null, false, 80_000_000),
+            ], false, DateTime.UtcNow.AddDays(-12)));
+
+        public async Task<WinForge.Windows.Network.UpdateInstallResult> InstallAsync(CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2.5), cancellationToken).ConfigureAwait(false);
+            return _round++ switch
+            {
+                0 => new(3, ["Atualização cumulativa para Windows 11 (KB5050001)", "Atualização de inteligência de segurança para o Microsoft Defender", "Atualização do .NET (KB5050002)"], [], true),
+                1 => new(1, ["Atualização de driver: Intel Corporation - Display"], [], false),
+                _ => new(0, [], [], false),
+            };
+        }
+    }
+
+    /// <summary>Hardware de exemplo: SSD bom, HD com desgaste e bateria gasta.</summary>
+    public sealed class SimulatedHardwareHealth : WinForge.Windows.Diagnostics.IHardwareHealthReader
+    {
+        public async Task<WinForge.Core.Diagnostics.HardwareHealthSnapshot> ReadAsync(CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
+            return new(
+            [
+                new("Samsung SSD 980 500GB", "SSD", "NVMe", 500_107_862_016, "Healthy", 3, 38, 0, 2140),
+                new("ST1000LM035-1RK172", "HDD", "SATA", 1_000_204_886_016, "Healthy", null, 41, 12, 18_350),
+            ],
+            [new("Bateria", 41_440, 29_100, 412)],
+            [
+                new("DIMM A", 8L * 1024 * 1024 * 1024, 3200, "Kingston", "KF432S20IB/8"),
+                new("DIMM B", 8L * 1024 * 1024 * 1024, 3200, "Kingston", "KF432S20IB/8"),
+            ], 2);
+        }
+    }
 }
