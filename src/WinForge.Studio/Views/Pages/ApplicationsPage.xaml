@@ -9,23 +9,22 @@
   <controls:PageShell PreviousPageType="{x:Type pages:DebloatPage}"
                       Title="Aplicativos"
                       Subtitle=""
-                      NextPageType="{x:Type pages:DriversPage}">
+                      NextPageType="{x:Type pages:DriversPage}"
+                      NextLabel="{Binding NextLabel}">
     <StackPanel>
       <ui:InfoBar Margin="0,4,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
                   Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
-      <ui:ProgressRing Margin="0,12,0,0" IsIndeterminate="True" HorizontalAlignment="Left" Height="24" Width="24"
-                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+      <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+        <ui:ProgressRing IsIndeterminate="True" Height="24" Width="24" />
+        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="{Binding DownloadProgress}" />
+      </StackPanel>
 
       <!-- Biblioteca -->
-      <Grid Margin="0,16,0,12">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0" VerticalAlignment="Center" Text="Biblioteca" />
-        <ui:Button Grid.Column="1" Appearance="Primary" Content="Baixar marcados" Icon="{ui:SymbolIcon ArrowDownload24}"
-                   Command="{Binding DownloadSelectedCommand}" />
-      </Grid>
+      <StackPanel Margin="0,16,0,12">
+        <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0" Text="Biblioteca" />
+        <TextBlock Style="{StaticResource WfHint}" Margin="0,4,0,0" TextWrapping="Wrap"
+                   Text="Marque os aplicativos. Ao clicar em Baixar e avançar, eles são baixados com o winget, entram na fila e a tela avança quando terminar." />
+      </StackPanel>
       <ItemsControl ItemsSource="{Binding Categories}">
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="{x:Type vm:LibraryCategoryViewModel}">

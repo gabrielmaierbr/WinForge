@@ -122,7 +122,74 @@ public class WingetTests
 
         Assert.Equal("Microsoft Visual C++ 2005 Redistributable (x64) 8.0", p.Name);
         Assert.Equal("Microsoft.VCRedist.2005.x64", p.WingetId);
-        Assert.Equal(["/Q"], p.Arguments);
+        Assert.Equal(["/q"], p.Arguments);
+    }
+
+    // Trecho real do manifesto do Visual C++ 2008 x64 (winget download): o .exe declara "wix" só em AppsAndFeaturesEntries.
+    private const string VcRedist2008X64 = """
+        PackageIdentifier: Microsoft.VCRedist.2008.x64
+        PackageVersion: 9.0.30729.6161
+        PackageName: Microsoft Visual C++ 2008 Redistributable - x64
+        Localization:
+          PackageName: Nome em outro idioma
+          Publisher: Microsoft Corporation
+        Installers:
+          InstallerType: exe
+          InstallerUrl: https://download.microsoft.com/vcredist_x64.exe
+          Scope: machine
+          AppsAndFeaturesEntries:
+          - DisplayName: Microsoft Visual C++ 2008 Redistributable - x64 9.0.30729.6161
+            InstallerType: wix
+            ProductCode: '{5FCE6D76-F5DC-37AB-B2B8-22AB8CEDB1D4}'
+          ExpectedReturnCodes:
+          - InstallerReturnCode: 1601
+            ReturnResponse: contactSupport
+          InstallerSwitches:
+            Custom: /norestart
+            Silent: /qn
+            SilentWithProgress: /qb
+        ManifestType: singleton
+        """;
+
+    [Fact]
+    public void Parse_AppsAndFeaturesAndLocalization_Ignored()
+    {
+        var m = WingetManifestReader.Parse(VcRedist2008X64);
+
+        Assert.Equal("exe", m.InstallerType);
+        Assert.Equal("Microsoft Visual C++ 2008 Redistributable - x64", m.PackageName);
+        Assert.Equal("/qn", m.Silent);
+        Assert.Equal("/norestart", m.Custom);
+    }
+
+    [Fact]
+    public void Create_VcRedist2008X64_IsExeNotMsi()
+    {
+        var p = LibraryPackageFactory.Create(AppLibraryCatalog.All.Single(static a => a.Id == "lib.vcredist"), "Microsoft.VCRedist.2008.x64",
+            WingetManifestReader.Parse(VcRedist2008X64), @"C:\cache\vcredist_x64.exe", 1, "Microsoft Corporation", new HashSet<string>());
+
+        Assert.Equal(InstallerKind.Exe, p.Kind);
+        Assert.Equal(["/qn", "/norestart"], p.Arguments);
+        Assert.DoesNotContain(ApplicationsValidator.Validate(new ApplicationsSettings(null, [p])), static i => i.Code == "apps.msiReservedSwitch");
+    }
+
+    [Fact]
+    public void Create_VcRedist2005_IgnoresIExpressCommandLine()
+    {
+        var manifest = WingetManifestReader.Parse("""
+            PackageIdentifier: Microsoft.VCRedist.2005.x86
+            PackageVersion: 8.0.61000
+            InstallerType: exe
+            InstallerSwitches:
+              Custom: /norestart"
+              Silent: /Q /C:"msiexec /i ""vcredist.msi"" /quiet
+            """);
+
+        var p = LibraryPackageFactory.Create(AppLibraryCatalog.All.Single(static a => a.Id == "lib.vcredist"), "Microsoft.VCRedist.2005.x86",
+            manifest, @"C:\cache\vcredist_x86.exe", 1, "Microsoft Corporation", new HashSet<string>());
+
+        Assert.Equal(["/q"], p.Arguments);
+        Assert.Equal(InstallMode.Silent, p.Mode);
     }
 
     [Fact]

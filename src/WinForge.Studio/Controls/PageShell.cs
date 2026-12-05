@@ -116,7 +116,27 @@ public class PageShell : ContentControl
         }
     }
 
-    private void OnNextClick(object sender, RoutedEventArgs e) => Go(NextPageType);
+    private async void OnNextClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is IPageNextGuard guard && _nextButton is { } next)
+        {
+            // Botão travado enquanto a página termina o que precisa (ex.: downloads); avança só se der certo.
+            next.IsEnabled = false;
+            try
+            {
+                if (!await guard.BeforeNextAsync().ConfigureAwait(true))
+                {
+                    return;
+                }
+            }
+            finally
+            {
+                next.IsEnabled = true;
+            }
+        }
+
+        Go(NextPageType);
+    }
 
     private void OnPreviousClick(object sender, RoutedEventArgs e) => Go(PreviousPageType);
 

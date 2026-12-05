@@ -217,7 +217,6 @@
   "Baixando do site do fabricante…": "Downloading from the manufacturer's site…",
   "Baixando {0}": "Downloading {0}",
   "Baixando {0} de {1}…": "Downloading {0} of {1}…",
-  "Baixar marcados": "Download selected",
   "Barra de tarefas e pesquisa": "Taskbar and search",
   "Baseado no XML importado \"{0}\" — o conteúdo que o WinForge não gerencia é preservado.": "Based on the imported XML \"{0}\" — content WinForge does not manage is preserved.",
   "Bateria": "Battery",
@@ -1759,5 +1758,12 @@
   "'{0}' e '{1}' modificam o mesmo programa: deixe só um na fila.": "'{0}' and '{1}' modify the same program: keep only one in the queue.",
   "{0} não encontrado dentro de {1}.": "{0} not found inside {1}.",
   "Antes do patch, o Setup Center espera o Discord atualizar e o fecha pelo PID.": "Before the patch, Setup Center waits for Discord to update and closes it by PID.",
-  "Antes do patch, o Setup Center abre o Spotify uma vez e o fecha pelo PID. O comando spicetify fica no PATH do usuário (ex.: spicetify update).": "Before the patch, Setup Center opens Spotify once and closes it by PID. The spicetify command stays in the user's PATH (e.g. spicetify update)."
+  "Antes do patch, o Setup Center abre o Spotify uma vez e o fecha pelo PID. O comando spicetify fica no PATH do usuário (ex.: spicetify update).": "Before the patch, Setup Center opens Spotify once and closes it by PID. The spicetify command stays in the user's PATH (e.g. spicetify update).",
+  "Baixar e avançar": "Download and continue",
+  "Marque os aplicativos. Ao clicar em Baixar e avançar, eles são baixados com o winget, entram na fila e a tela avança quando terminar.": "Select the apps. When you click Download and continue, they are downloaded with winget, added to the queue, and the page moves on when it finishes.",
+  "Baixando {0}…": "Downloading {0}…",
+  "Baixando {0} de {1}: {2}…": "Downloading {0} of {1}: {2}…",
+  "Alguns downloads falharam": "Some downloads failed",
+  "O resto já está na fila. Clique em Próxima etapa para seguir sem eles.": "The rest is already in the queue. Click Next step to continue without them.",
+  "winget não encontrou instalador compatível com este Windows para {0}.": "winget found no installer compatible with this Windows for {0}."
 }

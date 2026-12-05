@@ -2,20 +2,43 @@ namespace WinForge.Application.Installers;
 
 /// <summary>
 /// Leitura mínima do YAML do manifesto (chave: valor). Usa a última ocorrência de cada chave,
-/// pois os campos do instalador escolhido vêm depois dos campos gerais.
+/// pois os campos do instalador escolhido vêm depois dos campos gerais. Blocos que repetem essas chaves
+/// com outro sentido são ignorados: <c>AppsAndFeaturesEntries</c> (ex.: o Visual C++ 2008 x64 é um .exe,
+/// mas declara ali <c>InstallerType: wix</c>) e <c>Localization</c> (nome em outro idioma).
 /// </summary>
 public static class WingetManifestReader
 {
+    private static readonly string[] IgnoredBlocks = ["AppsAndFeaturesEntries:", "Localization:"];
+
     public static WingetManifestInfo Parse(string yaml)
     {
         ArgumentNullException.ThrowIfNull(yaml);
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var skipIndent = -1;
         foreach (var raw in yaml.Split('\n'))
         {
             var line = raw.TrimEnd('\r');
             var trimmed = line.TrimStart(' ', '-', '\t');
             if (trimmed.Length == 0 || trimmed.StartsWith('#'))
             {
+                continue;
+            }
+
+            var indent = line.Length - line.TrimStart(' ').Length;
+            if (skipIndent >= 0)
+            {
+                // Dentro do bloco ignorado: linhas mais recuadas ou itens "- " no mesmo recuo da chave.
+                if (indent > skipIndent || (indent == skipIndent && line.TrimStart(' ').StartsWith('-')))
+                {
+                    continue;
+                }
+
+                skipIndent = -1;
+            }
+
+            if (IgnoredBlocks.Any(b => trimmed.Equals(b, StringComparison.OrdinalIgnoreCase)))
+            {
+                skipIndent = indent;
                 continue;
             }
 

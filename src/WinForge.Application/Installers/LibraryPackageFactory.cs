@@ -61,6 +61,12 @@ public static class LibraryPackageFactory
             args = ArgumentLine.Split(manifest.Custom);
             mode = InstallMode.Silent;
         }
+        else if (KnownSilent.TryGetValue(wingetId, out var known))
+        {
+            // Lista completa: o Custom do manifesto (/norestart) também não serve para o IExpress.
+            args = ArgumentLine.Split(known);
+            mode = InstallMode.Silent;
+        }
         else
         {
             var silent = manifest.Silent ?? manifest.SilentWithProgress ?? DefaultSilent(type);
@@ -118,6 +124,17 @@ public static class LibraryPackageFactory
             Signer: signer,
             RunAsUser: app.RunAsUser);
     }
+
+    /// <summary>
+    /// Pacotes cujo silent do manifesto não sobrevive à lista de argumentos: o Visual C++ 2005 (IExpress) usa
+    /// <c>/C:"msiexec /i ""vcredist.msi"" /quiet</c>, com aspas dobradas que o ArgumentList reescreveria.
+    /// <c>/q</c> é o modo silencioso do próprio pacote.
+    /// </summary>
+    private static readonly Dictionary<string, string> KnownSilent = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Microsoft.VCRedist.2005.x86"] = "/q",
+        ["Microsoft.VCRedist.2005.x64"] = "/q",
+    };
 
     /// <summary>Padrões de instalação silenciosa por tecnologia de instalador (os mesmos que o winget usa).</summary>
     public static string? DefaultSilent(string? installerType) => installerType switch

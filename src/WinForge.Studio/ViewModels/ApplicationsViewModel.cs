@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinForge.Application.Installers;
 using WinForge.Core.Applications;
 using WinForge.Core.Validation;
+using WinForge.Studio.Controls;
 using WinForge.Studio.Services;
 using WinForge.Windows.Installers;
 using WinForge.Windows.Security;
@@ -18,7 +19,7 @@ namespace WinForge.Studio.ViewModels;
 /// Aplicativos: biblioteca (winget download na criação), pasta local e fila única.
 /// Nada vem marcado. Nada é executado neste computador.
 /// </summary>
-public sealed partial class ApplicationsViewModel : ObservableObject
+public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextGuard
 {
     private readonly IToastService _toast;
     private readonly ProjectSession _session;
@@ -27,7 +28,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
     private bool _loading;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(SelectFolderCommand), nameof(RefreshFolderCommand), nameof(DownloadSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SelectFolderCommand), nameof(RefreshFolderCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -38,6 +39,10 @@ public sealed partial class ApplicationsViewModel : ObservableObject
 
     [ObservableProperty]
     private string _summary = string.Empty;
+
+    /// <summary>"Baixando 2 de 5: Steam…" enquanto a etapa baixa os marcados.</summary>
+    [ObservableProperty]
+    private string _downloadProgress = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
@@ -63,7 +68,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
             {
                 if (e.PropertyName == nameof(LibraryItemViewModel.IsSelected))
                 {
-                    DownloadSelectedCommand.NotifyCanExecuteChanged();
+                    OnPropertyChanged(nameof(NextLabel));
                     if (item.IsWindowsFeature && !_loading)
                     {
                         // Recurso do Windows: marcar já inclui no projeto (sem download nem fila).
@@ -127,15 +132,30 @@ public sealed partial class ApplicationsViewModel : ObservableObject
 
     private bool CanRefresh() => !IsBusy && !string.IsNullOrWhiteSpace(InstallerFolder);
 
-    [RelayCommand(CanExecute = nameof(CanDownload))]
-    private async Task DownloadSelectedAsync()
+    /// <summary>Marcados que ainda precisam ser baixados (recurso do Windows não baixa nada).</summary>
+    private List<LibraryItemViewModel> PendingDownloads() => [.. Library.Where(static i => i.IsSelected && i.CanSelect && !i.IsWindowsFeature)];
+
+    /// <summary>Rótulo do botão da etapa: com marcados pendentes, deixa claro que vai baixar antes de avançar.</summary>
+    public string NextLabel => PendingDownloads().Count > 0 ? "Baixar e avançar" : "Próxima etapa";
+
+    /// <summary>
+    /// "Próxima etapa": baixa os marcados com o winget e só avança quando tudo terminou bem.
+    /// Se algum falhou, fica na tela com o aviso; clicar de novo (sem marcados) avança.
+    /// </summary>
+    public async Task<bool> BeforeNextAsync()
     {
-        var pending = Library.Where(static i => i.IsSelected && i.CanSelect && !i.IsWindowsFeature).ToList();
-        if (pending.Count == 0)
+        if (IsBusy)
         {
-            return;
+            return false;
         }
 
+        var pending = PendingDownloads();
+        return pending.Count == 0 || await DownloadAsync(pending).ConfigureAwait(true);
+    }
+
+    private async Task<bool> DownloadAsync(List<LibraryItemViewModel> pending)
+    {
+        var failed = false;
         IsBusy = true;
         try
         {
@@ -143,12 +163,15 @@ public sealed partial class ApplicationsViewModel : ObservableObject
             {
                 Status = new StatusMessage("winget não encontrado",
                     "Instale o \"Instalador de Aplicativos\" (App Installer) da Microsoft Store para usar a biblioteca.", InfoBarSeverity.Error);
-                return;
+                return false;
             }
 
             var ok = 0;
-            foreach (var item in pending)
+            var warnings = new List<string>();
+            for (var n = 0; n < pending.Count; n++)
             {
+                var item = pending[n];
+                DownloadProgress = pending.Count == 1 ? $"Baixando {item.Name}…" : $"Baixando {n + 1} de {pending.Count}: {item.Name}…";
                 var done = 0;
                 var notes = new List<string>();
                 var total = item.App.Direct is null ? item.WingetIds.Count : 1;
@@ -217,6 +240,8 @@ public sealed partial class ApplicationsViewModel : ObservableObject
                     : done == 0 ? "Falhou" : $"Baixado {done} de {total}";
                 if (notes.Count > 0)
                 {
+                    failed = true;
+                    warnings.AddRange(notes);
                     Status = new StatusMessage($"Problemas em {item.Name}", string.Join(" · ", notes), InfoBarSeverity.Warning);
                 }
 
@@ -226,13 +251,19 @@ public sealed partial class ApplicationsViewModel : ObservableObject
             Push();
             if (ok > 0)
             {
-                Status = null;
                 _toast.Success("Download concluído", ok == 1 ? "1 pacote baixado e incluído na fila." : $"{ok} pacotes baixados e incluídos na fila.");
             }
+
+            Status = failed
+                ? new StatusMessage("Alguns downloads falharam", string.Join(" · ", warnings) + "\nO resto já está na fila. Clique em Próxima etapa para seguir sem eles.", InfoBarSeverity.Warning)
+                : null;
+            return !failed;
         }
         finally
         {
             IsBusy = false;
+            DownloadProgress = string.Empty;
+            OnPropertyChanged(nameof(NextLabel));
         }
     }
 
@@ -262,8 +293,6 @@ public sealed partial class ApplicationsViewModel : ObservableObject
             Status = new StatusMessage($"{target.Name} marcado junto", $"{item.Name} só funciona com o {target.Name} instalado antes.", InfoBarSeverity.Informational);
         }
     }
-
-    private bool CanDownload() => !IsBusy && Library.Any(static i => i.IsSelected && i.CanSelect && !i.IsWindowsFeature);
 
     private bool CanRun() => !IsBusy;
 

@@ -40,16 +40,24 @@ public static class WingetDownloadService
 
         Directory.CreateDirectory(folder);
 
-        var result = await RunAsync(wingetId, folder, withScope: true, cancellationToken).ConfigureAwait(false);
-        if (result.ExitCode != 0)
+        // Do mais específico ao mais aberto: x64 + máquina, x64 em qualquer escopo, e sem arquitetura
+        // (pacotes só x86, como os Visual C++ x86, Steam e WinSCP). Só tenta o próximo quando o winget
+        // diz que nenhum instalador combina com o filtro; outros erros (rede, hash) param na hora.
+        ProcessResult? result = null;
+        foreach (var (architecture, scope) in Attempts)
         {
-            // Alguns pacotes não declaram escopo de máquina.
-            result = await RunAsync(wingetId, folder, withScope: false, cancellationToken).ConfigureAwait(false);
+            result = await RunAsync(wingetId, folder, architecture, scope, cancellationToken).ConfigureAwait(false);
+            if (result.ExitCode != NoApplicableInstaller)
+            {
+                break;
+            }
         }
 
-        if (result.ExitCode != 0)
+        if (result!.ExitCode != 0)
         {
-            throw new InvalidOperationException($"winget não conseguiu baixar {wingetId} (código {result.ExitCode}). {LastLine(result.StandardOutput)}");
+            throw new InvalidOperationException(result.ExitCode == NoApplicableInstaller
+                ? $"winget não encontrou instalador compatível com este Windows para {wingetId}."
+                : $"winget não conseguiu baixar {wingetId} (código 0x{result.ExitCode:X8}). {LastLine(result.StandardOutput)}");
         }
 
         var files = new DirectoryInfo(folder).GetFiles("*", SearchOption.AllDirectories);
@@ -70,21 +78,33 @@ public static class WingetDownloadService
         return new WingetDownloadResult(installer.FullName, manifestText, installer.Length, hasDependencies ? folder : null);
     }
 
-    private static Task<ProcessResult> RunAsync(string id, string folder, bool withScope, CancellationToken ct)
+    /// <summary>APPINSTALLER_CLI_ERROR_NO_APPLICABLE_INSTALLER (0x8A150010): nenhum instalador combina com os filtros.</summary>
+    public const int NoApplicableInstaller = unchecked((int)0x8A150010);
+
+    /// <summary>Ordem das tentativas (arquitetura, escopo); <c>null</c> = sem filtro.</summary>
+    public static IReadOnlyList<(string? Architecture, string? Scope)> Attempts { get; } =
+        [("x64", "machine"), ("x64", null), (null, "machine"), (null, null)];
+
+    /// <summary>Argumentos do <c>winget download</c> de uma tentativa (fixos, via ArgumentList).</summary>
+    public static IReadOnlyList<string> BuildArguments(string id, string folder, string? architecture, string? scope)
     {
-        List<string> args =
-        [
-            "download", "--id", id, "--exact", "--source", "winget", "--architecture", "x64",
-            "--download-directory", folder,
-            "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
-        ];
-        if (withScope)
+        List<string> args = ["download", "--id", id, "--exact", "--source", "winget"];
+        if (architecture is not null)
         {
-            args.InsertRange(args.Count - 3, ["--scope", "machine"]);
+            args.AddRange(["--architecture", architecture]);
         }
 
-        return ProcessRunner.RunAsync("winget.exe", args, null, TimeSpan.FromMinutes(30), ct);
+        if (scope is not null)
+        {
+            args.AddRange(["--scope", scope]);
+        }
+
+        args.AddRange(["--download-directory", folder, "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]);
+        return args;
     }
+
+    private static Task<ProcessResult> RunAsync(string id, string folder, string? architecture, string? scope, CancellationToken ct) =>
+        ProcessRunner.RunAsync("winget.exe", BuildArguments(id, folder, architecture, scope), null, TimeSpan.FromMinutes(30), ct);
 
     private static string Sanitize(string id) =>
         string.Concat(id.Select(static c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_' ? c : '_'));
