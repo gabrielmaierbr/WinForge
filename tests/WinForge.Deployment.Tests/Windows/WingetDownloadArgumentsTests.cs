@@ -16,6 +16,14 @@ public sealed class WingetDownloadArgumentsTests
     public void NoApplicableInstaller_MatchesWingetHResult() =>
         Assert.Equal(-1978335216, WingetDownloadService.NoApplicableInstaller);
 
+    [Theory]
+    [InlineData(unchecked((int)0x8A150010), true)]
+    [InlineData(unchecked((int)0x8A150104), true)]
+    [InlineData(unchecked((int)0x8A150011), false)]
+    [InlineData(1, false)]
+    public void IsFilterMismatch_OnlyFilterErrors_RetryNext(int code, bool expected) =>
+        Assert.Equal(expected, WingetDownloadService.IsFilterMismatch(code));
+
     [Fact]
     public void BuildArguments_WithoutFilters_NoArchitectureNorScope()
     {

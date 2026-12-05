@@ -10,20 +10,29 @@
                       Title="Aplicativos"
                       Subtitle=""
                       NextPageType="{x:Type pages:DriversPage}"
-                      NextLabel="{Binding NextLabel}">
+                      NextLabel="{Binding NextLabel}"
+                      NextSymbol="{Binding NextSymbol}">
+    <controls:PageShell.FooterContent>
+      <Grid>
+        <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="{Binding DownloadProgress}" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+          <ProgressBar Height="4" Minimum="0" Maximum="{Binding DownloadTotal}" Value="{Binding DownloadDone}" />
+        </StackPanel>
+        <TextBlock Text="{Binding FooterHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                   Visibility="{Binding HasFooterHint, Converter={StaticResource BoolToVis}}" />
+      </Grid>
+    </controls:PageShell.FooterContent>
     <StackPanel>
       <ui:InfoBar Margin="0,4,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
                   Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
-      <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-        <ui:ProgressRing IsIndeterminate="True" Height="24" Width="24" />
-        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="{Binding DownloadProgress}" />
-      </StackPanel>
+      <ui:ProgressRing Margin="0,12,0,0" IsIndeterminate="True" HorizontalAlignment="Left" Height="24" Width="24"
+                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
 
       <!-- Biblioteca -->
       <StackPanel Margin="0,16,0,12">
         <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0" Text="Biblioteca" />
         <TextBlock Style="{StaticResource WfHint}" Margin="0,4,0,0" TextWrapping="Wrap"
-                   Text="Marque os aplicativos. Ao clicar em Baixar e avançar, eles são baixados com o winget, entram na fila e a tela avança quando terminar." />
+                   Text="Marque os aplicativos e clique em Baixar tudo, no fim da página. Depois dos downloads, adicione instaladores da sua pasta se quiser e siga para a próxima etapa." />
       </StackPanel>
       <ItemsControl ItemsSource="{Binding Categories}">
         <ItemsControl.ItemTemplate>
@@ -118,7 +127,7 @@
         <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="None"
                   CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
                   CanUserResizeRows="False" SelectionMode="Single" SelectionUnit="FullRow" RowHeight="52"
-                  HorizontalScrollBarVisibility="Disabled">
+                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="460">
           <DataGrid.Columns>
             <DataGridTemplateColumn Header="Incluir" Width="70">
               <DataGridTemplateColumn.CellTemplate>

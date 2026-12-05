@@ -44,6 +44,20 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
     [ObservableProperty]
     private string _downloadProgress = string.Empty;
 
+    /// <summary>Itens concluídos e total do lote (barra de progresso no rodapé).</summary>
+    [ObservableProperty]
+    private int _downloadDone;
+
+    [ObservableProperty]
+    private int _downloadTotal = 1;
+
+    /// <summary>Aviso no rodapé depois do lote: hora de adicionar os instaladores da pasta.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasFooterHint))]
+    private string _footerHint = string.Empty;
+
+    public bool HasFooterHint => FooterHint.Length > 0;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     private StatusMessage? _status;
@@ -69,6 +83,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
                 if (e.PropertyName == nameof(LibraryItemViewModel.IsSelected))
                 {
                     OnPropertyChanged(nameof(NextLabel));
+                    OnPropertyChanged(nameof(NextSymbol));
                     if (item.IsWindowsFeature && !_loading)
                     {
                         // Recurso do Windows: marcar já inclui no projeto (sem download nem fila).
@@ -78,6 +93,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
 
                     if (item.IsSelected && !_loading)
                     {
+                        FooterHint = string.Empty;
                         ApplyPatchRules(item);
                     }
                 }
@@ -135,12 +151,14 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
     /// <summary>Marcados que ainda precisam ser baixados (recurso do Windows não baixa nada).</summary>
     private List<LibraryItemViewModel> PendingDownloads() => [.. Library.Where(static i => i.IsSelected && i.CanSelect && !i.IsWindowsFeature)];
 
-    /// <summary>Rótulo do botão da etapa: com marcados pendentes, deixa claro que vai baixar antes de avançar.</summary>
-    public string NextLabel => PendingDownloads().Count > 0 ? "Baixar e avançar" : "Próxima etapa";
+    /// <summary>Com marcados pendentes o botão da etapa é "Baixar tudo"; depois do download, "Próxima etapa".</summary>
+    public string NextLabel => PendingDownloads().Count > 0 ? "Baixar tudo" : "Próxima etapa";
+
+    public SymbolRegular NextSymbol => PendingDownloads().Count > 0 ? SymbolRegular.ArrowDownload24 : SymbolRegular.ArrowRight24;
 
     /// <summary>
-    /// "Próxima etapa": baixa os marcados com o winget e só avança quando tudo terminou bem.
-    /// Se algum falhou, fica na tela com o aviso; clicar de novo (sem marcados) avança.
+    /// Botão da etapa. Com marcados: baixa tudo com o winget e fica na tela (o usuário ainda pode
+    /// adicionar os instaladores da pasta dele); o botão volta a ser "Próxima etapa". Sem marcados: avança.
     /// </summary>
     public async Task<bool> BeforeNextAsync()
     {
@@ -150,12 +168,21 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
         }
 
         var pending = PendingDownloads();
-        return pending.Count == 0 || await DownloadAsync(pending).ConfigureAwait(true);
+        if (pending.Count == 0)
+        {
+            return true;
+        }
+
+        await DownloadAsync(pending).ConfigureAwait(true);
+        return false;
     }
 
     private async Task<bool> DownloadAsync(List<LibraryItemViewModel> pending)
     {
         var failed = false;
+        FooterHint = string.Empty;
+        DownloadDone = 0;
+        DownloadTotal = pending.Count;
         IsBusy = true;
         try
         {
@@ -246,6 +273,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
                 }
 
                 ok += done;
+                DownloadDone = n + 1;
             }
 
             Push();
@@ -255,8 +283,9 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
             }
 
             Status = failed
-                ? new StatusMessage("Alguns downloads falharam", string.Join(" · ", warnings) + "\nO resto já está na fila. Clique em Próxima etapa para seguir sem eles.", InfoBarSeverity.Warning)
+                ? new StatusMessage("Alguns downloads falharam", string.Join(" · ", warnings) + "\nO resto já está na fila.", InfoBarSeverity.Warning)
                 : null;
+            FooterHint = "Downloads concluídos. Se quiser, adicione instaladores da sua pasta antes de seguir.";
             return !failed;
         }
         finally
@@ -264,6 +293,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
             IsBusy = false;
             DownloadProgress = string.Empty;
             OnPropertyChanged(nameof(NextLabel));
+            OnPropertyChanged(nameof(NextSymbol));
         }
     }
 

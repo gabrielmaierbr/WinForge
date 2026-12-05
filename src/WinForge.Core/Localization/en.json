@@ -1759,11 +1759,12 @@
   "{0} não encontrado dentro de {1}.": "{0} not found inside {1}.",
   "Antes do patch, o Setup Center espera o Discord atualizar e o fecha pelo PID.": "Before the patch, Setup Center waits for Discord to update and closes it by PID.",
   "Antes do patch, o Setup Center abre o Spotify uma vez e o fecha pelo PID. O comando spicetify fica no PATH do usuário (ex.: spicetify update).": "Before the patch, Setup Center opens Spotify once and closes it by PID. The spicetify command stays in the user's PATH (e.g. spicetify update).",
-  "Baixar e avançar": "Download and continue",
-  "Marque os aplicativos. Ao clicar em Baixar e avançar, eles são baixados com o winget, entram na fila e a tela avança quando terminar.": "Select the apps. When you click Download and continue, they are downloaded with winget, added to the queue, and the page moves on when it finishes.",
   "Baixando {0}…": "Downloading {0}…",
   "Baixando {0} de {1}: {2}…": "Downloading {0} of {1}: {2}…",
   "Alguns downloads falharam": "Some downloads failed",
-  "O resto já está na fila. Clique em Próxima etapa para seguir sem eles.": "The rest is already in the queue. Click Next step to continue without them.",
-  "winget não encontrou instalador compatível com este Windows para {0}.": "winget found no installer compatible with this Windows for {0}."
+  "winget não encontrou instalador compatível com este Windows para {0}.": "winget found no installer compatible with this Windows for {0}.",
+  "Baixar tudo": "Download all",
+  "Marque os aplicativos e clique em Baixar tudo, no fim da página. Depois dos downloads, adicione instaladores da sua pasta se quiser e siga para a próxima etapa.": "Select the apps and click Download all at the bottom of the page. After the downloads, add installers from your own folder if you want and go to the next step.",
+  "O resto já está na fila.": "The rest is already in the queue.",
+  "Downloads concluídos. Se quiser, adicione instaladores da sua pasta antes de seguir.": "Downloads finished. If you want, add installers from your own folder before moving on."
 }

@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using WinForge.Studio.Views;
+using Wpf.Ui.Controls;
+using Button = System.Windows.Controls.Button;
 
 namespace WinForge.Studio.Controls;
 
@@ -88,6 +90,26 @@ public class PageShell : ContentControl
     {
         get => (bool)GetValue(IsFinalProperty);
         set => SetValue(IsFinalProperty, value);
+    }
+
+    /// <summary>Ícone do botão da etapa (padrão: seta). Ex.: download quando o botão vira "Baixar tudo".</summary>
+    public static readonly DependencyProperty NextSymbolProperty =
+        DependencyProperty.Register(nameof(NextSymbol), typeof(SymbolRegular), typeof(PageShell), new PropertyMetadata(SymbolRegular.ArrowRight24));
+
+    public SymbolRegular NextSymbol
+    {
+        get => (SymbolRegular)GetValue(NextSymbolProperty);
+        set => SetValue(NextSymbolProperty, value);
+    }
+
+    /// <summary>Conteúdo no rodapé, entre "Anterior" e o botão da etapa (ex.: progresso dos downloads).</summary>
+    public static readonly DependencyProperty FooterContentProperty =
+        DependencyProperty.Register(nameof(FooterContent), typeof(object), typeof(PageShell), new PropertyMetadata(null));
+
+    public object? FooterContent
+    {
+        get => GetValue(FooterContentProperty);
+        set => SetValue(FooterContentProperty, value);
     }
 
     public override void OnApplyTemplate()

@@ -42,12 +42,12 @@ public static class WingetDownloadService
 
         // Do mais específico ao mais aberto: x64 + máquina, x64 em qualquer escopo, e sem arquitetura
         // (pacotes só x86, como os Visual C++ x86, Steam e WinSCP). Só tenta o próximo quando o winget
-        // diz que nenhum instalador combina com o filtro; outros erros (rede, hash) param na hora.
+        // diz que nenhum instalador (ou dependência) combina com o filtro; outros erros (rede, hash) param na hora.
         ProcessResult? result = null;
         foreach (var (architecture, scope) in Attempts)
         {
             result = await RunAsync(wingetId, folder, architecture, scope, cancellationToken).ConfigureAwait(false);
-            if (result.ExitCode != NoApplicableInstaller)
+            if (!IsFilterMismatch(result.ExitCode))
             {
                 break;
             }
@@ -55,7 +55,7 @@ public static class WingetDownloadService
 
         if (result!.ExitCode != 0)
         {
-            throw new InvalidOperationException(result.ExitCode == NoApplicableInstaller
+            throw new InvalidOperationException(IsFilterMismatch(result.ExitCode)
                 ? $"winget não encontrou instalador compatível com este Windows para {wingetId}."
                 : $"winget não conseguiu baixar {wingetId} (código 0x{result.ExitCode:X8}). {LastLine(result.StandardOutput)}");
         }
@@ -80,6 +80,15 @@ public static class WingetDownloadService
 
     /// <summary>APPINSTALLER_CLI_ERROR_NO_APPLICABLE_INSTALLER (0x8A150010): nenhum instalador combina com os filtros.</summary>
     public const int NoApplicableInstaller = unchecked((int)0x8A150010);
+
+    /// <summary>
+    /// APPINSTALLER_CLI_ERROR_INSTALL_DEPENDENCIES (0x8A150104): uma dependência não tem instalador com o filtro
+    /// (ex.: Equilotl depende do Discord, que só existe por usuário; com <c>--scope machine</c> falha).
+    /// </summary>
+    public const int DependenciesFailed = unchecked((int)0x8A150104);
+
+    /// <summary>Erros em que um filtro mais aberto pode resolver: segue para a próxima tentativa.</summary>
+    public static bool IsFilterMismatch(int exitCode) => exitCode is NoApplicableInstaller or DependenciesFailed;
 
     /// <summary>Ordem das tentativas (arquitetura, escopo); <c>null</c> = sem filtro.</summary>
     public static IReadOnlyList<(string? Architecture, string? Scope)> Attempts { get; } =

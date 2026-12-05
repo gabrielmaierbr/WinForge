@@ -34,10 +34,20 @@
               <Border x:Name="Footer" Margin="0,32,0,0" Padding="0,20,0,0" BorderThickness="0,1,0,0"
                       BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                 <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
                   <ui:Button x:Name="PART_Previous" HorizontalAlignment="Left" MinWidth="140"
                              Content="Anterior" Icon="{ui:SymbolIcon ArrowLeft24}" />
-                  <ui:Button x:Name="PART_Next" HorizontalAlignment="Right" Appearance="Primary" MinWidth="160"
-                             Content="{TemplateBinding NextLabel}" Icon="{ui:SymbolIcon ArrowRight24}" />
+                  <ContentPresenter Grid.Column="1" Margin="24,0" VerticalAlignment="Center" Content="{TemplateBinding FooterContent}" />
+                  <ui:Button x:Name="PART_Next" Grid.Column="2" HorizontalAlignment="Right" Appearance="Primary" MinWidth="160"
+                             Content="{TemplateBinding NextLabel}">
+                    <ui:Button.Icon>
+                      <ui:SymbolIcon Symbol="{Binding NextSymbol, RelativeSource={RelativeSource TemplatedParent}}" />
+                    </ui:Button.Icon>
+                  </ui:Button>
                 </Grid>
               </Border>
             </StackPanel>
