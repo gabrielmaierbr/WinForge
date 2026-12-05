@@ -21,6 +21,10 @@ public partial class App : System.Windows.Application
         WinForge.Shared.UiText.Install();
         WinForge.Shared.InputBehavior.Install();
         var options = SetupCenterOptions.Parse(e.Args);
+        if (!options.Demo)
+        {
+            StartupLog.Write(Elevation.IsAdministrator() ? "Aberto como administrador" : "Aberto sem elevação; pedindo elevação");
+        }
 
         // Instalar aplicativos, drivers e ler BitLocker/TPM exige administrador: reabre elevado.
         // A demonstração não instala nada e roda sem elevação.
@@ -40,6 +44,7 @@ public partial class App : System.Windows.Application
         _singleInstance = new Mutex(initiallyOwned: true, @"Global\WinForge.SetupCenter", out var createdNew);
         if (!createdNew)
         {
+            StartupLog.Write("Outra instância já está aberta; fechando");
             Shutdown();
             return;
         }

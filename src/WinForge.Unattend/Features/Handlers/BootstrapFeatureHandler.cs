@@ -30,7 +30,7 @@ public sealed class BootstrapFeatureHandler : IFeatureHandler
         SpecializeCommands.Upsert(context, CommandDescription, SpecializeCommands.PowerShellFile(Script));
     }
 
-    public static string BuildScript() => """
+    public static string BuildScript() => Crlf("""
         # Gerado pelo WinForge (bootstrap). Nao editar. Gravar na midia em UTF-8 com BOM.
         $ErrorActionPreference = 'Continue'
         $logDir = Join-Path $env:ProgramData 'WinForge\Logs'
@@ -42,9 +42,20 @@ public sealed class BootstrapFeatureHandler : IFeatureHandler
         $exe = Join-Path $root 'Runtime\WinForge.SetupCenter.exe'
         if (-not (Test-Path -LiteralPath $exe)) { Write-WfLog "Setup Center ausente: $exe"; exit 0 }
 
-        # Somente SYSTEM e Administradores escrevem; Usuarios apenas leem (SIDs, independe do idioma).
-        & icacls.exe $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /T /C /Q | Out-Null
-        Write-WfLog "ACL aplicada em $root (codigo $LASTEXITCODE)"
+        {ProtectBlock}
+
+        # Reserva: atalho no Iniciar para abrir manualmente (o Setup Center pede elevacao sozinho).
+        try {
+          $lnk = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\WinForge Setup Center.lnk'
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($lnk)
+          $shortcut.TargetPath = $exe
+          $shortcut.WorkingDirectory = Split-Path $exe
+          $shortcut.Save()
+          Write-WfLog "Atalho criado: $lnk"
+        } catch {
+          Write-WfLog "Falha ao criar o atalho - $($_.Exception.Message)"
+        }
 
         try {
           $action = New-ScheduledTaskAction -Execute $exe -WorkingDirectory (Split-Path $exe)
@@ -57,5 +68,30 @@ public sealed class BootstrapFeatureHandler : IFeatureHandler
         } catch {
           Write-WfLog "Falha ao registrar a tarefa de logon - $($_.Exception.Message)"
         }
-        """.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal);
+        """.Replace("{ProtectBlock}", ProtectBlock, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Protege <c>$root</c> e confere que <c>$exe</c> continua legível (senão devolve as permissões normais).
+    /// Usa <c>$root</c>, <c>$exe</c> e <c>Write-WfLog</c> do script principal; separado para o teste rodar numa pasta temporária.
+    /// </summary>
+    public static string ProtectBlock { get; } = """
+        # Somente SYSTEM e Administradores escrevem; Usuarios apenas leem (SIDs, independe do idioma).
+        # ACL so na raiz; o resto volta a herdar dela. (OI)(CI) com /T em arquivos deixava a DACL vazia.
+        & icacls.exe $root /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /C /Q | Out-Null
+        $rootCode = $LASTEXITCODE
+        & icacls.exe (Join-Path $root '*') /reset /T /C /Q | Out-Null
+        Write-WfLog "ACL aplicada em $root (raiz $rootCode, heranca $LASTEXITCODE)"
+
+        # Conferencia: o Setup Center precisa ser legivel. Se nao for, devolve as permissoes normais.
+        try {
+          [System.IO.File]::OpenRead($exe).Dispose()
+          Write-WfLog 'Setup Center legivel'
+        } catch {
+          Write-WfLog "Setup Center ilegivel depois da ACL - $($_.Exception.Message); permissoes restauradas"
+          & icacls.exe $root /reset /T /C /Q | Out-Null
+        }
+        """;
+
+    private static string Crlf(string text) =>
+        text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal);
 }
