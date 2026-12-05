@@ -54,6 +54,7 @@ public sealed partial class PackageRowViewModel : ObservableObject
     {
         InstallerKind.Msi => "MSI",
         InstallerKind.Msix => "MSIX",
+        InstallerKind.Portable => "Portátil",
         _ => _package.PackageFolder is null ? "EXE" : "Pacote",
     };
 
@@ -64,7 +65,7 @@ public sealed partial class PackageRowViewModel : ObservableObject
     public bool IsSigned => _package.Signer is not null;
 
     /// <summary>MSI silencioso já recebe /qn /norestart; argumentos extras ficam opcionais.</summary>
-    public bool ArgumentsEnabled => _package.Kind != InstallerKind.Msix && (Mode.Value != InstallMode.Interactive || _package.Kind == InstallerKind.Msi);
+    public bool ArgumentsEnabled => _package.Kind is not (InstallerKind.Msix or InstallerKind.Portable) && (Mode.Value != InstallMode.Interactive || _package.Kind == InstallerKind.Msi);
 
     public InstallerPackage ToPackage() => _package with
     {

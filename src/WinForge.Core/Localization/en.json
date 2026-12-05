@@ -1746,5 +1746,18 @@
   "{0} · Windows build {1} · {2} driver de terceiros em uso": "{0} · Windows build {1} · {2} third-party driver in use",
   "{0} · {1} driver de terceiros em uso": "{0} · {1} third-party driver in use",
   "{0} · {1} driver · feito em {2}": "{0} · {1} driver · made on {2}",
-  "{0} · {1} driver · {2} MB · feito em {3}": "{0} · {1} driver · {2} MB · made on {3}"
+  "{0} · {1} driver · {2} MB · feito em {3}": "{0} · {1} driver · {2} MB · made on {3}",
+  "Requer {0}": "Requires {0}",
+  "Portátil": "Portable",
+  "Instalado por último, depois do programa que ele modifica.": "Installed last, after the program it modifies.",
+  "Não pode ir junto com {0}.": "Cannot be combined with {0}.",
+  "{0} marcado junto": "{0} selected too",
+  "{0} só funciona com o {1} instalado antes.": "{0} only works with {1} installed first.",
+  "{0} não foi marcado": "{0} was not selected",
+  "{0} já está na fila e modifica o mesmo programa. Remova {1} da fila para trocar.": "{0} is already in the queue and modifies the same program. Remove {1} from the queue to switch.",
+  "'{0}' só funciona com o {1} instalado antes: inclua o {2} na fila.": "'{0}' only works with {1} installed first: add {2} to the queue.",
+  "'{0}' e '{1}' modificam o mesmo programa: deixe só um na fila.": "'{0}' and '{1}' modify the same program: keep only one in the queue.",
+  "{0} não encontrado dentro de {1}.": "{0} not found inside {1}.",
+  "Antes do patch, o Setup Center espera o Discord atualizar e o fecha pelo PID.": "Before the patch, Setup Center waits for Discord to update and closes it by PID.",
+  "Antes do patch, o Setup Center abre o Spotify uma vez e o fecha pelo PID. O comando spicetify fica no PATH do usuário (ex.: spicetify update).": "Before the patch, Setup Center opens Spotify once and closes it by PID. The spicetify command stays in the user's PATH (e.g. spicetify update)."
 }

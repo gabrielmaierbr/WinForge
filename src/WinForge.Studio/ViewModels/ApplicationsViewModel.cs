@@ -70,6 +70,11 @@ public sealed partial class ApplicationsViewModel : ObservableObject
                         item.Status = item.IsSelected ? LibraryItemViewModel.FeatureIncludedText : string.Empty;
                         Push();
                     }
+
+                    if (item.IsSelected && !_loading)
+                    {
+                        ApplyPatchRules(item);
+                    }
                 }
             };
             Library.Add(item);
@@ -174,16 +179,23 @@ public sealed partial class ApplicationsViewModel : ObservableObject
                     {
                         var download = await WingetDownloadService.DownloadAsync(wingetId, CacheFolder, CancellationToken.None).ConfigureAwait(true);
                         var manifest = WingetManifestReader.Parse(download.ManifestText);
-                        if (!LibraryPackageFactory.IsSupported(manifest.InstallerType))
+                        if (!LibraryPackageFactory.IsSupported(manifest.InstallerType, item.App))
                         {
                             notes.Add($"{wingetId}: tipo \"{manifest.InstallerType}\" não suportado");
                             continue;
                         }
 
-                        var signer = await Task.Run(() => AuthenticodeInspector.GetValidSigner(download.InstallerPath)).ConfigureAwait(true);
+                        var installerPath = download.InstallerPath;
+                        var packageFolder = download.PackageFolder;
+                        if (manifest.InstallerType == "zip" && item.App.ZipExecutable is { } zipExe)
+                        {
+                            (installerPath, packageFolder) = await Task.Run(() => ZipPackage.Extract(download.InstallerPath, zipExe)).ConfigureAwait(true);
+                        }
+
+                        var signer = await Task.Run(() => AuthenticodeInspector.GetValidSigner(installerPath)).ConfigureAwait(true);
                         RemoveRowsFor(wingetId);
                         var taken = new HashSet<string>(Rows.Select(static r => r.ToPackage().Id), StringComparer.OrdinalIgnoreCase);
-                        var package = LibraryPackageFactory.Create(item.App, wingetId, manifest, download.InstallerPath, download.SizeBytes, signer, taken, download.PackageFolder);
+                        var package = LibraryPackageFactory.Create(item.App, wingetId, manifest, installerPath, download.SizeBytes, signer, taken, packageFolder);
                         AddRow(new PackageRowViewModel(package));
                         if (done == 0)
                         {
@@ -192,7 +204,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject
 
                         done++;
                     }
-                    catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or TimeoutException)
+                    catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or TimeoutException or InvalidDataException)
                     {
                         notes.Add($"{wingetId}: {ex.Message}");
                     }
@@ -221,6 +233,33 @@ public sealed partial class ApplicationsViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    /// <summary>
+    /// Patch marcado: marca junto o programa que ele modifica (se ainda não está na fila) e desmarca o patch
+    /// concorrente (Vencord × Equicord). Se o concorrente já está na fila, o novo não é marcado.
+    /// </summary>
+    private void ApplyPatchRules(LibraryItemViewModel item)
+    {
+        if (item.App.Excludes is { } excludes && Library.FirstOrDefault(i => i.App.Id == excludes) is { } other)
+        {
+            if (other.IsDownloaded)
+            {
+                item.IsSelected = false;
+                Status = new StatusMessage($"{item.Name} não foi marcado",
+                    $"{other.Name} já está na fila e modifica o mesmo programa. Remova {other.Name} da fila para trocar.", InfoBarSeverity.Warning);
+                return;
+            }
+
+            other.IsSelected = false;
+        }
+
+        if (item.App.Requires is { } requires && Library.FirstOrDefault(i => i.App.Id == requires) is { } target
+            && !target.IsSelected && !target.IsDownloaded && target.CanSelect)
+        {
+            target.IsSelected = true;
+            Status = new StatusMessage($"{target.Name} marcado junto", $"{item.Name} só funciona com o {target.Name} instalado antes.", InfoBarSeverity.Informational);
         }
     }
 

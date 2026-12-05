@@ -57,7 +57,31 @@ public static class ApplicationsValidator
             }
         }
 
+        issues.AddRange(ValidatePatches(settings));
         return issues;
+    }
+
+    /// <summary>Patches sem o programa que modificam (ex.: Vencord sem Discord) ou dois patches que se excluem.</summary>
+    public static IEnumerable<ValidationIssue> ValidatePatches(ApplicationsSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var included = settings.Packages.Where(static p => p.Include && p.WingetId is not null).ToList();
+        bool InQueue(LibraryApp app) => included.Any(p => app.WingetIds.Contains(p.WingetId!, StringComparer.OrdinalIgnoreCase));
+        var apps = AppLibraryCatalog.All.Where(a => a.Requires is not null || a.Excludes is not null).Where(InQueue).ToList();
+        foreach (var app in apps)
+        {
+            if (app.Requires is not null && AppLibraryCatalog.All.FirstOrDefault(a => a.Id == app.Requires) is { } required && !InQueue(required))
+            {
+                yield return new ValidationIssue("apps.patchWithoutTarget", $"apps.{app.Id}",
+                    $"'{app.Name}' só funciona com o {required.Name} instalado antes: inclua o {required.Name} na fila.", ValidationSeverity.Warning);
+            }
+
+            if (app.Excludes is not null && string.CompareOrdinal(app.Id, app.Excludes) < 0
+                && AppLibraryCatalog.All.FirstOrDefault(a => a.Id == app.Excludes) is { } other && InQueue(other))
+            {
+                yield return Error("apps.patchConflict", $"apps.{app.Id}", $"'{app.Name}' e '{other.Name}' modificam o mesmo programa: deixe só um na fila.");
+            }
+        }
     }
 
     private static ValidationIssue Error(string code, string field, string message) => new(code, field, message, ValidationSeverity.Error);

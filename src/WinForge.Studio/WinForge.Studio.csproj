@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Ícones da biblioteca embutidos: o Studio não faz requisição na web para exibi-los. -->
+    <Resource Include="Assets\LibraryIcons\*.png;Assets\LibraryIcons\*.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\WinForge.Core\WinForge.Core.csproj" />
     <ProjectReference Include="..\WinForge.Application\WinForge.Application.csproj" />
     <ProjectReference Include="..\WinForge.Unattend\WinForge.Unattend.csproj" />

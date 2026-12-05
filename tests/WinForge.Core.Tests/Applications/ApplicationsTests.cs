@@ -97,8 +97,8 @@ public class ApplicationsTests
     [Fact]
     public void Library_SecoesIaEIde_DepoisDeUtilitarios()
     {
-        Assert.Equal(["Utilitários", "IA", "IDE"], AppLibraryCatalog.Categories.TakeLast(3));
-        Assert.Equal(["Anthropic.Claude", "Google.Antigravity", "OpenAI.ChatGPT"],
+        Assert.Equal(["Utilitários", "IA", "IDE", "Patches"], AppLibraryCatalog.Categories.TakeLast(4));
+        Assert.Equal(["Anthropic.Claude", "Google.Antigravity", "OpenAI.ChatGPT", "Anomaly.OpenCode.Desktop"],
             AppLibraryCatalog.All.Where(static a => a.Category == "IA").SelectMany(static a => a.WingetIds));
         Assert.Equal(["Microsoft.VisualStudioCode", "VSCodium.VSCodium", "Google.AntigravityIDE"],
             AppLibraryCatalog.All.Where(static a => a.Category == "IDE").SelectMany(static a => a.WingetIds));
@@ -160,11 +160,23 @@ public class ApplicationsTests
     }
 
     [Fact]
-    public void Library_PerUserInstallersRunAsUser_IconsAreHttps()
+    public void Library_PerUserInstallersRunAsUser_IconsAreBundled()
     {
-        Assert.Equal(["Spotify", "Claude", "Antigravity", "Visual Studio Code", "VSCodium", "Antigravity IDE"], AppLibraryCatalog.All.Where(static a => a.RunAsUser).Select(static a => a.Name));
-        Assert.All(AppLibraryCatalog.All.Where(static a => a.IconUrl is not null),
-            static a => Assert.StartsWith("https://", a.IconUrl, StringComparison.Ordinal));
+        Assert.Equal(["Spotify", "Claude", "Antigravity", "OpenCode Desktop", "Visual Studio Code", "VSCodium", "Antigravity IDE", "Equicord", "Vencord", "Spicetify"],
+            AppLibraryCatalog.All.Where(static a => a.RunAsUser).Select(static a => a.Name));
+        var root = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(root, "WinForge.slnx")))
+        {
+            root = Path.GetDirectoryName(root.TrimEnd(Path.DirectorySeparatorChar))!;
+        }
+
+        var icons = Path.Combine(root, "src", "WinForge.Studio", "Assets", "LibraryIcons");
+        Assert.All(AppLibraryCatalog.All, a =>
+        {
+            Assert.NotNull(a.IconUrl);
+            Assert.StartsWith("bundled:", a.IconUrl, StringComparison.Ordinal);
+            Assert.True(File.Exists(Path.Combine(icons, a.IconUrl["bundled:".Length..])), a.IconUrl);
+        });
     }
 
     [Fact]

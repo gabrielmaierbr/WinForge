@@ -7,6 +7,9 @@ public enum InstallerKind
 
     /// <summary>Pacote MSIX/APPX: provisionado para todos os usuários e registrado para o usuário conectado.</summary>
     Msix,
+
+    /// <summary>Programa portátil (sem instalador): copiado para Arquivos de Programas com atalho na Área de Trabalho.</summary>
+    Portable,
 }
 
 /// <summary>Tipo do instalador pela extensão do arquivo.</summary>

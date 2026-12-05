@@ -32,8 +32,27 @@ public sealed class InstallerExecutor(string logDirectory) : IPackageExecutor
         var workingDirectory = Path.GetDirectoryName(file)!;
         var stopwatch = Stopwatch.StartNew();
 
+        if (package.Type == InstallerKind.Portable)
+        {
+            // Portátil: só copia para Arquivos de Programas e cria o atalho na Área de Trabalho pública.
+            var code = await Task.Run(() => PortableInstaller.Install(file, package.Name,
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)), cancellationToken).ConfigureAwait(false);
+            return new PackageExecutionResult(code, stopwatch.Elapsed, null);
+        }
+
         if (package.Type == InstallerKind.Exe && package.RunAsUser)
         {
+            if (package.Prepare is { } prepare)
+            {
+                // Patch: antes, a preparação fixa (fecha o Discord/Spotify pelo PID etc.), também como o usuário.
+                var prepared = await RunPreparationAsync(prepare, workingDirectory, cancellationToken).ConfigureAwait(false);
+                if (prepared != 0)
+                {
+                    return new PackageExecutionResult(prepared, stopwatch.Elapsed, null);
+                }
+            }
+
             // Instalador que recusa administrador (ex.: Spotify): roda como o usuário conectado, sem elevação.
             var code = await UserProcessLauncher.RunAsync(file, package.Arguments, workingDirectory, cancellationToken).ConfigureAwait(false);
             return new PackageExecutionResult(code, stopwatch.Elapsed, null);
@@ -89,6 +108,19 @@ public sealed class InstallerExecutor(string logDirectory) : IPackageExecutor
         using var process = Process.Start(info) ?? throw new InvalidOperationException($"Não foi possível iniciar {package.Name}.");
         await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
         return new PackageExecutionResult(process.ExitCode, stopwatch.Elapsed, log);
+    }
+
+    /// <summary>Grava o script fixo em <c>%ProgramData%\WinForge\Scripts</c> (legível pelo usuário) e o roda como o usuário.</summary>
+    private static async Task<int> RunPreparationAsync(string prepare, string packageFolder, CancellationToken cancellationToken)
+    {
+        var scripts = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "WinForge", "Scripts");
+        Directory.CreateDirectory(scripts);
+        var script = Path.Combine(scripts, $"Patch-{prepare}.ps1");
+        await File.WriteAllTextAsync(script, PatchPreparation.ScriptFor(prepare), System.Text.Encoding.ASCII, cancellationToken).ConfigureAwait(false);
+        var powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+        return await UserProcessLauncher.RunAsync(powershell,
+            ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Source", packageFolder],
+            packageFolder, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

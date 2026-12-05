@@ -40,13 +40,14 @@ public static class PackagesManifestBuilder
                 SuccessExitCodes: [0],
                 RebootExitCodes: p.Kind == InstallerKind.Msi ? [3010, 1641] : p.Kind == InstallerKind.Msix ? [3010] : [],
                 RunAsUser: p.RunAsUser,
-                Stage: stage));
+                Stage: stage,
+                Prepare: p.Prepare));
         }
 
         return new PackagesManifest(PackagesManifest.CurrentSchemaVersion, deploymentId, packages);
     }
 
-    /// <summary>Pasta do usuário por último; da biblioteca, a categoria "Runtimes" vai primeiro.</summary>
+    /// <summary>Da biblioteca, "Runtimes" vai primeiro e "Patches" por último (depois até da pasta do usuário).</summary>
     public static InstallStage StageOf(InstallerPackage package)
     {
         ArgumentNullException.ThrowIfNull(package);
@@ -58,6 +59,11 @@ public static class PackagesManifestBuilder
         var app = AppLibraryCatalog.All.FirstOrDefault(a =>
             (package.WingetId is not null && a.WingetIds.Contains(package.WingetId, StringComparer.OrdinalIgnoreCase))
             || string.Equals(package.WingetId, DirectInstaller.SourceId(a.Id), StringComparison.OrdinalIgnoreCase));
-        return app?.Category == "Runtimes" ? InstallStage.Runtime : InstallStage.Program;
+        return app?.Category switch
+        {
+            "Runtimes" => InstallStage.Runtime,
+            "Patches" => InstallStage.Patch,
+            _ => InstallStage.Program,
+        };
     }
 }

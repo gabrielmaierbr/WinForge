@@ -11,10 +11,19 @@ public static class LibraryPackageFactory
 {
     private static readonly HashSet<string> Unsupported = new(StringComparer.OrdinalIgnoreCase)
     {
-        "zip", "portable", "pwa",
+        "zip", "pwa",
     };
 
-    public static bool IsSupported(string? installerType) => installerType is null || !Unsupported.Contains(installerType);
+    /// <summary>
+    /// Portátil é aceito (copiado com atalho, ou executado com argumentos fixos quando é patch);
+    /// zip só quando o item da biblioteca diz qual executável usar.
+    /// </summary>
+    public static bool IsSupported(string? installerType, LibraryApp? app = null) =>
+        installerType is null
+        || !Unsupported.Contains(installerType)
+        || (string.Equals(installerType, "zip", StringComparison.OrdinalIgnoreCase) && app?.ZipExecutable is not null);
+
+    public static bool IsPortable(string? installerType) => installerType is "portable" or "zip";
 
     public static InstallerPackage Create(
         LibraryApp app,
@@ -34,7 +43,15 @@ public static class LibraryPackageFactory
 
         IReadOnlyList<string> args;
         InstallMode mode;
-        if (isMsix)
+        var kind = isMsix ? InstallerKind.Msix : isMsi ? InstallerKind.Msi : InstallerKind.Exe;
+        if (IsPortable(type) && !isMsi && !isMsix)
+        {
+            // Patch: roda o portátil com argumentos fixos. Sem argumentos: só copia e cria o atalho.
+            kind = app.RunArguments is null ? InstallerKind.Portable : InstallerKind.Exe;
+            args = app.RunArguments ?? [];
+            mode = app.RunArguments is null ? InstallMode.Silent : InstallMode.Custom;
+        }
+        else if (isMsix)
         {
             args = [];
             mode = InstallMode.Silent;
@@ -66,9 +83,9 @@ public static class LibraryPackageFactory
             Id: PackageId.FromName(wingetId, takenIds),
             Name: name,
             Source: PackageSource.Library,
-            Kind: isMsix ? InstallerKind.Msix : isMsi ? InstallerKind.Msi : InstallerKind.Exe,
+            Kind: kind,
             MainFile: installerPath,
-            PackageFolder: isMsix ? packageFolder : null,
+            PackageFolder: isMsix || IsPortable(type) ? packageFolder : null,
             SizeBytes: sizeBytes,
             Mode: mode,
             Arguments: args,
@@ -76,7 +93,8 @@ public static class LibraryPackageFactory
             RequiresNetwork: app.RequiresNetwork,
             WingetId: wingetId,
             Signer: signer,
-            RunAsUser: app.RunAsUser && !isMsi && !isMsix);
+            RunAsUser: app.RunAsUser && kind == InstallerKind.Exe,
+            Prepare: app.RunArguments is null ? null : app.Prepare);
     }
 
     /// <summary>Pacote de um download direto já extraído (pasta inteira vai para a ISO).</summary>

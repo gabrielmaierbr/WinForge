@@ -32,4 +32,5 @@ public sealed record InstallerPackage(
     bool RequiresNetwork = false,
     string? WingetId = null,
     string? Signer = null,
-    bool RunAsUser = false);
+    bool RunAsUser = false,
+    string? Prepare = null);

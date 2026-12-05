@@ -44,7 +44,8 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
 
     public bool IsWindowsFeature => App.WindowsFeature is not null;
 
-    public string Subtitle => IsWindowsFeature ? "Recurso do Windows · sem download"
+    public string Subtitle => App.Requires is { } requires ? "Requer " + (AppLibraryCatalog.All.FirstOrDefault(a => a.Id == requires)?.Name ?? requires)
+        : IsWindowsFeature ? "Recurso do Windows · sem download"
         : App.Direct is not null ? "Download direto · " + App.Direct.Publisher
         : App.WingetIds.Count == 1 ? App.WingetIds[0] : $"{App.WingetIds.Count} pacotes";
 
@@ -68,6 +69,10 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
             + "Na ISO gerada, os arquivos vão para o disco junto com o resto: pode tirar o pendrive (ou usar Ventoy). No XML avulso, a mídia precisa continuar conectada."
         : App.Direct is null ? string.Join(Environment.NewLine, App.WingetIds) : App.Direct.Url)
         + (App.RequiresNetwork ? Environment.NewLine + "Precisa de internet durante a instalação." : string.Empty)
+        + (App.Requires is null ? string.Empty : Environment.NewLine + "Instalado por último, depois do programa que ele modifica.")
+        + (App.Excludes is { } ex ? Environment.NewLine + $"Não pode ir junto com {AppLibraryCatalog.All.FirstOrDefault(a => a.Id == ex)?.Name ?? ex}." : string.Empty)
+        + (App.Prepare == PatchPrepare.Discord ? Environment.NewLine + "Antes do patch, o Setup Center espera o Discord atualizar e o fecha pelo PID." : string.Empty)
+        + (App.Prepare == PatchPrepare.Spicetify ? Environment.NewLine + "Antes do patch, o Setup Center abre o Spotify uma vez e o fecha pelo PID. O comando spicetify fica no PATH do usuário (ex.: spicetify update)." : string.Empty)
         + (App.RunAsUser ? Environment.NewLine + "O instalador recusa administrador: o Setup Center o executa como o usuário conectado." : string.Empty)
         + (App.Unsupported is null ? string.Empty : Environment.NewLine + App.Unsupported);
 
@@ -85,6 +90,7 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
         "Utilitários" => SymbolRegular.Toolbox24,
         "IA" => SymbolRegular.Sparkle24,
         "IDE" => SymbolRegular.Code24,
+        "Patches" => SymbolRegular.Wrench24,
         _ => SymbolRegular.Apps24,
     };
 }
