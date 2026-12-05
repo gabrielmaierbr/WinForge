@@ -141,6 +141,9 @@ public class DebloatAndEditionHandlerTests
     {
         var result = Compiler.Compile(UnattendDocument.CreateEmpty(), new WinForgeProject());
 
-        Assert.Null(ComponentLocator.Find(result.Document!, Passes.WindowsPE, Components.Setup, "amd64"));
+        // O componente existe só para aceitar os termos de licença (OobeFeatureHandler).
+        var setup = ComponentLocator.Find(result.Document!, Passes.WindowsPE, Components.Setup, "amd64")!;
+        Assert.Null(setup.Element(U("ImageInstall")));
+        Assert.Null(setup.Element(U("UserData"))!.Element(U("ProductKey")));
     }
 }

@@ -7,6 +7,9 @@ namespace WinForge.Unattend.Scripts;
 /// <summary>
 /// Script do specialize que grava valores de registro planejados (perfil padrão carregado
 /// temporariamente, HKLM, tela de logon) e passos fixos. ASCII; log por valor.
+/// Valores <see cref="RegistryHive.CurrentUser"/> vão para um script por usuário em
+/// <c>%ProgramData%\WinForge\UserOnce</c>, chamado pelo RunOnce do perfil padrão no primeiro logon de cada
+/// usuário (HKCU dele, log em <c>%LOCALAPPDATA%\WinForge</c>), que reinicia o Explorer no fim.
 /// </summary>
 public static class RegistryScriptBuilder
 {
@@ -22,8 +25,24 @@ public static class RegistryScriptBuilder
         sb.AppendLine(CultureInfo.InvariantCulture, $"$log = Join-Path $logDir {Q(logFileName)}");
         sb.AppendLine("function Write-WfLog([string]$message) { ('{0:o} {1}' -f (Get-Date), $message) | Add-Content -Path $log -Encoding UTF8 }");
         sb.AppendLine();
+        var userEdits = edits.Where(static e => e.Hive == RegistryHive.CurrentUser).ToList();
+        if (userEdits.Count > 0)
+        {
+            var name = UserOnceName(logFileName);
+            sb.AppendLine("$userDir = Join-Path $env:ProgramData 'WinForge\\UserOnce'");
+            sb.AppendLine("New-Item -ItemType Directory -Force -Path $userDir | Out-Null");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"$userScript = Join-Path $userDir {Q(name + ".ps1")}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"$userRunOnceName = {Q(name)}");
+            sb.AppendLine("$userBody = @'");
+            sb.AppendLine(BuildUserScript(name, userEdits));
+            sb.AppendLine("'@");
+            sb.AppendLine("Set-Content -LiteralPath $userScript -Value $userBody -Encoding UTF8");
+            sb.AppendLine("Write-WfLog \"Script por usuario gravado: $userScript\"");
+            sb.AppendLine();
+        }
+
         sb.AppendLine("$edits = @(");
-        foreach (var e in edits)
+        foreach (var e in edits.Where(static e => e.Hive != RegistryHive.CurrentUser))
         {
             sb.AppendLine(CultureInfo.InvariantCulture, $"  @{{ Id = {Q(e.SettingId)}; Hive = {Q(e.Hive.ToString())}; Key = {Q(e.Key)}; Name = {Q(e.Name)}; Kind = {Q(e.Kind.ToString())}; Value = {Q(e.Value)} }}");
         }
@@ -36,7 +55,7 @@ public static class RegistryScriptBuilder
               LogonScreen = 'Registry::HKEY_USERS\.DEFAULT'
             }
 
-            $needsDefault = @($edits | Where-Object { $_.Hive -eq 'DefaultUser' }).Count -gt 0
+            $needsDefault = (@($edits | Where-Object { $_.Hive -eq 'DefaultUser' }).Count -gt 0) -or (Test-Path variable:userScript)
             if ($needsDefault) {
               $hive = Join-Path $env:SystemDrive 'Users\Default\NTUSER.DAT'
               & reg.exe load 'HKU\WinForgeDefault' $hive | Out-Null
@@ -61,6 +80,14 @@ public static class RegistryScriptBuilder
                 } catch {
                   Write-WfLog ("FALHA {0}: {1}\{2}\{3} - {4}" -f $e.Id, $e.Hive, $e.Key, $e.Name, $_.Exception.Message)
                 }
+              }
+              if (Test-Path variable:userScript) {
+                # RunOnce no perfil padrao: roda uma vez no primeiro logon de cada novo usuario.
+                $runOnce = 'Registry::HKEY_USERS\WinForgeDefault\Software\Microsoft\Windows\CurrentVersion\RunOnce'
+                if (-not (Test-Path -LiteralPath $runOnce)) { New-Item -Path $runOnce -Force | Out-Null }
+                $cmd = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $userScript + '"'
+                New-ItemProperty -LiteralPath $runOnce -Name $userRunOnceName -Value $cmd -PropertyType String -Force | Out-Null
+                Write-WfLog "RunOnce do perfil padrao: $userRunOnceName"
               }
             } finally {
               if ($needsDefault) {
@@ -162,6 +189,53 @@ public static class RegistryScriptBuilder
                 if ($aiTasks.Count -eq 0) { Write-WfLog 'Nenhuma tarefa de IA encontrada' }
                 """);
         }
+    }
+
+    /// <summary>Nome do script/RunOnce por usuário a partir do log (ex.: "Personalization.log" → "WinForgePersonalization").</summary>
+    public static string UserOnceName(string logFileName) =>
+        "WinForge" + string.Concat(Path.GetFileNameWithoutExtension(logFileName).Where(char.IsAsciiLetterOrDigit));
+
+    /// <summary>Script do primeiro logon (HKCU do próprio usuário). Valor padrão vazio pelo reg.exe, como o unattend-generator.</summary>
+    public static string BuildUserScript(string name, IReadOnlyList<RegistryEdit> edits)
+    {
+        ArgumentNullException.ThrowIfNull(edits);
+        var sb = new StringBuilder();
+        sb.AppendLine("$ErrorActionPreference = 'Continue'");
+        sb.AppendLine("$logDir = Join-Path $env:LOCALAPPDATA 'WinForge'");
+        sb.AppendLine("New-Item -ItemType Directory -Force -Path $logDir | Out-Null");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"$log = Join-Path $logDir {Q(name + ".log")}");
+        sb.AppendLine("function Write-WfLog([string]$message) { ('{0:o} {1}' -f (Get-Date), $message) | Add-Content -Path $log -Encoding UTF8 }");
+        sb.AppendLine("$edits = @(");
+        foreach (var e in edits)
+        {
+            sb.AppendLine(CultureInfo.InvariantCulture, $"  @{{ Id = {Q(e.SettingId)}; Key = {Q(e.Key)}; Name = {Q(e.Name)}; Kind = {Q(e.Kind.ToString())}; Value = {Q(e.Value)} }}");
+        }
+
+        sb.AppendLine(")");
+        sb.Append("""
+            foreach ($e in $edits) {
+              try {
+                if ($e.Name -eq '' -and $e.Kind -ne 'DWord') {
+                  & reg.exe add ('HKCU\' + $e.Key) /ve /d $e.Value /f | Out-Null
+                  if ($LASTEXITCODE -ne 0) { throw "reg.exe codigo $LASTEXITCODE" }
+                } else {
+                  $path = Join-Path 'Registry::HKEY_CURRENT_USER' $e.Key
+                  if (-not (Test-Path -LiteralPath $path)) { New-Item -Path $path -Force | Out-Null }
+                  $type = switch ($e.Kind) { 'DWord' { 'DWord' } 'ExpandText' { 'ExpandString' } default { 'String' } }
+                  $value = if ($e.Kind -eq 'DWord') { [int]$e.Value } else { [string]$e.Value }
+                  $valueName = if ($e.Name -eq '') { '(default)' } else { $e.Name }
+                  New-ItemProperty -LiteralPath $path -Name $valueName -Value $value -PropertyType $type -Force | Out-Null
+                }
+                Write-WfLog ("OK {0}: HKCU\{1}\{2} = {3}" -f $e.Id, $e.Key, $e.Name, $e.Value)
+              } catch {
+                Write-WfLog ("FALHA {0}: HKCU\{1}\{2} - {3}" -f $e.Id, $e.Key, $e.Name, $_.Exception.Message)
+              }
+            }
+            # Tema, menu classico e galeria so aparecem depois que o Explorer reler o registro (ele reabre sozinho).
+            Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId } | Stop-Process -Force
+            Write-WfLog 'Explorer reiniciado'
+            """);
+        return sb.ToString().Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
     }
 
     private static string Q(string value) => "'" + value.Replace("'", "''", StringComparison.Ordinal) + "'";

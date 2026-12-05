@@ -1766,5 +1766,18 @@
   "Baixar tudo": "Download all",
   "Marque os aplicativos e clique em Baixar tudo, no fim da página. Depois dos downloads, adicione instaladores da sua pasta se quiser e siga para a próxima etapa.": "Select the apps and click Download all at the bottom of the page. After the downloads, add installers from your own folder if you want and go to the next step.",
   "O resto já está na fila.": "The rest is already in the queue.",
-  "Downloads concluídos. Se quiser, adicione instaladores da sua pasta antes de seguir.": "Downloads finished. If you want, add installers from your own folder before moving on."
+  "Downloads concluídos. Se quiser, adicione instaladores da sua pasta antes de seguir.": "Downloads finished. If you want, add installers from your own folder before moving on.",
+  "Gerar ISO novamente": "Build ISO again",
+  "Controle de Conta de Usuário (UAC)": "User Account Control (UAC)",
+  "Sempre notificar": "Always notify",
+  "Notificar só quando apps tentarem fazer alterações": "Notify only when apps try to make changes",
+  "Notificar sem escurecer a área de trabalho": "Notify without dimming the desktop",
+  "Nunca notificar": "Never notify",
+  "Os mesmos níveis do controle deslizante do Windows. O UAC continua ligado; \"Nunca notificar\" eleva programas sem perguntar.": "The same levels as the Windows slider. UAC stays on; \"Never notify\" elevates programs without asking.",
+  "UAC sem avisos (programas são elevados sem perguntar)": "UAC without prompts (programs are elevated without asking)",
+  "Pular as perguntas de privacidade da instalação": "Skip the setup privacy questions",
+  "As respostas vêm das opções abaixo: localização, Localizar meu dispositivo, dados de diagnóstico, escrita à tinta e digitação, ofertas personalizadas. Também evita que as perguntas voltem antes da área de trabalho": "The answers come from the options below: location, Find my device, diagnostic data, inking and typing, tailored offers. Also keeps the questions from coming back before the desktop",
+  "Desativar o Localizar meu dispositivo": "Turn off Find my device",
+  "Pular a busca de atualizações durante a instalação (experimental)": "Skip the update check during setup (experimental)",
+  "A tela \"Verificando atualizações\" termina em segundos, sem baixar nada. O Windows Update volta ao normal no primeiro logon": "The \"Checking for updates\" screen ends in seconds without downloading anything. Windows Update goes back to normal at first sign-in"
 }

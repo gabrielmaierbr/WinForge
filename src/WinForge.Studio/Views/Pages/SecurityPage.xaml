@@ -58,6 +58,11 @@
                     ItemsSource="{x:Static vm:SecurityViewModel.MemoryIntegrityModes}" SelectedItem="{Binding MemoryIntegrity}" DisplayMemberPath="Label" />
           <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0"
                      Text="Desativar reduz a proteção contra código malicioso no kernel. Ativar pode bloquear drivers incompatíveis e exige reinício." />
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Controle de Conta de Usuário (UAC)" />
+          <ComboBox Width="460" HorizontalAlignment="Left"
+                    ItemsSource="{x:Static vm:SecurityViewModel.UacLevels}" SelectedItem="{Binding Uac}" DisplayMemberPath="Label" />
+          <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" TextWrapping="Wrap"
+                     Text="Os mesmos níveis do controle deslizante do Windows. O UAC continua ligado; &quot;Nunca notificar&quot; eleva programas sem perguntar." />
         </StackPanel>
       </Border>
 
@@ -141,6 +146,13 @@
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Privacidade" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SkipPrivacyQuestions}">
+            <StackPanel>
+              <TextBlock Text="Pular as perguntas de privacidade da instalação" />
+              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
+                         Text="As respostas vêm das opções abaixo: localização, Localizar meu dispositivo, dados de diagnóstico, escrita à tinta e digitação, ofertas personalizadas. Também evita que as perguntas voltem antes da área de trabalho" />
+            </StackPanel>
+          </CheckBox>
           <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableDiagnosticData}">
             <StackPanel>
               <TextBlock Text="Não enviar dados de diagnóstico opcionais" />
@@ -179,6 +191,7 @@
               <TextBlock Style="{StaticResource WfHint}" Text="Mapas, clima e o fuso horário automático deixam de usar a localização" />
             </StackPanel>
           </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFindMyDevice}" Content="Desativar o Localizar meu dispositivo" />
           <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableGameDvr}" Content="Desativar a gravação de jogos (Game DVR)" />
         </StackPanel>
       </Border>
@@ -200,6 +213,13 @@
             <StackPanel>
               <TextBlock Text="Impedir que o Windows reinicie sozinho após as atualizações" />
               <TextBlock Style="{StaticResource WfHint}" Text="Com alguém conectado, o reinício espera o usuário" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SkipSetupUpdates}">
+            <StackPanel>
+              <TextBlock Text="Pular a busca de atualizações durante a instalação (experimental)" />
+              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
+                         Text="A tela &quot;Verificando atualizações&quot; termina em segundos, sem baixar nada. O Windows Update volta ao normal no primeiro logon" />
             </StackPanel>
           </CheckBox>
           <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Otimização de Entrega" />

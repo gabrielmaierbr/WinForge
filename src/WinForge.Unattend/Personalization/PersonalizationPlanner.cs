@@ -33,7 +33,7 @@ public static class PersonalizationPlanner
 
         if (s.ClassicContextMenu)
         {
-            Add("explorer.classicMenu", DefaultUser,
+            Add("explorer.classicMenu", CurrentUser,
                 @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", string.Empty, Text, string.Empty);
         }
 
@@ -69,7 +69,7 @@ public static class PersonalizationPlanner
 
         if (s.HideExplorerGallery)
         {
-            Add("explorer.gallery", DefaultUser, @"Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "System.IsPinnedToNameSpaceTree", DWord, "0");
+            Add("explorer.gallery", CurrentUser, @"Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", "System.IsPinnedToNameSpaceTree", DWord, "0");
         }
 
         if (s.EmptyStartPins)
@@ -133,19 +133,22 @@ public static class PersonalizationPlanner
             Add("accessibility.stickyKeys", LogonScreen, @"Control Panel\Accessibility\StickyKeys", "Flags", Text, "506");
         }
 
-        // Cores (mesmos valores do unattend-generator de C. Schneegans). A cor de destaque e o papel de
+        // Cores (mesmos valores do unattend-generator de C. Schneegans). Tema e cor na barra vão no primeiro logon
+        // (HKCU): no perfil padrão o Windows os reescreve ao criar o perfil (testado no notebook em 2026-12-05).
+        // Menu clássico e galeria moram em Software\Classes (UsrClass.dat), que o perfil padrão não alcança.
+        // A cor de destaque e o papel de
         // parede sólido são aplicados no primeiro logon de cada usuário (ColorThemeFeatureHandler).
         const string personalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
         if (s.ColorTheme != ColorTheme.Preserve)
         {
             var light = s.ColorTheme == ColorTheme.Light ? "1" : "0";
-            Add("colors.systemTheme", DefaultUser, personalize, "SystemUsesLightTheme", DWord, light);
-            Add("colors.appsTheme", DefaultUser, personalize, "AppsUseLightTheme", DWord, light);
+            Add("colors.systemTheme", CurrentUser, personalize, "SystemUsesLightTheme", DWord, light);
+            Add("colors.appsTheme", CurrentUser, personalize, "AppsUseLightTheme", DWord, light);
         }
 
         if (s.AccentOnTaskbar)
         {
-            Add("colors.accentOnTaskbar", DefaultUser, personalize, "ColorPrevalence", DWord, "1");
+            Add("colors.accentOnTaskbar", CurrentUser, personalize, "ColorPrevalence", DWord, "1");
         }
 
         if (s.AccentOnTitleBars)

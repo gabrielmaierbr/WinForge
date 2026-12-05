@@ -28,6 +28,7 @@ public sealed class FeatureCompiler
         new ComputerFeatureHandler(),
         new DomainJoinFeatureHandler(),
         new WifiFeatureHandler(),
+        new OobeFeatureHandler(),
         new AccountsFeatureHandler(),
         new DebloatFeatureHandler(),
         new PersonalizationFeatureHandler(),

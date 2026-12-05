@@ -32,7 +32,6 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     private readonly IsoBuildPipeline _pipeline;
     private readonly IDialogService _dialogs;
     private readonly UsbViewModel _usb;
-    private readonly INavigationService _navigation;
     private CompileResult? _compiled;
     private CancellationTokenSource? _cts;
     private string? _lastSourceIso;
@@ -108,7 +107,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     private string? _lastOutput;
 
     public BuildIsoViewModel(ProjectSession session, AccountsViewModel accounts, IsoBuildPipeline pipeline, IDialogService dialogs, IToastService toast,
-        UsbViewModel usb, INavigationService navigation)
+        UsbViewModel usb)
     {
         _toast = toast;
         ArgumentNullException.ThrowIfNull(session);
@@ -117,7 +116,6 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         _pipeline = pipeline;
         _dialogs = dialogs;
         _usb = usb;
-        _navigation = navigation;
         session.PropertyChanged += (_, _) => OnPropertyChanged(nameof(ProjectName));
     }
 
@@ -131,9 +129,12 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Etapa opcional seguinte: gravar a ISO num pendrive.</summary>
-    [RelayCommand]
-    private void OpenUsb() => _navigation.Navigate(typeof(UsbPage));
+    /// <summary>Depois da primeira ISO o botão vira "Gerar ISO novamente" (o pendrive é o botão Próximo).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BuildLabel))]
+    private bool _hasBuilt;
+
+    public string BuildLabel => HasBuilt ? "Gerar ISO novamente" : "Gerar ISO";
 
     public ObservableCollection<string> Summary { get; } = [];
 
@@ -310,6 +311,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         {
             var result = await Task.Run(() => _pipeline.BuildAsync(request, new Progress<IsoBuildProgress>(OnProgress), _cts.Token)).ConfigureAwait(true);
             LastOutput = result.OutputFile;
+            HasBuilt = true;
             Status = null;
             _toast.Success("ISO gerada",
                 $"{result.OutputFile} · {result.SizeBytes / 1073741824d:N2} GB · {result.Duration:hh\\:mm\\:ss} · SHA-256 {result.Sha256}");

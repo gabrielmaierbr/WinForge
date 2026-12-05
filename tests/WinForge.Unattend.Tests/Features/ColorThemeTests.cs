@@ -14,11 +14,11 @@ public class ColorThemeTests
     private static WinForgeProject With(PersonalizationSettings p) => new() { Personalization = p };
 
     [Fact]
-    public void Plan_TemaEscuro_GravaPersonalizeNoPerfilPadrao()
+    public void Plan_TemaEscuro_GravaPersonalizeNoPrimeiroLogon()
     {
         var edits = PersonalizationPlanner.Plan(new PersonalizationSettings { ColorTheme = ColorTheme.Dark, AccentOnTitleBars = true });
 
-        Assert.Contains(edits, static e => e.Name == "SystemUsesLightTheme" && e.Value == "0" && e.Hive == RegistryHive.DefaultUser);
+        Assert.Contains(edits, static e => e.Name == "SystemUsesLightTheme" && e.Value == "0" && e.Hive == RegistryHive.CurrentUser);
         Assert.Contains(edits, static e => e.Name == "AppsUseLightTheme" && e.Value == "0");
         Assert.Contains(edits, static e => e.Key == @"Software\Microsoft\Windows\DWM" && e.Name == "ColorPrevalence" && e.Value == "1");
     }

@@ -2,7 +2,7 @@ namespace WinForge.Core.Security;
 
 /// <summary>
 /// Sistema, segurança, sugestões e Edge (docs/01 §4.4.7–4.4.8). Tudo desmarcado por padrão.
-/// Defender, UAC e firewall global nunca são alterados; o Windows Update pode ser configurado, nunca desativado (ADR-0029).
+/// Defender e firewall global nunca são alterados; o UAC só muda de nível (nunca desligado); o Windows Update pode ser configurado, nunca desativado (ADR-0029).
 /// </summary>
 public sealed record SecuritySettings
 {
@@ -121,6 +121,24 @@ public sealed record SecuritySettings
     /// <summary>Tarefas agendadas da IA (Recall) desativadas e página "Componentes de IA" oculta nas Configurações.</summary>
     public bool RemoveAiExtras { get; init; }
 
+    /// <summary>Nível do UAC (controle deslizante); o UAC continua ligado em qualquer nível.</summary>
+    public UacLevel Uac { get; init; }
+
+    /// <summary>
+    /// Responde as perguntas de privacidade da instalação (OOBE, ProtectYourPC = 3) e não as repete no primeiro
+    /// logon (DisablePrivacyExperience). Os itens de privacidade marcados também são gravados no registro.
+    /// </summary>
+    public bool SkipPrivacyQuestions { get; init; }
+
+    /// <summary>"Localizar meu dispositivo" desligado.</summary>
+    public bool DisableFindMyDevice { get; init; }
+
+    /// <summary>
+    /// Durante a instalação, o Windows Update aponta para um endereço local e a busca falha logo (sem baixar nada).
+    /// O primeiro logon desfaz isso antes da área de trabalho. Experimental.
+    /// </summary>
+    public bool SkipSetupUpdates { get; init; }
+
     public bool IsEmpty => this == None;
 
     /// <summary>Opções escolhidas que reduzem a proteção (exigem aviso e confirmação na revisão).</summary>
@@ -145,6 +163,11 @@ public sealed record SecuritySettings
         if (PreventDeviceEncryption)
         {
             list.Add("Criptografia automática do dispositivo impedida");
+        }
+
+        if (Uac == UacLevel.NeverNotify)
+        {
+            list.Add("UAC sem avisos (programas são elevados sem perguntar)");
         }
 
         if (MemoryIntegrity == MemoryIntegrityMode.Disable)

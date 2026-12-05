@@ -90,23 +90,23 @@
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Visibility="{Binding IsBuilding, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="{Binding StageText}" />
           <ProgressBar Margin="0,6,0,0" Height="6" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}" IsIndeterminate="{Binding IsIndeterminate}" />
         </StackPanel>
-        <ui:Button Grid.Column="1" Margin="0,0,8,0" Content="Cancelar" Command="{Binding CancelCommand}"
+        <!-- LastOutput volta a nulo ao começar uma nova geração: o botão some junto com o Gerar. -->
+        <ui:Button Grid.Column="1" Margin="0,0,8,0" Content="Abrir pasta da ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenOutputFolderCommand}"
+                   Visibility="{Binding LastOutput, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
+        <ui:Button Grid.Column="2" Content="Cancelar" Command="{Binding CancelCommand}"
                    Visibility="{Binding IsBuilding, Converter={StaticResource BoolToVis}}" />
-        <ui:Button Grid.Column="2" Appearance="Primary" MinWidth="160" Content="Gerar ISO" Icon="{ui:SymbolIcon ArrowExportLtr24}" Command="{Binding BuildCommand}" />
+        <ui:Button Grid.Column="3" Appearance="Primary" MinWidth="160" Content="{Binding BuildLabel}" Icon="{ui:SymbolIcon ArrowExportLtr24}" Command="{Binding BuildCommand}"
+                   Visibility="{Binding IsIdle, Converter={StaticResource BoolToVis}}" />
       </Grid>
 
       <ui:InfoBar Margin="0,16,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
                   Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
-      <StackPanel Margin="0,8,0,0" Orientation="Horizontal"
-                  Visibility="{Binding LastOutput, Converter={x:Static controls:NotNullToVisibility.Instance}}">
-        <ui:Button Content="Abrir pasta da ISO" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenOutputFolderCommand}" />
-        <ui:Button Margin="8,0,0,0" Content="Criar pendrive" Icon="{ui:SymbolIcon UsbStick24}" Command="{Binding OpenUsbCommand}" />
-      </StackPanel>
 
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Salvar projeto" />
       <Border Style="{StaticResource WfCard}">

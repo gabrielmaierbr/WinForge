@@ -61,6 +61,10 @@ public sealed partial class SecurityViewModel : ObservableObject
     [ObservableProperty] private bool _disableEdgeDefaultBrowserPrompt;
     [ObservableProperty] private bool _removeAiExtras;
     [ObservableProperty] private ChoiceOption<SysMainMode> _sysMain;
+    [ObservableProperty] private ChoiceOption<UacLevel> _uac;
+    [ObservableProperty] private bool _skipPrivacyQuestions;
+    [ObservableProperty] private bool _disableFindMyDevice;
+    [ObservableProperty] private bool _skipSetupUpdates;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUseLatestUpdates), nameof(IsSecurityOnlyOnHome))]
@@ -90,6 +94,7 @@ public sealed partial class SecurityViewModel : ObservableObject
         _updatePolicy = UpdatePolicies[0];
         _deliveryOptimization = DeliveryModes[0];
         _sysMain = SysMainModes[0];
+        _uac = UacLevels[0];
         session.ProjectReplaced += (_, _) => Load();
         session.PropertyChanged += (_, e) =>
         {
@@ -131,6 +136,16 @@ public sealed partial class SecurityViewModel : ObservableObject
         new(DeliveryOptimizationMode.LocalNetwork, "Somente PCs da rede local"),
         new(DeliveryOptimizationMode.LocalAndInternet, "PCs da rede local e da internet"),
         new(DeliveryOptimizationMode.Disabled, "Desativada (baixar só da Microsoft)"),
+    ];
+
+    /// <summary>Os quatro níveis do controle deslizante do Windows; o UAC nunca é desligado.</summary>
+    public static IReadOnlyList<ChoiceOption<UacLevel>> UacLevels { get; } =
+    [
+        new(UacLevel.Preserve, "Não alterar (padrão do Windows)"),
+        new(UacLevel.AlwaysNotify, "Sempre notificar"),
+        new(UacLevel.Default, "Notificar só quando apps tentarem fazer alterações"),
+        new(UacLevel.NoDimming, "Notificar sem escurecer a área de trabalho"),
+        new(UacLevel.NeverNotify, "Nunca notificar"),
     ];
 
     public static IReadOnlyList<ChoiceOption<SysMainMode>> SysMainModes { get; } =
@@ -197,6 +212,10 @@ public sealed partial class SecurityViewModel : ObservableObject
         DisableEdgeDefaultBrowserPrompt = DisableEdgeDefaultBrowserPrompt,
         RemoveAiExtras = RemoveAiExtras,
         SysMain = SysMain.Value,
+        Uac = Uac.Value,
+        SkipPrivacyQuestions = SkipPrivacyQuestions,
+        DisableFindMyDevice = DisableFindMyDevice,
+        SkipSetupUpdates = SkipSetupUpdates,
     };
 
     private void Push()
@@ -260,6 +279,10 @@ public sealed partial class SecurityViewModel : ObservableObject
         DisableEdgeDefaultBrowserPrompt = s.DisableEdgeDefaultBrowserPrompt;
         RemoveAiExtras = s.RemoveAiExtras;
         SysMain = SysMainModes.First(o => o.Value == s.SysMain);
+        Uac = UacLevels.First(o => o.Value == s.Uac);
+        SkipPrivacyQuestions = s.SkipPrivacyQuestions;
+        DisableFindMyDevice = s.DisableFindMyDevice;
+        SkipSetupUpdates = s.SkipSetupUpdates;
         IsHomeEdition = _session.Project.Target.Edition?.StartsWith("Core", StringComparison.OrdinalIgnoreCase) == true;
         _loading = false;
         Refresh(s);

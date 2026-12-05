@@ -113,7 +113,7 @@ public class ThirdPartyExtrasTests
     {
         var edits = PersonalizationPlanner.Plan(new PersonalizationSettings { HideExplorerGallery = true, EmptyStartPins = true });
 
-        Assert.Contains(edits, static e => e is { SettingId: "explorer.gallery", Name: "System.IsPinnedToNameSpaceTree", Value: "0", Hive: RegistryHive.DefaultUser });
+        Assert.Contains(edits, static e => e is { SettingId: "explorer.gallery", Name: "System.IsPinnedToNameSpaceTree", Value: "0", Hive: RegistryHive.CurrentUser });
         Assert.Contains(edits, static e => e is { SettingId: "start.emptyPins", Name: "ConfigureStartPins", Value: """{"pinnedList":[]}""" });
     }
 

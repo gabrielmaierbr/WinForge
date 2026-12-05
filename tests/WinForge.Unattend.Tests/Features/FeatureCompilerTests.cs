@@ -43,7 +43,15 @@ public class FeatureCompilerTests
         var result = Compiler.Compile(source, new WinForgeProject { ComputerName = ComputerNameSettings.Preserve });
 
         Assert.True(result.Succeeded);
-        Assert.True(XNode.DeepEquals(source.Xml.Root, result.Document!.Xml.Root));
+        // Única adição fixa: aceitar os termos de licença (windowsPE) e esconder a página deles (oobeSystem).
+        var root = new XElement(result.Document!.Xml.Root!);
+        var eula = root.Elements(U("settings"))
+            .Where(static s => (string?)s.Attribute("pass") is Passes.WindowsPE or Passes.OobeSystem)
+            .ToList();
+        Assert.Equal(["AcceptEula", "HideEULAPage"],
+            eula.SelectMany(static s => s.Descendants().Where(static d => !d.HasElements)).Select(static d => d.Name.LocalName).Order());
+        eula.ForEach(static s => s.Remove());
+        Assert.True(XNode.DeepEquals(source.Xml.Root, root));
     }
 
     [Fact]

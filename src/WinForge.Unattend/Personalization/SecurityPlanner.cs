@@ -1,4 +1,5 @@
 using WinForge.Core.Security;
+using WinForge.Unattend.Features;
 using static WinForge.Unattend.Personalization.RegistryHive;
 using static WinForge.Unattend.Personalization.RegistryValueKind;
 
@@ -53,6 +54,46 @@ public static class SecurityPlanner
         if (s.PreventDeviceEncryption)
         {
             Add("security.deviceEncryption", Machine, @"SYSTEM\CurrentControlSet\Control\BitLocker", "PreventDeviceEncryption", DWord, "1");
+        }
+
+        if (s.Uac != UacLevel.Preserve)
+        {
+            // Mesmos valores do controle deslizante do Windows; EnableLUA fica 1 (o UAC nunca é desligado).
+            const string system = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System";
+            var (consent, secure) = s.Uac switch
+            {
+                UacLevel.AlwaysNotify => ("2", "1"),
+                UacLevel.Default => ("5", "1"),
+                UacLevel.NoDimming => ("5", "0"),
+                _ => ("0", "0"),
+            };
+            Add("security.uac", Machine, system, "EnableLUA", DWord, "1");
+            Add("security.uac", Machine, system, "ConsentPromptBehaviorAdmin", DWord, consent);
+            Add("security.uac", Machine, system, "PromptOnSecureDesktop", DWord, secure);
+        }
+
+        if (s.SkipPrivacyQuestions)
+        {
+            // ProtectYourPC = 3 vai no XML (oobeSystem); isto evita a 2ª rodada de perguntas no primeiro logon.
+            Add("privacy.skipQuestions", Machine, @"SOFTWARE\Policies\Microsoft\Windows\OOBE", "DisablePrivacyExperience", DWord, "1");
+        }
+
+        if (s.DisableFindMyDevice)
+        {
+            Add("privacy.findMyDevice", Machine, @"SOFTWARE\Policies\Microsoft\FindMyDevice", "AllowFindMyDevice", DWord, "0");
+            Add("privacy.findMyDevice", Machine, @"SOFTWARE\Microsoft\Settings\FindMyDevice", "LocationSyncEnabled", DWord, "0");
+        }
+
+        if (s.SkipSetupUpdates)
+        {
+            // Busca do OOBE falha logo num endereço local; o primeiro logon (FirstLogonCommands) remove estes valores.
+            const string wuPolicy = @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
+            foreach (var name in SetupUpdatesBlock.ServerValues)
+            {
+                Add("updates.skipSetup", Machine, wuPolicy, name, Text, SetupUpdatesBlock.LocalServer);
+            }
+
+            Add("updates.skipSetup", Machine, wuPolicy + @"\AU", "UseWUServer", DWord, "1");
         }
 
         if (s.MemoryIntegrity != MemoryIntegrityMode.Preserve)
@@ -144,13 +185,13 @@ public static class SecurityPlanner
 
         if (s.DisableInkingTypingImprovement)
         {
-            Add("privacy.inking", DefaultUser, @"Software\Microsoft\Input\TIPC", "Enabled", DWord, "0");
+            Add("privacy.inking", CurrentUser, @"Software\Microsoft\Input\TIPC", "Enabled", DWord, "0");
             Add("privacy.inking", Machine, @"SOFTWARE\Policies\Microsoft\Windows\TextInput", "AllowLinguisticDataCollection", DWord, "0");
         }
 
         if (s.DisableTailoredExperiences)
         {
-            Add("privacy.tailored", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", DWord, "0");
+            Add("privacy.tailored", CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", DWord, "0");
             Add("privacy.tailored", DefaultUser, @"Software\Policies\Microsoft\Windows\CloudContent", "DisableTailoredExperiencesWithDiagnosticData", DWord, "1");
         }
 

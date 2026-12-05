@@ -91,10 +91,13 @@ public sealed class ColorThemeFeatureHandler : IFeatureHandler
                 New-ItemProperty -Path $accentKey -Name AccentColorMenu -Value $accent -PropertyType DWord -Force | Out-Null
                 New-ItemProperty -Path $accentKey -Name StartColorMenu -Value $accent -PropertyType DWord -Force | Out-Null
                 $palette = (Get-ItemProperty -Path $accentKey -Name AccentPalette).AccentPalette
-                if ($palette -and $palette.Length -ge 24) {
-                  for ($i = 0; $i -lt 4; $i++) { $palette[20 + $i] = $rgba[$i] }
-                  New-ItemProperty -Path $accentKey -Name AccentPalette -Value $palette -PropertyType Binary -Force | Out-Null
+                if (-not $palette -or $palette.Length -lt 32) {
+                  # Perfil novo ainda sem paleta: 8 tons iguais à cor escolhida (o Windows recalcula ao abrir Cores).
+                  $palette = [byte[]]::new(32)
+                  for ($j = 0; $j -lt 8; $j++) { for ($i = 0; $i -lt 4; $i++) { $palette[$j * 4 + $i] = $rgba[$i] } }
                 }
+                for ($i = 0; $i -lt 4; $i++) { $palette[20 + $i] = $rgba[$i] }
+                New-ItemProperty -Path $accentKey -Name AccentPalette -Value ([byte[]]$palette) -PropertyType Binary -Force | Out-Null
                 $dwm = 'HKCU:\Software\Microsoft\Windows\DWM'
                 if (-not (Test-Path $dwm)) { New-Item -Path $dwm -Force | Out-Null }
                 New-ItemProperty -Path $dwm -Name AccentColor -Value $accent -PropertyType DWord -Force | Out-Null
