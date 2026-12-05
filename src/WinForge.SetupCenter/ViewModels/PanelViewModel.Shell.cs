@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinForge.Core.Shell;
 using WinForge.Windows.Shell;
+using WinForge.Core.Text;
 
 namespace WinForge.SetupCenter.ViewModels;
 
@@ -103,7 +104,7 @@ public sealed partial class PanelViewModel
         var defaults = DefaultAppRows.Count(static r => r.Selected.App is not null);
         ShellSummary = PinRows.Count == 0
             ? "Nenhum atalho de programa encontrado no Menu Iniciar"
-            : $"{PinRows.Count} programas · {taskbar} na barra de tarefas · {start} no Iniciar · {defaults} padrão(ões) escolhido(s)";
+            : Plural.Count(PinRows.Count, "programa", "programas") + $" · {taskbar} na barra de tarefas · {start} no Iniciar · " + Plural.Count(defaults, "padrão escolhido", "padrões escolhidos", "nenhum padrão escolhido");
         if (taskbar > ShellDefaultsRules.MaxTaskbarPins)
         {
             ShellMessageKind = "warn";

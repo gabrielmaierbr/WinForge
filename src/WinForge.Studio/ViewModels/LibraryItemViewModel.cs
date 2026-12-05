@@ -64,7 +64,8 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
 
     public SymbolRegular Icon => CategoryIcon(App.Category);
 
-    public string ToolTipText => (IsWindowsFeature ? "Instalado da pasta sources\\sxs da própria ISO durante a instalação, sem internet. Não precisa baixar."
+    public string ToolTipText => (IsWindowsFeature ? "Instalado da pasta sources\\sxs da própria ISO durante a instalação, sem internet. Não precisa baixar." + Environment.NewLine
+            + "Na ISO gerada, os arquivos vão para o disco junto com o resto: pode tirar o pendrive (ou usar Ventoy). No XML avulso, a mídia precisa continuar conectada."
         : App.Direct is null ? string.Join(Environment.NewLine, App.WingetIds) : App.Direct.Url)
         + (App.RequiresNetwork ? Environment.NewLine + "Precisa de internet durante a instalação." : string.Empty)
         + (App.RunAsUser ? Environment.NewLine + "O instalador recusa administrador: o Setup Center o executa como o usuário conectado." : string.Empty)

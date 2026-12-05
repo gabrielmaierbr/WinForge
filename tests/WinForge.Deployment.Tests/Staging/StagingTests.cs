@@ -161,6 +161,31 @@ public sealed class StagingTests : IDisposable
         Assert.Equal(OemPayloadBuilder.MeasureFolder(a) + OemPayloadBuilder.MeasureFolder(b), OemPayloadBuilder.MeasureFolders([a, b]));
     }
 
+    [Fact]
+    public void CopyNetFx3Source_MediaWithCab_CopiesSxsIntoPayload()
+    {
+        Touch(@"stage\sources\sxs\microsoft-windows-netfx3-ondemand-package~31bf3856ad364e35~amd64~~.cab", "cab");
+        Touch(@"stage\sources\sxs\pt-br\lp.cab", "lp");
+        var stage = Path.Combine(_dir, "stage");
+
+        var bytes = OemPayloadBuilder.CopyNetFx3Source(stage, CancellationToken.None);
+
+        var target = Path.Combine(stage, OemPayload.MediaRoot, OemPayload.NetFx3Source);
+        Assert.Equal(5, bytes);
+        Assert.True(File.Exists(Path.Combine(target, "microsoft-windows-netfx3-ondemand-package~31bf3856ad364e35~amd64~~.cab")));
+        Assert.True(File.Exists(Path.Combine(target, "pt-br", "lp.cab")));
+    }
+
+    [Fact]
+    public void CopyNetFx3Source_MediaWithoutCab_CopiesNothing()
+    {
+        Touch(@"stage\sources\sxs\other.cab");
+        var stage = Path.Combine(_dir, "stage");
+
+        Assert.Equal(0, OemPayloadBuilder.CopyNetFx3Source(stage, CancellationToken.None));
+        Assert.False(Directory.Exists(Path.Combine(stage, OemPayload.MediaRoot, OemPayload.NetFx3Source)));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_dir))

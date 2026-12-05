@@ -7,6 +7,7 @@ using WinForge.Core.Drivers;
 using WinForge.Core.Applications;
 using WinForge.Core.Contracts;
 using WinForge.Core.Deployment;
+using WinForge.Core.Text;
 
 namespace WinForge.SetupCenter.Services;
 
@@ -341,7 +342,7 @@ public static class DemoData
 
         public IReadOnlyList<WinForge.Application.Network.SystemChangeResult> Apply(IReadOnlyList<string> taskbar, IReadOnlyList<string> start,
             IReadOnlyList<WinForge.Core.Shell.DefaultAppChoice> defaults) =>
-            [new(true, 0, $"Simulado: {taskbar.Count} na barra, {start.Count} no Iniciar, {defaults.Count} padrão(ões)")];
+            [new(true, 0, $"Simulado: {taskbar.Count} na barra, {start.Count} no Iniciar, {Plural.Count(defaults.Count, "padrão", "padrões")}")];
     }
 
     /// <summary>Windows Update simulado: duas rodadas, a primeira pede reinício.</summary>

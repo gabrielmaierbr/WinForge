@@ -128,6 +128,9 @@ public class ThirdPartyExtrasTests
         Assert.Contains("/FeatureName:NetFx3", NetFx3FeatureHandler.BuildScript(), StringComparison.Ordinal);
         Assert.Contains("/LimitAccess", NetFx3FeatureHandler.BuildScript(), StringComparison.Ordinal);
         Assert.Contains(@"sources\sxs", NetFx3FeatureHandler.BuildScript(), StringComparison.Ordinal);
+        // Cópia no disco primeiro: com Ventoy a mídia some depois do 1º reinício.
+        Assert.True(NetFx3FeatureHandler.BuildScript().IndexOf(@"WinForgeDeployment\sxs", StringComparison.Ordinal)
+            < NetFx3FeatureHandler.BuildScript().IndexOf("Get-PSDrive", StringComparison.Ordinal));
         Assert.NotNull(asset);
     }
 

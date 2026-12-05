@@ -10,6 +10,7 @@ using WinForge.Windows.Drivers;
 using WinForge.Windows.Security;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using WinForge.Core.Text;
 
 namespace WinForge.Drivers.ViewModels;
 
@@ -170,7 +171,7 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
                 Drivers.Add(row);
             }
 
-            InventoryText = $"{DriverModelMatch.DisplayName(_inventory.Manufacturer, _inventory.Model)} · {Drivers.Count} drivers de terceiros em uso";
+            InventoryText = $"{DriverModelMatch.DisplayName(_inventory.Manufacturer, _inventory.Model)} · {Plural.Count(Drivers.Count, "driver de terceiros em uso", "drivers de terceiros em uso")}";
             OnPropertyChanged(nameof(HasDrivers));
             BackupCommand.NotifyCanExecuteChanged();
         }
@@ -224,7 +225,7 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
             }
             else
             {
-                ShowBackup($"{manifest.Packages.Count} drivers salvos em {target}", "ok");
+                ShowBackup($"{Plural.Count(manifest.Packages.Count, "driver salvo", "drivers salvos")} em {target}", "ok");
             }
         }
         catch (OperationCanceledException)

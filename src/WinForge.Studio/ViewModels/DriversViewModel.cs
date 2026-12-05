@@ -9,6 +9,7 @@ using WinForge.Studio.Models;
 using WinForge.Studio.Services;
 using WinForge.Windows.Drivers;
 using Wpf.Ui.Controls;
+using WinForge.Core.Text;
 
 namespace WinForge.Studio.ViewModels;
 
@@ -125,7 +126,7 @@ public sealed partial class DriversViewModel : ObservableObject
                 Drivers.Add(row);
             }
 
-            InventorySummary = $"{DriverModelMatch.DisplayName(_inventory.Manufacturer, _inventory.Model)} · Windows build {_inventory.WindowsBuild} · {Drivers.Count} drivers de terceiros em uso";
+            InventorySummary = $"{DriverModelMatch.DisplayName(_inventory.Manufacturer, _inventory.Model)} · Windows build {_inventory.WindowsBuild} · {Plural.Count(Drivers.Count, "driver de terceiros em uso", "drivers de terceiros em uso")}";
             OnPropertyChanged(nameof(HasDrivers));
             OnPropertyChanged(nameof(SelectionText));
         }
@@ -186,7 +187,7 @@ public sealed partial class DriversViewModel : ObservableObject
             else
             {
                 Status = null;
-                _toast.Success("Backup concluído", $"{manifest.Packages.Count} drivers salvos em {target}.");
+                _toast.Success("Backup concluído", $"{Plural.Count(manifest.Packages.Count, "driver salvo", "drivers salvos")} em {target}.");
             }
         }
         catch (OperationCanceledException)
@@ -346,7 +347,7 @@ public sealed partial class IncludedBackupViewModel(string folder) : ObservableO
     {
         ArgumentNullException.ThrowIfNull(check);
         var m = check.Manifest;
-        Summary = $"{DriverModelMatch.DisplayName(m.Manufacturer, m.Model)} · {m.Packages.Count} drivers · {check.TotalBytes / 1048576d:N0} MB · feito em {m.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
+        Summary = $"{DriverModelMatch.DisplayName(m.Manufacturer, m.Model)} · {Plural.Count(m.Packages.Count, "driver", "drivers")} · {check.TotalBytes / 1048576d:N0} MB · feito em {m.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
         Problems = check.IsValid ? null : string.Join(Environment.NewLine, check.Problems.Take(5));
     }
 }

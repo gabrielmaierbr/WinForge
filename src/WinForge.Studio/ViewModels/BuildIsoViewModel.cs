@@ -16,6 +16,7 @@ using WinForge.Unattend.Personalization;
 using WinForge.Unattend.Xml;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using WinForge.Core.Text;
 
 namespace WinForge.Studio.ViewModels;
 
@@ -225,12 +226,12 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         Summary.Add($"Idioma e teclado: {(project.Locale.Mode == ChoiceMode.Custom ? $"{project.Locale.UiLanguage} · {string.Join(", ", project.Locale.InputLocales)}" : "não alterar")}");
         Summary.Add($"Contas: {project.Accounts.Mode switch
         {
-            AccountCreationMode.Predefined => $"{project.Accounts.Accounts.Count} conta(s) predefinida(s)",
+            AccountCreationMode.Predefined => Plural.Count(project.Accounts.Accounts.Count, "conta predefinida", "contas predefinidas", "nenhuma conta predefinida"),
             AccountCreationMode.OfflineInteractive => "conta local offline",
             _ => "padrão (conta Microsoft na instalação)",
         }}");
-        Summary.Add($"Personalização: {PersonalizationPlanner.Plan(project.Personalization).Count} ajuste(s) · Segurança e sistema: {SecurityPlanner.Plan(project.Security).Edits.Count} ajuste(s)");
-        Summary.Add($"Debloat: {project.Debloat.SelectedIds.Count} item(ns)");
+        Summary.Add("Personalização: " + Plural.Count(PersonalizationPlanner.Plan(project.Personalization).Count, "ajuste", "ajustes", "nenhum ajuste") + " · Segurança e sistema: " + Plural.Count(SecurityPlanner.Plan(project.Security).Edits.Count, "ajuste", "ajustes", "nenhum ajuste"));
+        Summary.Add("Debloat: " + Plural.Count(project.Debloat.SelectedIds.Count, "item", "itens", "nenhum item"));
         Summary.Add($"Aplicativos na fila: {queue.Count} ({PackageRowViewModel.FormatSize(queue.Sum(static p => p.SizeBytes))})");
         Summary.Add(project.Drivers.Folders.Count switch { 0 => "Backup de drivers: não incluído", 1 => "Backup de drivers: incluído (restauração opcional no Setup Center)", var n => $"Backups de drivers: {n} computadores (o Setup Center escolhe o deste computador)" });
         Summary.Add(project.DomainJoin.JoinsDuringSetup ? $"Domínio: ingressar em {project.DomainJoin.Domain} na instalação" : "Domínio: configurar depois");
@@ -240,7 +241,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         }
 
         Summary.Add(project.Accounts.StoresPasswordsInMedia || project.DomainJoin.JoinsDuringSetup
-            ? "A ISO vai conter senha(s), sem criptografia: guarde-a em local seguro"
+            ? "As senhas definidas vão na ISO sem criptografia: guarde-a em local seguro"
             : "Suas informações não são compartilhadas e nem salvas na ISO");
     }
 

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using WinForge.Core.Text;
 
 namespace WinForge.Core.Maintenance;
 
@@ -74,7 +75,7 @@ public static class UpdateRunRules
         {
             UpdateNext.Done => state.InstalledTotal == 0
                 ? "O Windows está atualizado"
-                : $"Concluído: {state.InstalledTotal} atualização(ões) instalada(s) em {state.Round} rodada(s)" + (state.FailedTotal > 0 ? $", {state.FailedTotal} com falha" : string.Empty),
+                : "Concluído: " + Plural.Count(state.InstalledTotal, "atualização instalada", "atualizações instaladas") + " em " + Plural.Count(state.Round, "rodada", "rodadas") + (state.FailedTotal > 0 ? $", {state.FailedTotal} com falha" : string.Empty),
             UpdateNext.SearchAgain => $"Rodada {state.Round} concluída. Procurando de novo…",
             UpdateNext.Reboot => $"Rodada {state.Round} concluída. O Windows precisa reiniciar para continuar",
             _ => state.Round >= MaxRounds

@@ -149,6 +149,35 @@ public static class OemPayloadBuilder
         return manifest;
     }
 
+    /// <summary>
+    /// Copia <c>sources\sxs</c> da mídia já preparada para dentro do payload, que o Windows Setup leva ao disco
+    /// antes do 1º reinício. Assim o .NET 3.5 instala no specialize mesmo sem o pendrive (ou com Ventoy).
+    /// Devolve os bytes copiados; 0 quando a mídia não tem o pacote do NetFx3.
+    /// </summary>
+    public static long CopyNetFx3Source(string stagingRoot, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(stagingRoot);
+        var sxs = Path.Combine(stagingRoot, "sources", "sxs");
+        if (!Directory.Exists(sxs) || !Directory.EnumerateFiles(sxs, "*netfx3*.cab").Any())
+        {
+            return 0;
+        }
+
+        var target = SafeCombine(Path.Combine(stagingRoot, OemPayload.MediaRoot), OemPayload.NetFx3Source);
+        long bytes = 0;
+        foreach (var file in new DirectoryInfo(sxs).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var destination = Path.Combine(target, Path.GetRelativePath(sxs, file.FullName));
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(file.FullName, destination, overwrite: true);
+            File.SetAttributes(destination, FileAttributes.Normal);
+            bytes += file.Length;
+        }
+
+        return bytes;
+    }
+
     private static async Task<ManifestFile> CopyAndHashAsync(string source, string target, string root, CancellationToken ct)
     {
         using var sha = SHA256.Create();

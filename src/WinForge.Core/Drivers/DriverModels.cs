@@ -1,4 +1,5 @@
 using WinForge.Core.Deployment;
+using WinForge.Core.Text;
 
 namespace WinForge.Core.Drivers;
 
@@ -71,7 +72,7 @@ public sealed record DriversSettings(string? BackupFolder, IReadOnlyList<string>
 public sealed record DriverBackupEntry(string Folder, DriverBackupManifest Manifest)
 {
     public string Label =>
-        $"{DriverModelMatch.DisplayName(Manifest.Manufacturer, Manifest.Model)} · {Manifest.Packages.Count} drivers · feito em {Manifest.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
+        $"{DriverModelMatch.DisplayName(Manifest.Manufacturer, Manifest.Model)} · {Plural.Count(Manifest.Packages.Count, "driver", "drivers")} · feito em {Manifest.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
 }
 
 public enum DriverRestoreStatus

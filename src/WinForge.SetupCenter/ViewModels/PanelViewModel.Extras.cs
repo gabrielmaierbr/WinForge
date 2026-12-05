@@ -9,6 +9,7 @@ using WinForge.Application.Network;
 using WinForge.Core.Diagnostics;
 using WinForge.Core.Network;
 using WinForge.Windows.Network;
+using WinForge.Core.Text;
 
 namespace WinForge.SetupCenter.ViewModels;
 
@@ -68,7 +69,7 @@ public sealed partial class PanelViewModel
                 PendingUpdates.Add(u);
             }
 
-            var count = scan.Updates.Count == 0 ? "Nenhuma atualização pendente" : $"{scan.Updates.Count} atualização(ões) disponível(is)";
+            var count = Plural.Count(scan.Updates.Count, "atualização disponível", "atualizações disponíveis", "Nenhuma atualização disponível");
             var last = scan.LastInstall is { } l ? $" · última instalada em {l.ToLocalTime():dd/MM/yyyy}" : string.Empty;
             UpdatesText = count + last + (scan.RebootRequired ? " · reinício pendente" : string.Empty);
             UpdatesMessage = null;
@@ -99,7 +100,7 @@ public sealed partial class PanelViewModel
             : [];
         CleanupText = _cleanup.Count == 0
             ? "Nenhum instalador para apagar"
-            : $"{_cleanup.Count} instalador(es) já instalados ocupam {DiagnosticCatalog.FormatBytes(_cleanup.Sum(static c => c.Bytes))}";
+            : Plural.Count(_cleanup.Count, "instalador já instalado ocupa", "instaladores já instalados ocupam") + " " + DiagnosticCatalog.FormatBytes(_cleanup.Sum(static c => c.Bytes));
     }
 
     private bool CanClean() => _cleanup.Count > 0;

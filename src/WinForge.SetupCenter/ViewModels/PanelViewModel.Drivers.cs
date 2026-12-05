@@ -8,6 +8,7 @@ using WinForge.Core.Drivers;
 using WinForge.SetupCenter.Services;
 using WinForge.Windows.Drivers;
 using Wpf.Ui.Controls;
+using WinForge.Core.Text;
 
 namespace WinForge.SetupCenter.ViewModels;
 
@@ -59,7 +60,7 @@ public sealed partial class PanelViewModel
 
     public string DriverBackupText => DriverBackup is not { } m
         ? string.Empty
-        : $"{DriverModelMatch.DisplayName(m.Manufacturer, m.Model)} · {m.Packages.Count} drivers · feito em {m.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
+        : $"{DriverModelMatch.DisplayName(m.Manufacturer, m.Model)} · {Plural.Count(m.Packages.Count, "driver", "drivers")} · feito em {m.CreatedUtc.ToLocalTime():dd/MM/yyyy}";
 
     public string CurrentComputerText => DriverModelMatch.DisplayName(Text("hardware.manufacturer"), Text("hardware.model"));
 

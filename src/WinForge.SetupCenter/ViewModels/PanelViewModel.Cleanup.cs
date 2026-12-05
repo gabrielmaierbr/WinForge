@@ -5,6 +5,7 @@ using WinForge.Application.Deployment;
 using WinForge.Application.Maintenance;
 using WinForge.Core.Diagnostics;
 using WinForge.Windows.Recovery;
+using WinForge.Core.Text;
 
 namespace WinForge.SetupCenter.ViewModels;
 
@@ -190,7 +191,7 @@ public sealed partial class PanelViewModel
             }
 
             CleanupProgress = string.Join(Environment.NewLine, results);
-            Toast("Limpeza concluída", Queue.IsDemo ? "Simulado: nada foi apagado" : results.Count + " etapa(s)");
+            Toast("Limpeza concluída", Queue.IsDemo ? "Simulado: nada foi apagado" : Plural.Count(results.Count, "etapa", "etapas"));
         }
         finally
         {

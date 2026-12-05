@@ -10,6 +10,7 @@ using WinForge.SetupCenter.Services;
 using WinForge.Windows.Drivers;
 using WinForge.Windows.Recovery;
 using Wpf.Ui.Controls;
+using WinForge.Core.Text;
 
 namespace WinForge.SetupCenter.ViewModels;
 
@@ -172,7 +173,7 @@ public sealed partial class PanelViewModel
         var missing = devices.Count(static d => d.MissingDriver);
         DevicesSummary = devices.Count == 0
             ? "Nenhum dispositivo com problema"
-            : $"{devices.Count} dispositivo(s) com problema" + (missing > 0 ? $", {missing} sem driver" : string.Empty)
+            : Plural.Count(devices.Count, "dispositivo com problema", "dispositivos com problema") + (missing > 0 ? $", {missing} sem driver" : string.Empty)
               + (_coverageText is null ? string.Empty : $" · {ProblemDevices.Count(static r => r.Kind == "ok")} no backup escolhido");
         OnPropertyChanged(nameof(HasProblemDevices));
     }

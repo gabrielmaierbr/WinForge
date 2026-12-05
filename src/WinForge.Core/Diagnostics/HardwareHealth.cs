@@ -1,4 +1,5 @@
 using System.Globalization;
+using WinForge.Core.Text;
 
 namespace WinForge.Core.Diagnostics;
 
@@ -73,7 +74,7 @@ public static class HardwareHealthRules
         if (disk.ReadErrorsUncorrected is > 0)
         {
             level = Worse(level, HealthLevel.Warning);
-            notes.Add($"{disk.ReadErrorsUncorrected} erro(s) de leitura não corrigidos");
+            notes.Add(Plural.Count(disk.ReadErrorsUncorrected.Value, "erro de leitura não corrigido", "erros de leitura não corrigidos"));
         }
 
         var facts = new List<string> { Kind(disk), DiagnosticCatalog.FormatBytes(disk.SizeBytes) };
@@ -123,7 +124,7 @@ public static class HardwareHealthRules
 
         if (battery.CycleCount is > 0)
         {
-            details.Add($"{battery.CycleCount} ciclos");
+            details.Add(Plural.Count(battery.CycleCount.Value, "ciclo", "ciclos"));
         }
 
         var (level, summary) = wear switch
@@ -145,7 +146,7 @@ public static class HardwareHealthRules
         }
 
         var total = DiagnosticCatalog.FormatBytes(modules.Sum(static m => m.CapacityBytes));
-        var used = slots is > 0 ? $"{modules.Count} de {slots} slots ocupados" : $"{modules.Count} pente(s)";
+        var used = slots is > 0 ? $"{modules.Count} de {slots} slots ocupados" : Plural.Count(modules.Count, "pente", "pentes");
         var speeds = modules.Where(static m => m.SpeedMhz is > 0).Select(static m => m.SpeedMhz!.Value).Distinct().ToList();
         var speed = speeds.Count switch
         {

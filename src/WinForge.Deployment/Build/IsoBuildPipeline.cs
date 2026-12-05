@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using WinForge.Core.Contracts;
 using WinForge.Deployment.Iso;
 using WinForge.Deployment.Staging;
+using WinForge.Unattend.Features.Handlers;
 using WinForge.Unattend.Output;
 using WinForge.Windows.Processes;
 
@@ -99,6 +100,11 @@ public sealed class IsoBuildPipeline(IIsoMounter mounter)
             var written = await FinalUnattendFileWriter.WriteAsync(request.Unattend, answer, overwrite: true, cancellationToken).ConfigureAwait(false);
             var manifest = await OemPayloadBuilder.BuildAsync(stage, request.Applications, request.Assets, request.SetupCenterExe, request.DriverBackupFolders, operationId,
                 new Progress<string>(m => Report(IsoBuildStage.Writing, m)), cancellationToken, request.Files).ConfigureAwait(false);
+            if (request.Assets.Any(static a => string.Equals(a.RelativePath, NetFx3FeatureHandler.Script, StringComparison.OrdinalIgnoreCase)))
+            {
+                Report(IsoBuildStage.Writing, "Copiando o .NET Framework 3.5 da ISO…");
+                OemPayloadBuilder.CopyNetFx3Source(stage, cancellationToken);
+            }
 
             Report(IsoBuildStage.Building, "Gerando a ISO com o Oscdimg…");
             var args = OscdimgArguments.Build(stage, tempOutput, label, layout.SupportsBios, layout.SupportsUefi);

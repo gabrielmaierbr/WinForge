@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using WinForge.Application.Network;
 using WinForge.Core.Shell;
+using WinForge.Core.Text;
 
 namespace WinForge.Windows.Shell;
 
@@ -128,7 +129,7 @@ public sealed class ShellDefaultsService : IShellDefaults
                 using var key = hklm.CreateSubKey(@"SOFTWARE\Policies\Microsoft\Windows\Explorer");
                 key.SetValue("StartLayoutFile", file, RegistryValueKind.ExpandString);
                 key.SetValue("LockedStartLayout", 0, RegistryValueKind.DWord);
-                return $"{taskbar.Count} atalho(s) fixados na barra de tarefas no próximo logon";
+                return Plural.Count(taskbar.Count, "atalho fixado", "atalhos fixados") + " na barra de tarefas no próximo logon";
             }));
         }
 
@@ -139,7 +140,7 @@ public sealed class ShellDefaultsService : IShellDefaults
                 using var key = hklm.CreateSubKey(@"SOFTWARE\Microsoft\PolicyManager\current\device\Start");
                 key.SetValue("ConfigureStartPins", ShellDefaultsRules.BuildStartPins(start), RegistryValueKind.String);
                 key.SetValue("ConfigureStartPins_ProviderSet", 1, RegistryValueKind.DWord);
-                return $"{start.Count} atalho(s) fixados no Iniciar no próximo logon";
+                return Plural.Count(start.Count, "atalho fixado", "atalhos fixados") + " no Iniciar no próximo logon";
             }));
         }
 

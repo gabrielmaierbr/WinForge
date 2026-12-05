@@ -40,7 +40,7 @@ public static class StandaloneXml
           [IO.File]::WriteAllText($path, ($f.InnerText -replace "`r?`n", "`r`n"), $utf8)
           $count++
         }
-        ('{0:o} {1} arquivo(s) extraido(s) do XML' -f (Get-Date), $count) | Add-Content -Path (Join-Path $logDir 'Extract.log') -Encoding UTF8
+        ('{0:o} Arquivos extraidos do XML: {1}' -f (Get-Date), $count) | Add-Content -Path (Join-Path $logDir 'Extract.log') -Encoding UTF8
         """;
 
     /// <summary>Cópia do documento com os arquivos embutidos e o comando de extração como primeiro do specialize.</summary>

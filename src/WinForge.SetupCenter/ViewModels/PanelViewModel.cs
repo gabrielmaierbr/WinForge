@@ -177,6 +177,7 @@ public sealed partial class PanelViewModel : ObservableObject
         {
             Diagnostics = await DiagnosticsCollector.CollectAsync(CancellationToken.None).ConfigureAwait(true);
             CollectedText = $"Coletado às {Diagnostics.CollectedUtc.ToLocalTime():HH:mm:ss}";
+            await LoadInstallLogsAsync().ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {

@@ -50,5 +50,5 @@ public sealed class UpdateRunRulesTests
 
     [Fact]
     public void Describe_DoneWithInstalls_Counts() =>
-        Assert.Contains("5 atualização(ões)", UpdateRunRules.Describe(UpdateNext.Done, Round(2) with { InstalledTotal = 5 }), StringComparison.Ordinal);
+        Assert.Equal("Concluído: 5 atualizações instaladas em 2 rodadas", UpdateRunRules.Describe(UpdateNext.Done, Round(2) with { InstalledTotal = 5 }));
 }

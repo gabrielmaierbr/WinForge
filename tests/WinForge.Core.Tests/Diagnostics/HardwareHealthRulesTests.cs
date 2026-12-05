@@ -24,7 +24,7 @@ public sealed class HardwareHealthRulesTests
         var verdict = HardwareHealthRules.Assess(Disk(errors: 12));
 
         Assert.Equal(HealthLevel.Warning, verdict.Level);
-        Assert.Contains("12 erro(s)", verdict.Summary, StringComparison.Ordinal);
+        Assert.Contains("12 erros de leitura", verdict.Summary, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinForge.Core.Diagnostics;
 using WinForge.Windows.Diagnostics;
+using WinForge.Core.Text;
 
 namespace WinForge.SetupCenter.ViewModels;
 
@@ -71,7 +72,7 @@ public sealed partial class PanelViewModel
 
             var bad = HealthRows.Count(static r => r.Level == HealthLevel.Bad);
             var warn = HealthRows.Count(static r => r.Level == HealthLevel.Warning);
-            HealthText = $"Lido às {DateTime.Now:HH:mm}" + (bad > 0 ? $" · {bad} item(ns) ruim(ns)" : string.Empty) + (warn > 0 ? $" · {warn} pedem atenção" : string.Empty)
+            HealthText = $"Lido às {DateTime.Now:HH:mm}" + (bad > 0 ? " · " + Plural.Count(bad, "item ruim", "itens ruins") : string.Empty) + (warn > 0 ? " · " + Plural.Count(warn, "pede atenção", "pedem atenção") : string.Empty)
                 + (snapshot.Batteries.Count == 0 ? " · sem bateria" : string.Empty);
         }
         catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or System.Text.Json.JsonException or System.ComponentModel.Win32Exception)

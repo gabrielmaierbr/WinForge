@@ -33,15 +33,18 @@ public sealed class NetFx3FeatureHandler : IFeatureHandler
         $log = Join-Path $logDir 'NetFx3.log'
         function Write-WfLog([string]$message) { ('{0:o} {1}' -f (Get-Date), $message) | Add-Content -Path $log -Encoding UTF8 }
 
-        # A midia de instalacao (pendrive ou DVD) ainda esta conectada no specialize.
+        # ISO do WinForge: sources\sxs ja veio para o disco junto com o $OEM$ (antes do 1o reinicio).
+        # XML avulso: procura a midia, que precisa estar conectada (com Ventoy ela some depois do 1o reinicio).
         $source = $null
-        foreach ($drive in Get-PSDrive -PSProvider FileSystem) {
+        $local = Join-Path $env:SystemDrive 'WinForgeDeployment\sxs'
+        if (Get-ChildItem -LiteralPath $local -Filter '*netfx3*.cab' -ErrorAction SilentlyContinue | Select-Object -First 1) { $source = $local }
+        if (-not $source) { foreach ($drive in Get-PSDrive -PSProvider FileSystem) {
           $sxs = Join-Path $drive.Root 'sources\sxs'
           if (Get-ChildItem -LiteralPath $sxs -Filter '*netfx3*.cab' -ErrorAction SilentlyContinue | Select-Object -First 1) { $source = $sxs; break }
-        }
+        } }
 
         if (-not $source) {
-          Write-WfLog 'Midia com sources\sxs nao encontrada: .NET Framework 3.5 nao instalado'
+          Write-WfLog 'sources\sxs nao encontrado no disco nem na midia: .NET Framework 3.5 nao instalado'
         } else {
           Write-WfLog "Instalando .NET Framework 3.5 de $source"
           $dism = Join-Path $env:SystemRoot 'System32\dism.exe'

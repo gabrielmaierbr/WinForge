@@ -1108,6 +1108,26 @@
             <ui:Button HorizontalAlignment="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" />
           </Grid>
           <Border Height="16" />
+          <Border Style="{StaticResource Card}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Margin="0,0,16,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                  <ui:SymbolIcon Symbol="DocumentBulletList24" FontSize="18" Margin="0,0,10,0" />
+                  <TextBlock Style="{StaticResource CardTitle}" Text="Logs da instalação" />
+                </StackPanel>
+                <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding InstallLogsText}"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                           Text="Junta num zip os logs do Windows Setup, DISM, drivers, scripts do WinForge e da fila. Arquivos de resposta nunca entram; chaves e senhas aparecem mascaradas." />
+              </StackPanel>
+              <ui:Button Grid.Column="1" VerticalAlignment="Center" Content="Salvar pacote de diagnóstico" Icon="{ui:SymbolIcon FolderZip24}"
+                         Command="{Binding SaveInstallLogsCommand}" />
+            </Grid>
+          </Border>
           <ItemsControl ItemsSource="{Binding Groups}">
             <ItemsControl.ItemTemplate>
               <DataTemplate DataType="{x:Type vm:DiagnosticGroupView}">
