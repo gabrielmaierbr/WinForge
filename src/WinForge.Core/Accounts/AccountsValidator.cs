@@ -24,6 +24,29 @@ public static class AccountsValidator
         "DefaultAccount", "WDAGUtilityAccount", "SYSTEM", "LocalService", "NetworkService",
     };
 
+    /// <summary>
+    /// Nome de usuário só com letras sem acento, números, ponto, hífen e sublinhado:
+    /// acentos viram a letra base ("João" → "Joao"); espaços e símbolos somem.
+    /// </summary>
+    public static string SanitizeUserName(string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return string.Empty;
+        }
+
+        var sb = new System.Text.StringBuilder(name.Length);
+        foreach (var c in name.Normalize(System.Text.NormalizationForm.FormD))
+        {
+            if (char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_')
+            {
+                sb.Append(c);
+            }
+        }
+
+        return sb.Length > MaxUserNameLength ? sb.ToString(0, MaxUserNameLength) : sb.ToString();
+    }
+
     public static ValidationReport Validate(AccountsSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);

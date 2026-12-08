@@ -150,9 +150,9 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     /// <summary>Textos da janela "Opções de desempenho" do Windows.</summary>
     public static IReadOnlyList<ChoiceOption<VisualEffectsMode>> EffectModes { get; } =
     [
-        new(VisualEffectsMode.Preserve, "Deixar o Windows escolher a melhor configuração"),
-        new(VisualEffectsMode.BestAppearance, "Ajustar para obter uma melhor aparência"),
-        new(VisualEffectsMode.BestPerformance, "Ajustar para obter um melhor desempenho"),
+        new(VisualEffectsMode.Preserve, "Deixar o Windows escolher"),
+        new(VisualEffectsMode.BestAppearance, "Melhor aparência"),
+        new(VisualEffectsMode.BestPerformance, "Melhor desempenho"),
         new(VisualEffectsMode.Custom, "Personalizar"),
     ];
 
@@ -183,8 +183,8 @@ public sealed partial class PersonalizationViewModel : ObservableObject
     public static IReadOnlyList<ChoiceOption<TaskbarSearchMode>> SearchModes { get; } =
     [
         new(TaskbarSearchMode.Preserve, "Não alterar"),
-        new(TaskbarSearchMode.Full, "Caixa de pesquisa completa"),
-        new(TaskbarSearchMode.Compact, "Compacta (ícone e texto)"),
+        new(TaskbarSearchMode.Full, "Caixa completa"),
+        new(TaskbarSearchMode.Compact, "Compacta"),
         new(TaskbarSearchMode.IconOnly, "Somente ícone"),
         new(TaskbarSearchMode.Hidden, "Oculta"),
     ];
@@ -195,7 +195,7 @@ public sealed partial class PersonalizationViewModel : ObservableObject
         new(WallpaperFit.Fit, "Ajustar"),
         new(WallpaperFit.Stretch, "Esticar"),
         new(WallpaperFit.Center, "Centralizar"),
-        new(WallpaperFit.Span, "Estender (vários monitores)"),
+        new(WallpaperFit.Span, "Estender"),
     ];
 
     private const string DefaultAccent = "#0078D4";

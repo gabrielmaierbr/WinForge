@@ -5,8 +5,7 @@
       xmlns:controls="clr-namespace:WinForge.Studio.Controls"
       xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
       Title="Início">
-  <controls:PageShell Title="Bem-vindo ao WinForge Studio"
-                      Subtitle="Crie o arquivo de resposta do Windows, inclua seus instaladores e gere uma ISO personalizada. A ISO original nunca é modificada.">
+  <controls:PageShell Title="Bem-vindo ao WinForge Studio">
     <StackPanel>
 
     <TextBlock Style="{StaticResource WfSectionTitle}" Text="Projeto" />
@@ -123,7 +122,7 @@
           <TextBlock FontSize="15" FontWeight="SemiBold" Text="WinForge Setup Center"
                      Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
           <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Style="{StaticResource WfSubtitle}"
-                     Text="No primeiro acesso à área de trabalho, instala os aplicativos escolhidos em fila, mostra o progresso e oferece um painel opcional de rede, nome do computador, domínio, diagnóstico e BitLocker." />
+                     Text="Instala os aplicativos e drivers no primeiro logon e traz um painel de ajustes." />
         </StackPanel>
       </Grid>
     </Border>

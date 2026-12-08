@@ -1,10 +1,12 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                    xmlns:controls="clr-namespace:WinForge.Studio.Controls">
+                    xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+                    xmlns:vm="clr-namespace:WinForge.Studio.ViewModels">
 
   <BooleanToVisibilityConverter x:Key="BoolToVis" />
   <controls:InverseBoolToVisibility x:Key="InverseBoolToVis" />
+  <vm:InverseBoolConverter x:Key="InverseBool" />
 
   <Style x:Key="WfFieldLabel" TargetType="TextBlock">
     <Setter Property="FontSize" Value="13" />
@@ -36,5 +38,27 @@
         <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
       </DataTrigger>
     </DataTemplate.Triggers>
+  </DataTemplate>
+
+  <!-- Alertas da página: sempre no fim, um tópico por linha. -->
+  <Style x:Key="WfAlertCard" TargetType="Border">
+    <Setter Property="Margin" Value="0,24,0,0" />
+    <Setter Property="Padding" Value="16,12" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+  </Style>
+
+  <DataTemplate x:Key="WfAlertLineTemplate">
+    <Grid Margin="0,3">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <ui:SymbolIcon Symbol="Warning24" FontSize="16" Margin="0,1,10,0" VerticalAlignment="Top"
+                     Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+      <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+    </Grid>
   </DataTemplate>
 </ResourceDictionary>

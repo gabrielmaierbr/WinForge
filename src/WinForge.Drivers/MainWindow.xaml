@@ -1,5 +1,7 @@
 <ui:FluentWindow x:Class="WinForge.Drivers.MainWindow"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:shared="clr-namespace:WinForge.Shared"
+                 xmlns:udb="clr-namespace:WinForge.UserDataBackup"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:vm="clr-namespace:WinForge.Drivers.ViewModels"
@@ -140,11 +142,11 @@
               <TextBlock FontSize="14" Text="{Binding SourceText}" Visibility="{Binding ShowSourceText, Converter={StaticResource BoolToVis}}" />
               <TextBlock FontSize="12" TextTrimming="CharacterEllipsis" Text="{Binding SourceFolder}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
               <TextBlock FontSize="13" Margin="0,8,0,0" Foreground="{DynamicResource SystemFillColorSuccessBrush}"
-                         Text="Os drivers são deste computador (mesmo fabricante e modelo)" Visibility="{Binding IsSameModel, Converter={StaticResource BoolToVis}}" />
+                         Text="Drivers deste modelo" Visibility="{Binding IsSameModel, Converter={StaticResource BoolToVis}}" />
               <StackPanel Visibility="{Binding IsOtherModel, Converter={StaticResource BoolToVis}}">
                 <TextBlock FontSize="13" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                           Text="Estes drivers não são deste computador. Drivers de outro modelo podem não funcionar aqui" />
-                <CheckBox Margin="0,6,0,0" Content="Entendo e quero instalar mesmo assim" IsChecked="{Binding ConfirmOtherModel}" />
+                           Text="Drivers de outro modelo" />
+                <CheckBox Margin="0,6,0,0" Content="Instalar mesmo assim" IsChecked="{Binding ConfirmOtherModel}" />
               </StackPanel>
             </StackPanel>
             <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Results}">
@@ -188,9 +190,10 @@
         </Border>
 
         <!-- Dados do usuário (antes de formatar) -->
-        <TextBlock FontSize="20" FontWeight="SemiBold" Margin="0,12,0,4" Text="Dados do usuário" />
-        <TextBlock Style="{StaticResource Body}" Margin="0,0,0,14"
-                   Text="Salve os arquivos, os favoritos e as impressoras deste usuário antes de formatar. Nada aqui é alterado: os dados só são copiados. Senhas salvas no navegador não entram no backup; antes de formatar, ative a sincronização do navegador ou exporte as senhas por ele." />
+        <StackPanel Orientation="Horizontal" Margin="0,12,0,14">
+          <TextBlock FontSize="20" FontWeight="SemiBold" Text="Dados do usuário" />
+          <shared:WarnIcon Text="Senhas salvas no navegador não entram no backup. Ative a sincronização do navegador antes de formatar" />
+        </StackPanel>
         <Border Style="{StaticResource Card}" DataContext="{Binding UserData}">
           <StackPanel>
             <Grid>
@@ -206,7 +209,7 @@
               <Border BorderThickness="1" CornerRadius="6" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                 <ItemsControl ItemsSource="{Binding Rows}" Margin="8,4">
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:UserDataRow}">
+                    <DataTemplate DataType="{x:Type udb:UserDataRow}">
                       <Grid Margin="0,4">
                         <CheckBox IsChecked="{Binding IsSelected}" Content="{Binding Label}" />
                         <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Text="{Binding SizeText}"
@@ -221,7 +224,7 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <ui:TextBox IsReadOnly="True" PlaceholderText="Escolha onde salvar (de preferência um disco externo)" Icon="{ui:SymbolIcon Folder24}" Text="{Binding Destination, Mode=OneWay}" />
+                <ui:TextBox IsReadOnly="True" PlaceholderText="Escolha onde salvar" Icon="{ui:SymbolIcon Folder24}" Text="{Binding Destination, Mode=OneWay}" />
                 <ui:Button Grid.Column="1" Margin="12,0,0,0" Content="Escolher pasta" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding ChooseDestinationCommand}" />
               </Grid>
             </StackPanel>

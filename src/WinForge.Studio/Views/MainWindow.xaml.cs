@@ -14,7 +14,9 @@ namespace WinForge.Studio.Views;
 public partial class MainWindow : FluentWindow
 {
     public MainWindow(INavigationViewPageProvider pageProvider, INavigationService navigationService, ISnackbarService snackbarService,
-        ViewModels.UpdateViewModel updates)
+        ViewModels.UpdateViewModel updates, ViewModels.IsoSourceViewModel iso, ViewModels.ApplicationsViewModel apps,
+        ViewModels.DriversViewModel drivers, ViewModels.BuildIsoViewModel build, ViewModels.UsbViewModel usb,
+        WinForge.UserDataBackup.UserDataBackupViewModel userData)
     {
         ArgumentNullException.ThrowIfNull(updates);
         ArgumentNullException.ThrowIfNull(snackbarService);
@@ -31,12 +33,45 @@ public partial class MainWindow : FluentWindow
         Loaded += (_, _) => RootNavigation.Navigate(typeof(HomePage));
         RootNavigation.Navigated += (_, e) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ScrollToTop(e.Page as DependencyObject));
 
+        // Tarefa demorada em andamento: indicador ao lado do nome da aba, visível de qualquer tela.
+        TrackBusy(NavIso, iso, () => iso.IsBusy);
+        TrackBusy(NavApps, apps, () => apps.IsBusy);
+        TrackBusy(NavDrivers, drivers, () => drivers.IsBusy);
+        TrackBusy(NavUserData, userData, () => userData.IsBusy);
+        TrackBusy(NavBuild, build, () => build.IsBuilding);
+        TrackBusy(NavUsb, usb, () => usb.IsWritingUsb);
+
         // A barra de título usa o ViewModel de atualizações; a verificação roda em segundo plano ao abrir.
         TitleBar.DataContext = updates;
         ContentRendered += async (_, _) =>
         {
             await updates.CheckSilentlyAsync().ConfigureAwait(true);
             await updates.AfterStartupAsync(Environment.GetCommandLineArgs()).ConfigureAwait(true);
+        };
+    }
+
+    /// <summary>Troca o texto da aba por texto + anel de progresso, mostrado enquanto <paramref name="isBusy"/> for verdadeiro.</summary>
+    private static void TrackBusy(NavigationViewItem item, System.ComponentModel.INotifyPropertyChanged source, Func<bool> isBusy)
+    {
+        var text = new System.Windows.Controls.TextBlock { Text = item.Content as string ?? string.Empty, VerticalAlignment = VerticalAlignment.Center };
+        var ring = new ProgressRing
+        {
+            IsIndeterminate = true,
+            Width = 14,
+            Height = 14,
+            Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = Visibility.Collapsed,
+        };
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        panel.Children.Add(text);
+        panel.Children.Add(ring);
+        item.Content = panel;
+        source.PropertyChanged += (_, _) =>
+        {
+            var busy = isBusy();
+            ring.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            item.ToolTip = busy ? "Em andamento" : null;
         };
     }
 

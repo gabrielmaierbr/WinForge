@@ -55,4 +55,16 @@ public sealed record WinForgeProject
 
     /// <summary>A ISO leva o Setup Center quando há aplicativos na fila ou um backup de drivers.</summary>
     public bool NeedsSetupCenter => Applications.Queue.Any() || Drivers.IncludesBackup;
+
+    /// <summary>
+    /// Segurança aplicada na instalação. Com backup de drivers na ISO, o Windows Update fica sem baixar drivers
+    /// automaticamente até o Setup Center terminar os drivers (ou o usuário dispensá-los), para não trocar os do backup.
+    /// </summary>
+    public SecuritySettings EffectiveSecurity() => Drivers.IncludesBackup
+        ? Security with
+        {
+            BlockDriverUpdates = true,
+            RestoreDriverUpdatesAfterSetup = !Security.BlockDriverUpdates || Security.RestoreDriverUpdatesAfterSetup,
+        }
+        : Security;
 }

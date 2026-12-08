@@ -7,7 +7,6 @@
       Title="Pendrive">
   <controls:PageShell PreviousPageType="{x:Type pages:BuildIsoPage}"
                       Title="Pendrive"
-                      Subtitle="Opcional"
                       RequiresAdmin="True"
                       IsBusy="{Binding IsListingUsb}">
     <StackPanel>

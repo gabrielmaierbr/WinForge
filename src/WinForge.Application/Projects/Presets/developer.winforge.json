@@ -20,8 +20,8 @@
     "joinsDuringSetup": false
   },
   "timeZone": {
-    "mode": "preserve",
-    "id": null
+    "mode": "custom",
+    "id": "E. South America Standard Time"
   },
   "wifi": {
     "mode": "default",
@@ -42,7 +42,7 @@
       "debloat.devHome",
       "debloat.tips",
       "debloat.mailCalendar",
-      "debloat.photos",
+      "debloat.speech",
       "debloat.gameAssist",
       "debloat.stepsRecorder",
       "debloat.voiceRecorder",
@@ -81,13 +81,15 @@
     ]
   },
   "personalization": {
-    "showFileExtensions": false,
+    "showFileExtensions": true,
     "openExplorerToThisPc": true,
     "classicContextMenu": true,
     "disableMouseAcceleration": true,
     "removeEdgeDesktopShortcut": true,
-    "removeShortcutArrow": false,
+    "removeShortcutArrow": true,
     "hideStartRecommended": true,
+    "hideExplorerGallery": true,
+    "emptyStartPins": true,
     "taskbarSearch": "hidden",
     "alignTaskbarLeft": true,
     "hideTaskViewButton": true,
@@ -99,17 +101,20 @@
     "scrollLock": "preserve",
     "disableStickyKeys": true,
     "colorTheme": "dark",
-    "accentColor": null,
+    "accentColor": "#4C4A48",
     "accentOnTaskbar": false,
     "accentOnTitleBars": false,
-    "wallpaperColor": "#000000",
+    "wallpaperColor": null,
+    "hasColorChanges": true,
     "desktopWallpaper": null,
     "wallpaperFit": "fill",
     "lockScreenWallpaper": null,
     "visualEffects": "preserve",
     "customVisualEffects": "none",
     "customStartFolders": true,
-    "startFolders": "fileExplorer, settings"
+    "startFolders": "fileExplorer, settings",
+    "hasWallpaper": false,
+    "isEmpty": false
   },
   "security": {
     "disableSmartAppControl": true,
@@ -140,13 +145,41 @@
     "blockOneDriveBackup": true,
     "updatePolicy": "preserve",
     "updatesAsSoonAsAvailable": true,
-    "preventUpdateAutoRestart": false,
+    "preventUpdateAutoRestart": true,
     "deliveryOptimization": "disabled",
-    "powerPlan": "highPerformance"
+    "powerPlan": "highPerformance",
+    "bypassHardwareRequirements": false,
+    "passwordsNeverExpire": true,
+    "showCrashDetails": true,
+    "disableStorageSense": true,
+    "sysMain": "disable",
+    "disableTelemetryServices": true,
+    "disableAdvertisingId": true,
+    "disableAppLaunchTracking": true,
+    "disableLanguageListAccess": true,
+    "disableOnlineSpeech": true,
+    "disableSearchHistory": true,
+    "disableSearchHighlights": true,
+    "denyLocation": true,
+    "disableGameDvr": true,
+    "disableEdgeRecommendations": true,
+    "disableEdgeTelemetry": true,
+    "disableEdgeSidebar": true,
+    "disableEdgeDefaultBrowserPrompt": true,
+    "removeAiExtras": true,
+    "uac": "neverNotify",
+    "skipPrivacyQuestions": true,
+    "disableFindMyDevice": true,
+    "skipSetupUpdates": false,
+    "blockDriverUpdates": false,
+    "restoreDriverUpdatesAfterSetup": false,
+    "controllerHomeIgnoresXbox": true,
+    "isEmpty": false
   },
   "applications": {
     "installerFolder": null,
     "packages": [],
-    "queue": []
+    "queue": [],
+    "installNetFx3": true
   }
 }

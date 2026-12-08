@@ -127,6 +127,19 @@ public sealed partial class QueueViewModel
         SaveDeferredDrivers(_offeredRoot, DriverResults);
     }
 
+    /// <summary>Dispositivos com problema agora; nulo se a consulta falhar (aí instala tudo, como antes).</summary>
+    internal static async Task<IReadOnlyList<ProblemDevice>?> ListProblemDevicesAsync()
+    {
+        try
+        {
+            return await WinForge.Windows.Drivers.ProblemDeviceService.ListAsync(CancellationToken.None).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or TimeoutException or System.ComponentModel.Win32Exception)
+        {
+            return null;
+        }
+    }
+
     private async Task<IReadOnlyList<DriverRestoreResult>> RunDriverRestoreAsync(string root, DriverBackupManifest backup, IReadOnlyCollection<string>? only)
     {
         IDriverInstaller installer = options.Demo ? new DemoData.SimulatedDriverInstaller() : new PnputilDriverInstaller();
@@ -139,9 +152,10 @@ public sealed partial class QueueViewModel
         });
         try
         {
+            var problems = options.Demo ? null : await ListProblemDevicesAsync().ConfigureAwait(true);
             return await DriverRestoreService.RestoreAsync(root, backup, installer, progress, CancellationToken.None,
                 starting: p => dispatcher.Invoke(() => CurrentName = $"Driver: {DriverRestoreService.DisplayName(p)}"),
-                only: only).ConfigureAwait(true);
+                only: only, problemDevices: problems).ConfigureAwait(true);
         }
         finally
         {

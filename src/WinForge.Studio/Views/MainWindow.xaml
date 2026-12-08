@@ -51,18 +51,19 @@
         <ui:NavigationViewItemSeparator />
         <ui:NavigationViewItem Content="Início" Icon="{ui:SymbolIcon Home24}" TargetPageType="{x:Type pages:HomePage}" />
         <ui:NavigationViewItemSeparator />
-        <ui:NavigationViewItem Content="1 · ISO de origem" Icon="{ui:SymbolIcon Storage24}" TargetPageType="{x:Type pages:IsoSourcePage}" />
+        <ui:NavigationViewItem x:Name="NavIso" Content="1 · ISO de origem" Icon="{ui:SymbolIcon Storage24}" TargetPageType="{x:Type pages:IsoSourcePage}" />
         <ui:NavigationViewItem Content="2 · Windows e idioma" Icon="{ui:SymbolIcon Globe24}" TargetPageType="{x:Type pages:WindowsPage}" />
         <ui:NavigationViewItem Content="3 · Usuários" Icon="{ui:SymbolIcon People24}" TargetPageType="{x:Type pages:AccountsPage}" />
         <ui:NavigationViewItem Content="4 · Personalização" Icon="{ui:SymbolIcon PaintBrush24}" TargetPageType="{x:Type pages:PersonalizationPage}" />
         <ui:NavigationViewItem Content="5 · Segurança e sistema" Icon="{ui:SymbolIcon Shield24}" TargetPageType="{x:Type pages:SecurityPage}" />
         <ui:NavigationViewItem Content="6 · Debloat" Icon="{ui:SymbolIcon Delete24}" TargetPageType="{x:Type pages:DebloatPage}" />
-        <ui:NavigationViewItem Content="7 · Aplicativos" Icon="{ui:SymbolIcon Apps24}" TargetPageType="{x:Type pages:ApplicationsPage}" />
-        <ui:NavigationViewItem Content="8 · Drivers" Icon="{ui:SymbolIcon Wrench24}" TargetPageType="{x:Type pages:DriversPage}" />
+        <ui:NavigationViewItem x:Name="NavApps" Content="7 · Aplicativos" Icon="{ui:SymbolIcon Apps24}" TargetPageType="{x:Type pages:ApplicationsPage}" />
+        <ui:NavigationViewItem x:Name="NavDrivers" Content="8 · Drivers" Icon="{ui:SymbolIcon Wrench24}" TargetPageType="{x:Type pages:DriversPage}" />
+        <ui:NavigationViewItem x:Name="NavUserData" Content="9 · Dados do usuário" Icon="{ui:SymbolIcon Folder24}" TargetPageType="{x:Type pages:UserDataPage}" />
         <ui:NavigationViewItemSeparator />
         <ui:NavigationViewItem Content="Revisar" Icon="{ui:SymbolIcon DocumentText24}" TargetPageType="{x:Type pages:ExportPage}" />
-        <ui:NavigationViewItem Content="Gerar ISO" Icon="{ui:SymbolIcon ArrowExportLtr24}" TargetPageType="{x:Type pages:BuildIsoPage}" />
-        <ui:NavigationViewItem Content="Pendrive" Icon="{ui:SymbolIcon UsbStick24}" TargetPageType="{x:Type pages:UsbPage}" />
+        <ui:NavigationViewItem x:Name="NavBuild" Content="Gerar ISO" Icon="{ui:SymbolIcon ArrowExportLtr24}" TargetPageType="{x:Type pages:BuildIsoPage}" />
+        <ui:NavigationViewItem x:Name="NavUsb" Content="Pendrive" Icon="{ui:SymbolIcon UsbStick24}" TargetPageType="{x:Type pages:UsbPage}" />
       </ui:NavigationView.MenuItems>
     </ui:NavigationView>
     <!-- Toast de sucesso (some sozinho após alguns segundos) -->

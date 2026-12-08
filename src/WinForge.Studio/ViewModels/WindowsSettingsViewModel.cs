@@ -7,6 +7,7 @@ using WinForge.Core.Catalogs;
 using WinForge.Core.Features;
 using WinForge.Core.Project;
 using WinForge.Core.Validation;
+using WinForge.Studio.Controls;
 using WinForge.Studio.Services;
 
 namespace WinForge.Studio.ViewModels;
@@ -15,7 +16,7 @@ namespace WinForge.Studio.ViewModels;
 /// Idioma, teclado, nome do computador e fuso. Valores sensíveis vêm sempre de listas
 /// com IDs exatos; o usuário não digita IDs.
 /// </summary>
-public sealed partial class WindowsSettingsViewModel : ObservableObject
+public sealed partial class WindowsSettingsViewModel : ObservableObject, IPageNextGuard
 {
     private static readonly HashSet<string> TrackedProperties =
     [
@@ -28,9 +29,9 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
 
     public static IReadOnlyList<CatalogOption> WifiAuthentications { get; } =
     [
-        new(nameof(Core.Project.WifiAuthentication.Wpa2Personal), "WPA2-Personal (AES)"),
-        new(nameof(Core.Project.WifiAuthentication.Wpa3Personal), "WPA3-Personal (AES)"),
-        new(nameof(Core.Project.WifiAuthentication.Open), "Aberta (sem senha)"),
+        new(nameof(Core.Project.WifiAuthentication.Wpa2Personal), "WPA2-Personal"),
+        new(nameof(Core.Project.WifiAuthentication.Wpa3Personal), "WPA3-Personal"),
+        new(nameof(Core.Project.WifiAuthentication.Open), "Aberta"),
     ];
 
     private readonly ProjectSession _session;
@@ -79,6 +80,49 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
     private bool _isHomeEdition;
 
     public bool CanJoinDomain => !IsHomeEdition;
+
+    /// <summary>
+    /// "Ignorar restrição de TPM 2.0, Inicialização Segura e RAM" (LabConfig no windowsPE). Fica nesta etapa, mas é
+    /// guardado em Segurança do projeto.
+    /// </summary>
+    public bool BypassHardwareRequirements
+    {
+        get => _session.Project.Security.BypassHardwareRequirements;
+        set
+        {
+            if (value == BypassHardwareRequirements)
+            {
+                return;
+            }
+
+            _session.Update(p => p with { Security = p.Security with { BypassHardwareRequirements = value } });
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Aviso do rodapé quando falta algo obrigatório para avançar.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNextBlocked))]
+    private string? _nextBlocked;
+
+    public bool HasNextBlocked => NextBlocked is not null;
+
+    /// <summary>Wi-Fi configurado na hora (ou domínio) só avança com todos os dados preenchidos.</summary>
+    public Task<bool> BeforeNextAsync()
+    {
+        RefreshIssues();
+        var missing = Issues.Where(static i => i.IsError).ToList();
+        if (missing.Count == 0)
+        {
+            NextBlocked = null;
+            return Task.FromResult(true);
+        }
+
+        NextBlocked = missing.Any(static i => i.Field.StartsWith("wifi", StringComparison.Ordinal))
+            ? "Preencha os dados do Wi-Fi para continuar"
+            : "Corrija os itens acima para continuar";
+        return Task.FromResult(false);
+    }
 
     public IReadOnlyList<CatalogOption> Regions { get; } = RegionCatalog.All;
 
@@ -410,6 +454,8 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
         WifiAuthentication = WifiAuthentications.First(a => a.Id == project.Wifi.Authentication.ToString());
         WifiHidden = project.Wifi.Hidden;
         OnPropertyChanged(nameof(WifiPassword));
+        OnPropertyChanged(nameof(BypassHardwareRequirements));
+        NextBlocked = null;
 
         _loading = false;
         RefreshIssues();
@@ -427,7 +473,8 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
         foreach (var issue in ProjectValidator.Validate(_session.Project).Issues
                      .Where(static i => i.Field.StartsWith("locale", StringComparison.Ordinal)
                                         || i.Field.StartsWith("computer", StringComparison.Ordinal)
-                                        || i.Field.StartsWith("wifi", StringComparison.Ordinal)))
+                                        || i.Field.StartsWith("wifi", StringComparison.Ordinal)
+                                        || i.Field.StartsWith("domain", StringComparison.Ordinal)))
         {
             Issues.Add(issue);
         }
@@ -438,6 +485,10 @@ public sealed partial class WindowsSettingsViewModel : ObservableObject
         }
 
         HasIssues = Issues.Count > 0;
+        if (NextBlocked is not null && !Issues.Any(static i => i.IsError))
+        {
+            NextBlocked = null;
+        }
     }
 
     private void RefreshUiLanguages()

@@ -114,7 +114,9 @@ public sealed partial class PanelViewModel
         {
             IDriverInstaller installer = Queue.IsDemo ? new DemoData.SimulatedDriverInstaller() : new PnputilDriverInstaller();
             var progress = new Progress<DriverRestoreResult>(r => DriverResults.Add(Row(r)));
-            var results = await DriverRestoreService.RestoreAsync(_driversRoot, DriverBackup, installer, progress, CancellationToken.None).ConfigureAwait(true);
+            var problems = Queue.IsDemo ? null : await QueueViewModel.ListProblemDevicesAsync().ConfigureAwait(true);
+            var results = await DriverRestoreService.RestoreAsync(_driversRoot, DriverBackup, installer, progress, CancellationToken.None,
+                problemDevices: problems).ConfigureAwait(true);
 
             var ok = results.Count(static r => r.Status is DriverRestoreStatus.Installed or DriverRestoreStatus.RebootRequired or DriverRestoreStatus.NotNeeded);
             var reboot = results.Any(static r => r.Status == DriverRestoreStatus.RebootRequired);

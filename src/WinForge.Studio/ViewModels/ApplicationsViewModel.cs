@@ -58,6 +58,12 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
 
     public bool HasFooterHint => FooterHint.Length > 0;
 
+    /// <summary>Falhas do último lote de downloads: uma por linha, no fim da página.</summary>
+    public ObservableCollection<string> DownloadWarnings { get; } = [];
+
+    [ObservableProperty]
+    private bool _hasDownloadWarnings;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     private StatusMessage? _status;
@@ -87,7 +93,6 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
                     if (item.IsWindowsFeature && !_loading)
                     {
                         // Recurso do Windows: marcar já inclui no projeto (sem download nem fila).
-                        item.Status = item.IsSelected ? LibraryItemViewModel.FeatureIncludedText : string.Empty;
                         Push();
                     }
 
@@ -183,6 +188,8 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
         FooterHint = string.Empty;
         DownloadDone = 0;
         DownloadTotal = pending.Count;
+        DownloadWarnings.Clear();
+        HasDownloadWarnings = false;
         IsBusy = true;
         try
         {
@@ -263,13 +270,12 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
                 item.IsDownloaded = done > 0;
                 item.IsSelected = false;
                 item.Status = done == total
-                    ? "Baixado e incluído na fila"
+                    ? string.Empty
                     : done == 0 ? "Falhou" : $"Baixado {done} de {total}";
                 if (notes.Count > 0)
                 {
                     failed = true;
-                    warnings.AddRange(notes);
-                    Status = new StatusMessage($"Problemas em {item.Name}", string.Join(" · ", notes), InfoBarSeverity.Warning);
+                    warnings.AddRange(notes.Select(note => $"{item.Name}: {note}"));
                 }
 
                 ok += done;
@@ -282,10 +288,15 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
                 _toast.Success("Download concluído", ok == 1 ? "1 pacote baixado e incluído na fila." : $"{ok} pacotes baixados e incluídos na fila.");
             }
 
-            Status = failed
-                ? new StatusMessage("Alguns downloads falharam", string.Join(" · ", warnings) + "\nO resto já está na fila.", InfoBarSeverity.Warning)
-                : null;
-            FooterHint = "Downloads concluídos. Se quiser, adicione instaladores da sua pasta antes de seguir.";
+            DownloadWarnings.Clear();
+            foreach (var warning in warnings)
+            {
+                DownloadWarnings.Add(warning);
+            }
+
+            HasDownloadWarnings = DownloadWarnings.Count > 0;
+            Status = null;
+            FooterHint = "Downloads concluídos";
             return !failed;
         }
         finally
@@ -344,7 +355,7 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
         foreach (var item in Library.Where(i => i.Owns(row.WingetId)))
         {
             item.IsDownloaded = Rows.Any(r => item.Owns(r.WingetId));
-            item.Status = item.IsDownloaded ? item.Status : string.Empty;
+            item.Status = string.Empty;
         }
 
         Renumber();
@@ -471,13 +482,12 @@ public sealed partial class ApplicationsViewModel : ObservableObject, IPageNextG
             if (item.IsWindowsFeature)
             {
                 item.IsSelected = item.App.WindowsFeature == "NetFx3" && settings.InstallNetFx3;
-                item.Status = item.IsSelected ? LibraryItemViewModel.FeatureIncludedText : string.Empty;
                 continue;
             }
 
             item.IsSelected = false;
             item.IsDownloaded = item.WingetIds.Any(downloaded.Contains);
-            item.Status = item.IsDownloaded ? "Baixado" : string.Empty;
+            item.Status = string.Empty;
         }
 
         _ = LoadIconsAsync(settings.Packages);

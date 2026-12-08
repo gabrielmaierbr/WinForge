@@ -29,7 +29,7 @@ public sealed class ExpectedSettingsFeatureHandler : IFeatureHandler
     {
         ArgumentNullException.ThrowIfNull(context);
         var manifest = Build(PersonalizationPlanner.Plan(context.Project.Personalization)
-            .Concat(SecurityPlanner.Plan(context.Project.Security).Edits));
+            .Concat(SecurityPlanner.Plan(context.Project.EffectiveSecurity()).Edits));
         if (manifest.Values.Count > 0)
         {
             context.AddAsset(new GeneratedAsset(ExpectedSettingsManifest.FileName, JsonSerializer.Serialize(manifest, Json)));

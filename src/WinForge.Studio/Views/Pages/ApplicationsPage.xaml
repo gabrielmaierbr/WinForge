@@ -8,32 +8,18 @@
       Title="Aplicativos">
   <controls:PageShell PreviousPageType="{x:Type pages:DebloatPage}"
                       Title="Aplicativos"
-                      Subtitle=""
                       NextPageType="{x:Type pages:DriversPage}"
                       NextLabel="{Binding NextLabel}"
                       NextSymbol="{Binding NextSymbol}">
     <controls:PageShell.FooterContent>
       <Grid>
-        <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
-          <TextBlock Text="{Binding DownloadProgress}" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
-          <ProgressBar Height="4" Minimum="0" Maximum="{Binding DownloadTotal}" Value="{Binding DownloadDone}" />
-        </StackPanel>
         <TextBlock Text="{Binding FooterHint}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                    Visibility="{Binding HasFooterHint, Converter={StaticResource BoolToVis}}" />
       </Grid>
     </controls:PageShell.FooterContent>
     <StackPanel>
-      <ui:InfoBar Margin="0,4,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
-                  Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
-      <ui:ProgressRing Margin="0,12,0,0" IsIndeterminate="True" HorizontalAlignment="Left" Height="24" Width="24"
-                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
-
       <!-- Biblioteca -->
-      <StackPanel Margin="0,16,0,12">
-        <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0" Text="Biblioteca" />
-        <TextBlock Style="{StaticResource WfHint}" Margin="0,4,0,0" TextWrapping="Wrap"
-                   Text="Marque os aplicativos e clique em Baixar tudo, no fim da página. Depois dos downloads, adicione instaladores da sua pasta se quiser e siga para a próxima etapa." />
-      </StackPanel>
+      <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0,0,0,4" Text="Biblioteca" />
       <ItemsControl ItemsSource="{Binding Categories}">
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="{x:Type vm:LibraryCategoryViewModel}">
@@ -59,8 +45,13 @@
                           <ColumnDefinition Width="Auto" />
                           <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+                        <!-- Já baixado e na fila: um ✓ no lugar da caixa de marcar. -->
                         <CheckBox VerticalAlignment="Center" MinWidth="0" Margin="0,0,4,0"
-                                  IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" />
+                                  IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}"
+                                  Visibility="{Binding IsDownloaded, Converter={x:Static vm:InverseBoolToVisibility.Instance}}" />
+                        <ui:SymbolIcon Symbol="CheckmarkCircle24" Filled="True" FontSize="22" Width="28" Margin="0,0,4,0" VerticalAlignment="Center"
+                                       ToolTip="Na fila" Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                       Visibility="{Binding IsDownloaded, Converter={StaticResource BoolToVis}}" />
                         <ui:SymbolIcon Grid.Column="1" Symbol="{Binding Icon}" FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        Visibility="{Binding HasIconImage, Converter={x:Static vm:InverseBoolToVisibility.Instance}}" />
@@ -112,7 +103,8 @@
         <ui:Button Grid.Column="2" Margin="8,0,0,0" Content="Ler novamente" Icon="{ui:SymbolIcon ArrowClockwise24}"
                    Command="{Binding RefreshFolderCommand}" />
       </Grid>
-      <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" Text="{Binding FolderNotes}" />
+      <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" Text="{Binding FolderNotes}"
+                 Visibility="{Binding FolderNotes, Converter={x:Static controls:NotNullToVisibility.Instance}}" />
 
       <!-- Fila -->
       <Grid Margin="0,24,0,12">
@@ -202,9 +194,33 @@
         </DataGrid>
       </Border>
 
-      <Border Style="{StaticResource WfCard}" Margin="0,16,0,0" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
+      <!-- Progresso dos downloads: card próprio logo acima do botão "Baixar tudo" (a aba na barra lateral também mostra) -->
+      <Border Style="{StaticResource WfCard}" Margin="0,24,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <ui:ProgressRing IsIndeterminate="True" Width="28" Height="28" Margin="0,0,16,0" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{Binding DownloadProgress}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8" />
+            <ProgressBar Height="4" Minimum="0" Maximum="{Binding DownloadTotal}" Value="{Binding DownloadDone}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Alertas sempre no fim da página, um por linha -->
+      <Border Style="{StaticResource WfAlertCard}" Visibility="{Binding HasDownloadWarnings, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+          <TextBlock FontWeight="SemiBold" Margin="0,0,0,6" Text="Alguns downloads falharam" />
+          <ItemsControl ItemsSource="{Binding DownloadWarnings}" ItemTemplate="{StaticResource WfAlertLineTemplate}" />
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource WfAlertCard}" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
         <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
       </Border>
+      <ui:InfoBar Margin="0,12,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
+                  Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
     </StackPanel>
   </controls:PageShell>
 </Page>

@@ -20,8 +20,8 @@ public sealed partial class DebloatViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasHighImpact;
 
-    [ObservableProperty]
-    private string _highImpactText = string.Empty;
+    /// <summary>Itens de alto impacto marcados: um por linha no fim da página.</summary>
+    public ObservableCollection<string> HighImpactItems { get; } = [];
 
     public DebloatViewModel(ProjectSession session, IDialogService dialogs)
     {
@@ -103,13 +103,17 @@ public sealed partial class DebloatViewModel : ObservableObject
         var count = Options.Count(static o => o.IsSelected);
         Summary = count switch
         {
-            0 => "Nenhum item marcado — nada será removido.",
-            1 => "1 item será removido durante a instalação.",
-            _ => $"{count} itens serão removidos durante a instalação.",
+            0 => "Nenhum item marcado",
+            1 => "1 item marcado",
+            _ => $"{count} itens marcados",
         };
 
         var high = Options.Where(static o => o.IsSelected && o.HighImpact).Select(static o => o.Label).ToList();
         HasHighImpact = high.Count > 0;
-        HighImpactText = string.Join(", ", high);
+        HighImpactItems.Clear();
+        foreach (var label in high)
+        {
+            HighImpactItems.Add(label);
+        }
     }
 }

@@ -7,10 +7,9 @@
       Title="Debloat">
   <controls:PageShell PreviousPageType="{x:Type pages:SecurityPage}"
                       Title="Debloat"
-                      Subtitle="Marque os aplicativos que serão removidos durante a instalação do Windows"
                       NextPageType="{x:Type pages:ApplicationsPage}">
     <StackPanel>
-      <Grid Margin="0,8,0,12">
+      <Grid Margin="0,0,0,12">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
@@ -52,13 +51,13 @@
         </ItemsControl>
       </Border>
 
-      <ui:InfoBar Margin="0,16,0,0" IsClosable="False" Severity="Warning" IsOpen="{Binding HasHighImpact}"
-                  Title="Itens de alto impacto marcados" Message="{Binding HighImpactText}" />
-
-      <TextBlock Style="{StaticResource WfHint}" Margin="0,16,0,0"
-                 Text="⚠ Pode ser difícil reinstalar apps removidos, especialmente a Microsoft Store. Passe o mouse sobre um item para ver exatamente o que ele remove." />
-      <TextBlock Style="{StaticResource WfHint}" Margin="0,4,0,0"
-                 Text="A remoção roda via PowerShell durante a instalação (specialize). O resultado de cada item fica em %ProgramData%\WinForge\Logs\Debloat.log." />
+      <!-- Alertas sempre no fim da página, um por linha -->
+      <Border Style="{StaticResource WfAlertCard}" Visibility="{Binding HasHighImpact, Converter={StaticResource BoolToVis}}">
+        <StackPanel>
+          <TextBlock FontWeight="SemiBold" Margin="0,0,0,6" Text="Alto impacto" />
+          <ItemsControl ItemsSource="{Binding HighImpactItems}" ItemTemplate="{StaticResource WfAlertLineTemplate}" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </controls:PageShell>
 </Page>

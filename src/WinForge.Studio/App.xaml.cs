@@ -60,6 +60,8 @@ public partial class App : System.Windows.Application
         services.AddSingleton<BuildIsoViewModel>();
         services.AddSingleton<UsbViewModel>();
         services.AddSingleton<DriversViewModel>();
+        services.AddSingleton(sp => new WinForge.UserDataBackup.UserDataBackupViewModel(false,
+            (title, message) => sp.GetRequiredService<IToastService>().Success(title, message)));
         services.AddSingleton<UpdateViewModel>();
 
         services.AddSingleton<HomePage>();
@@ -71,6 +73,7 @@ public partial class App : System.Windows.Application
         services.AddSingleton<DebloatPage>();
         services.AddSingleton<ApplicationsPage>();
         services.AddSingleton<DriversPage>();
+        services.AddSingleton<UserDataPage>();
         services.AddSingleton<ExportPage>();
         services.AddSingleton<BuildIsoPage>();
         services.AddSingleton<UsbPage>();

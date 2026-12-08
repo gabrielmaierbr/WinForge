@@ -48,6 +48,7 @@ public sealed partial class HomeViewModel : ObservableObject
         new(6, "Debloat seletivo", "Marque o programa que deseja remover durante a instalação", SymbolRegular.Delete24, typeof(DebloatPage)),
         new(7, "Aplicativos", "Escolha programas para serem instalados depois do Windows", SymbolRegular.Apps24, typeof(ApplicationsPage)),
         new(8, "Drivers", "Leve o backup de drivers de um ou mais computadores", SymbolRegular.Wrench24, typeof(DriversPage)),
+        new(9, "Dados do usuário", "Salve arquivos, favoritos e impressoras antes de formatar", SymbolRegular.Folder24, typeof(UserDataPage)),
         new(null, "Revisar", "Confira o arquivo de resposta ou exporte só o XML", SymbolRegular.DocumentText24, typeof(ExportPage)),
         new(null, "Gerar ISO", "Gere a nova ISO e salve o projeto", SymbolRegular.ArrowExportLtr24, typeof(BuildIsoPage)),
         new(null, "Pendrive", "Opcional: grave a ISO num pendrive", SymbolRegular.UsbStick24, typeof(UsbPage)),

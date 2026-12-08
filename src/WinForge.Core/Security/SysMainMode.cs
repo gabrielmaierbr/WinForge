@@ -40,9 +40,9 @@ public static class SysMainRules
 
     public static string Label(SysMainMode mode) => mode switch
     {
-        SysMainMode.Enable => "Ligado",
-        SysMainMode.Disable => "Desligado",
-        SysMainMode.ByDiskType => "Automático pelo tipo de disco (ligado com HD, desligado só com SSD)",
-        _ => "Não alterar (padrão do Windows: ligado)",
+        SysMainMode.Enable => "Ligado (HDD)",
+        SysMainMode.Disable => "Desligado (SSD)",
+        SysMainMode.ByDiskType => "Automático pelo tipo de disco",
+        _ => "Não alterar",
     };
 }

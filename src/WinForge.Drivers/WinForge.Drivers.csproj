@@ -21,4 +21,8 @@
     <ProjectReference Include="..\WinForge.Windows\WinForge.Windows.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Backup dos dados do usuário: só o Studio e o Drivers (o Setup Center restaura). -->
+    <Compile Include="..\Shared\UserData\*.cs" LinkBase="Shared\UserData" />
+  </ItemGroup>
 </Project>

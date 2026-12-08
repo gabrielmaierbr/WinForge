@@ -78,7 +78,7 @@ public sealed partial class ExportViewModel : ObservableObject
             : StandaloneXml.Embed(result.Document, result.Assets, _session.Project.Target.ProcessorArchitecture);
         CanExport = result.Succeeded && !passwordIssues.Any(static i => i.IsError);
         PreviewText = _compiled is null
-            ? "O arquivo não pode ser gerado enquanto houver erros. Corrija os itens acima."
+            ? "O arquivo não pode ser gerado enquanto houver erros. Corrija os itens abaixo."
             : RedactPasswords(UnattendWriter.ToText(_compiled));
         SourceLabel = _session.SourceFileName is null
             ? "Novo arquivo de resposta."

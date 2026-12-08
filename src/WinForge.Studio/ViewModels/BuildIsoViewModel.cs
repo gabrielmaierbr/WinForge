@@ -71,8 +71,8 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
     private bool _hasWeakening;
 
-    [ObservableProperty]
-    private string _weakeningText = string.Empty;
+    /// <summary>Opções que reduzem a proteção, uma por linha (alerta do fim da página).</summary>
+    public ObservableCollection<string> WeakeningItems { get; } = [];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BuildCommand))]
@@ -80,7 +80,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BuildCommand), nameof(CancelCommand))]
-    [NotifyPropertyChangedFor(nameof(IsIdle))]
+    [NotifyPropertyChangedFor(nameof(IsIdle), nameof(ShowFirstBuild), nameof(ShowFinish), nameof(ShowRebuild))]
     private bool _isBuilding;
 
     [ObservableProperty]
@@ -104,7 +104,17 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     private bool _hasErrors;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFirstBuild), nameof(ShowFinish), nameof(ShowRebuild))]
     private string? _lastOutput;
+
+    /// <summary>Rodapé antes da primeira ISO: "Gerar ISO".</summary>
+    public bool ShowFirstBuild => !IsBuilding && LastOutput is null;
+
+    /// <summary>Rodapé depois de gerar: "Criar pendrive" e "Finalizar".</summary>
+    public bool ShowFinish => !IsBuilding && LastOutput is not null;
+
+    /// <summary>Com a ISO pronta, gerar de novo vira botão secundário.</summary>
+    public bool ShowRebuild => ShowFinish;
 
     public BuildIsoViewModel(ProjectSession session, AccountsViewModel accounts, IsoBuildPipeline pipeline, IDialogService dialogs, IToastService toast,
         UsbViewModel usb)
@@ -175,10 +185,14 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         {
             issues.Add(new ValidationIssue("build.noIso", "iso", "Escolha a ISO de origem na etapa 1.", ValidationSeverity.Error));
         }
+        else if (project.SourceIso.ImageIndex is null && string.IsNullOrWhiteSpace(_session.ProductKey))
+        {
+            issues.Add(new ValidationIssue("build.noEdition", "iso", "Escolha a edição do Windows ou coloque seu código de ativação na etapa 1.", ValidationSeverity.Error));
+        }
 
         if (OscdimgPath is null)
         {
-            issues.Add(new ValidationIssue("build.noOscdimg", "build", "oscdimg.exe não encontrado. Coloque-o na pasta Ferramentas ao lado do Studio (o build.bat faz isso) ou localize o arquivo.", ValidationSeverity.Error));
+            issues.Add(new ValidationIssue("build.noOscdimg", "build", "oscdimg.exe não encontrado. Coloque-o na pasta Tools ao lado do Studio (o build.bat faz isso) ou localize o arquivo.", ValidationSeverity.Error));
         }
 
         var queue = project.Applications.Queue.ToList();
@@ -196,7 +210,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         if (project.NeedsSetupCenter && SetupCenterPath is null)
         {
             issues.Add(new ValidationIssue("build.noSetupCenter", "build",
-                "WinForge SetupCenter.exe não encontrado. Rode o build.bat ou deixe o arquivo na pasta Ferramentas ao lado do Studio.", ValidationSeverity.Error));
+                "WinForge SetupCenter.exe não encontrado. Rode o build.bat ou deixe o arquivo na pasta Tools ao lado do Studio.", ValidationSeverity.Error));
         }
 
         Issues.Clear();
@@ -210,7 +224,12 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
 
         var weakening = project.Security.WeakeningChoices();
         HasWeakening = weakening.Count > 0;
-        WeakeningText = string.Join("; ", weakening);
+        WeakeningItems.Clear();
+        foreach (var item in weakening)
+        {
+            WeakeningItems.Add(item);
+        }
+
         if (!HasWeakening)
         {
             ConfirmWeakening = false;
@@ -218,7 +237,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
 
         Summary.Clear();
         Summary.Add($"ISO de origem: {(iso.Path is null ? "não escolhida" : Path.GetFileName(iso.Path))}");
-        Summary.Add($"Edição: {iso.EditionName ?? "não escolhida (o Windows pergunta)"}");
+        Summary.Add($"Edição: {iso.EditionName ?? (string.IsNullOrWhiteSpace(_session.ProductKey) ? "não escolhida" : "pelo código de ativação")}");
         Summary.Add($"Nome do computador: {project.ComputerName.Mode switch
         {
             WinForge.Core.Project.ComputerNameMode.Manual => project.ComputerName.Name,
@@ -231,7 +250,7 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
             AccountCreationMode.OfflineInteractive => "conta local offline",
             _ => "padrão (conta Microsoft na instalação)",
         }}");
-        Summary.Add("Personalização: " + Plural.Count(PersonalizationPlanner.Plan(project.Personalization).Count, "ajuste", "ajustes", "nenhum ajuste") + " · Segurança e sistema: " + Plural.Count(SecurityPlanner.Plan(project.Security).Edits.Count, "ajuste", "ajustes", "nenhum ajuste"));
+        Summary.Add("Personalização: " + Plural.Count(PersonalizationPlanner.Plan(project.Personalization).Count, "ajuste", "ajustes", "nenhum ajuste") + " · Segurança e sistema: " + Plural.Count(SecurityPlanner.Plan(project.EffectiveSecurity()).Edits.Count, "ajuste", "ajustes", "nenhum ajuste"));
         Summary.Add("Debloat: " + Plural.Count(project.Debloat.SelectedIds.Count, "item", "itens", "nenhum item"));
         Summary.Add($"Aplicativos na fila: {queue.Count} ({PackageRowViewModel.FormatSize(queue.Sum(static p => p.SizeBytes))})");
         Summary.Add(project.Drivers.Folders.Count switch { 0 => "Backup de drivers: não incluído", 1 => "Backup de drivers: incluído (restauração opcional no Setup Center)", var n => $"Backups de drivers: {n} computadores (o Setup Center escolhe o deste computador)" });
@@ -358,9 +377,9 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
     /// <summary>Ao lado do Studio (pasta dist) ou subindo pastas até encontrar dist\WinForge.SetupCenter.exe.</summary>
     private static string? FindSetupCenter()
     {
-        // build.bat publica em Ferramentas\WinForge SetupCenter.exe (só é usado depois de formatar);
+        // build.bat publica em Tools\WinForge SetupCenter.exe (só é usado depois de formatar);
         // ao lado do Studio e o nome antigo ainda são aceitos.
-        string[] names = [@"Ferramentas\WinForge SetupCenter.exe", "WinForge SetupCenter.exe", "WinForge.SetupCenter.exe"];
+        string[] names = [@"Tools\WinForge SetupCenter.exe", @"Ferramentas\WinForge SetupCenter.exe", "WinForge SetupCenter.exe", "WinForge.SetupCenter.exe"];
         if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "WinForge.Core.dll")))
         {
             var beside = names.Select(static n => Path.Combine(AppContext.BaseDirectory, n)).FirstOrDefault(File.Exists);

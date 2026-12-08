@@ -23,6 +23,7 @@ internal static class InputBehavior
         }
 
         _installed = true;
+        SmoothScroll.Install();
         EventManager.RegisterClassHandler(typeof(ComboBox), UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(OnComboWheel));
         EventManager.RegisterClassHandler(typeof(Window), UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(OnWindowMouseDown));
     }

@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using WinForge.Core.Catalogs;
 using WinForge.Core.Personalization;
+using WinForge.Core.Text;
 using WinForge.Studio.Services;
 
 namespace WinForge.Studio.ViewModels;
@@ -28,8 +30,24 @@ public sealed partial class SupportInfoViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(session);
         _session = session;
         session.ProjectReplaced += (_, _) => Load();
+        session.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ProjectSession.Project))
+            {
+                PhoneCountry = CountryOf(_session.Project);
+            }
+        };
         Load();
     }
+
+    /// <summary>País da máscara do telefone: o escolhido na etapa 2, o do idioma ou o deste Windows.</summary>
+    [ObservableProperty]
+    private string _phoneCountry = string.Empty;
+
+    private static string CountryOf(Core.Project.WinForgeProject project) =>
+        project.Locale.GeoLocation
+        ?? RegionCatalog.ForLanguage(project.Locale.UiLanguage)
+        ?? PhoneFormat.CurrentGeoId();
 
     public bool HasProblems => Problems.Length > 0;
 
@@ -64,6 +82,7 @@ public sealed partial class SupportInfoViewModel : ObservableObject
     private void Load()
     {
         _loading = true;
+        PhoneCountry = CountryOf(_session.Project);
         var s = _session.Project.Support;
         var empty = s.Manufacturer is null && s.Phone is null && s.Hours is null && s.Url is null;
         var saved = empty ? SupportInfoStore.Load() : null;

@@ -8,7 +8,7 @@ using WinForge.Core.UserData;
 using WinForge.Windows.Network;
 using WinForge.Windows.Shell;
 
-namespace WinForge.Drivers.ViewModels;
+namespace WinForge.UserDataBackup;
 
 /// <summary>Item que pode entrar no backup de dados, com o tamanho calculado depois.</summary>
 public sealed partial class UserDataRow(UserDataSource source) : ObservableObject
@@ -29,6 +29,7 @@ public sealed partial class UserDataRow(UserDataSource source) : ObservableObjec
 /// <summary>
 /// Backup dos dados do usuário antes de formatar: pastas, favoritos dos navegadores e .pst do Outlook.
 /// Só copia; nada deste computador é alterado. Senhas não entram (ficam cifradas pela conta do Windows).
+/// Usado no Studio (etapa Dados do usuário) e no WinForge Drivers; a restauração fica no Setup Center.
 /// </summary>
 public sealed partial class UserDataBackupViewModel(bool demo, Action<string, string> toast) : ObservableObject
 {
@@ -46,7 +47,7 @@ public sealed partial class UserDataBackupViewModel(bool demo, Action<string, st
     private string _progressText = string.Empty;
 
     [ObservableProperty]
-    private string _summary = "Clique em Procurar dados para ver o que este usuário tem para salvar";
+    private string _summary = "Clique em Procurar dados";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BackupCommand))]
@@ -57,7 +58,16 @@ public sealed partial class UserDataBackupViewModel(bool demo, Action<string, st
     private string? _message;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MessageSeverity))]
     private string _messageKind = "error";
+
+    /// <summary>Gravidade para o InfoBar do Studio ("Error", "Warning", "Success").</summary>
+    public string MessageSeverity => MessageKind switch
+    {
+        "warn" => "Warning",
+        "error" => "Error",
+        _ => "Success",
+    };
 
     public ObservableCollection<UserDataRow> Rows { get; } = [];
 
@@ -135,7 +145,7 @@ public sealed partial class UserDataBackupViewModel(bool demo, Action<string, st
     [RelayCommand]
     private void ChooseDestination()
     {
-        var dialog = new OpenFolderDialog { Title = "Escolher onde salvar o backup dos dados (de preferência um disco externo)" };
+        var dialog = new OpenFolderDialog { Title = "Escolha onde salvar (de preferência um disco externo)" };
         if (dialog.ShowDialog() == true)
         {
             Destination = dialog.FolderName;
@@ -146,7 +156,7 @@ public sealed partial class UserDataBackupViewModel(bool demo, Action<string, st
     {
         var selected = Rows.Where(static r => r.IsSelected).ToList();
         Summary = Rows.Count == 0
-            ? "Nenhum dado encontrado para este usuário"
+            ? "Nenhum dado encontrado"
             : $"{selected.Count} de {Rows.Count} itens marcados · {UserDataCatalog.FormatSize(selected.Sum(static r => r.Bytes))}";
         var open = selected
             .Select(static r => r.Source.Kind == UserDataKind.OutlookData ? ("outlook", "Outlook") : UserDataCatalog.Browser(r.Source.BrowserId) is { } b ? (b.ProcessName, b.Name) : (null, null))

@@ -4,65 +4,68 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
       xmlns:controls="clr-namespace:WinForge.Studio.Controls"
       xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
+      xmlns:shared="clr-namespace:WinForge.Shared"
       xmlns:vm="clr-namespace:WinForge.Studio.ViewModels"
       Title="Segurança e sistema">
   <Page.Resources>
     <Style x:Key="WfOption" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-      <Setter Property="Margin" Value="0,5" />
-      <Setter Property="VerticalContentAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,4,16,4" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style x:Key="WfRisk" TargetType="TextBlock" BasedOn="{StaticResource WfHint}">
-      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
-      <Setter Property="Margin" Value="0,2,0,0" />
+    <Style x:Key="WfCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="0,0,16,12" />
     </Style>
   </Page.Resources>
 
   <controls:PageShell PreviousPageType="{x:Type pages:PersonalizationPage}"
                       Title="Segurança e sistema"
-                      Subtitle=""
                       NextPageType="{x:Type pages:DebloatPage}">
     <StackPanel>
-      <ui:InfoBar Margin="0,4,0,0" IsClosable="False" Severity="Warning" IsOpen="{Binding HasWeakening}"
-                  Title="Proteção reduzida" Message="{Binding WeakeningSummary}" />
 
       <!-- Proteção -->
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Proteção" />
+      <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0,0,0,12" Text="Proteção" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartAppControl}">
+          <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
             <StackPanel>
-              <TextBlock Text="Desativar o Controle Inteligente de Aplicativos (Smart App Control)" />
-              <TextBlock Style="{StaticResource WfRisk}" Text="Apps não confiáveis passam a rodar sem bloqueio. Reativar pode exigir reinstalar o Windows." />
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Integridade de Memória" />
+              <ComboBox Style="{StaticResource WfCombo}" ItemsSource="{x:Static vm:SecurityViewModel.MemoryIntegrityModes}"
+                        SelectedItem="{Binding MemoryIntegrity}" DisplayMemberPath="Label" />
             </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartScreenWindows}">
             <StackPanel>
-              <TextBlock Text="Desativar o SmartScreen do Windows" />
-              <TextBlock Style="{StaticResource WfRisk}" Text="Arquivos e apps baixados deixam de ser verificados por reputação." />
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Controle de Conta de Usuário" />
+              <ComboBox Style="{StaticResource WfCombo}" ItemsSource="{x:Static vm:SecurityViewModel.UacLevels}"
+                        SelectedItem="{Binding Uac}" DisplayMemberPath="Label" />
             </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartScreenEdge}">
-            <StackPanel>
-              <TextBlock Text="Desativar o SmartScreen do Edge" />
-              <TextBlock Style="{StaticResource WfRisk}" Text="Sites de phishing e downloads maliciosos deixam de ser bloqueados no Edge." />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding PreventDeviceEncryption}">
-            <StackPanel>
-              <TextBlock Text="Evitar a criptografia automática do dispositivo (BitLocker)" />
-              <TextBlock Style="{StaticResource WfRisk}" Text="Dados ficam legíveis se o disco for furtado. Não descriptografa volumes que já estejam criptografados." />
-            </StackPanel>
-          </CheckBox>
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Isolamento de núcleo — Integridade de Memória" />
-          <ComboBox Width="360" HorizontalAlignment="Left"
-                    ItemsSource="{x:Static vm:SecurityViewModel.MemoryIntegrityModes}" SelectedItem="{Binding MemoryIntegrity}" DisplayMemberPath="Label" />
-          <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0"
-                     Text="Desativar reduz a proteção contra código malicioso no kernel. Ativar pode bloquear drivers incompatíveis e exige reinício." />
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Controle de Conta de Usuário (UAC)" />
-          <ComboBox Width="460" HorizontalAlignment="Left"
-                    ItemsSource="{x:Static vm:SecurityViewModel.UacLevels}" SelectedItem="{Binding Uac}" DisplayMemberPath="Label" />
-          <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" TextWrapping="Wrap"
-                     Text="Os mesmos níveis do controle deslizante do Windows. O UAC continua ligado; &quot;Nunca notificar&quot; eleva programas sem perguntar." />
+          </controls:AdaptiveUniformGrid>
+          <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartAppControl}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Desativar o Controle Inteligente de Aplicativos" TextWrapping="Wrap" />
+                <shared:WarnIcon Text="Apps não confiáveis rodam sem bloqueio. Reativar pode exigir reinstalar o Windows" />
+              </StackPanel>
+            </CheckBox>
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding PreventDeviceEncryption}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Evitar a criptografia automática do BitLocker" />
+                <shared:WarnIcon Text="Os dados ficam legíveis se o disco for furtado" />
+              </StackPanel>
+            </CheckBox>
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartScreenWindows}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Desativar o SmartScreen do Windows" />
+                <shared:WarnIcon Text="Downloads e apps deixam de ser verificados por reputação" />
+              </StackPanel>
+            </CheckBox>
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSmartScreenEdge}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Desativar o SmartScreen do Edge" />
+                <shared:WarnIcon Text="Sites de phishing e downloads maliciosos deixam de ser bloqueados" />
+              </StackPanel>
+            </CheckBox>
+          </controls:AdaptiveUniformGrid>
         </StackPanel>
       </Border>
 
@@ -70,129 +73,39 @@
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Sistema" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFastStartup}" Content="Desativar a inicialização rápida" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding EnableLongPaths}" Content="Ativar caminhos longos (mais de 260 caracteres)" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding EnableRemoteDesktop}">
+          <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
             <StackPanel>
-              <TextBlock Text="Ativar a Área de Trabalho Remota (RDP), com autenticação em nível de rede" />
-              <TextBlock Style="{StaticResource WfRisk}" Text="Abre o acesso remoto na rede local. Nunca exponha à internet nem crie redirecionamento de porta." />
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Plano de energia" />
+              <ComboBox Style="{StaticResource WfCombo}" ItemsSource="{x:Static vm:SecurityViewModel.PowerPlanOptions}"
+                        SelectedItem="{Binding PowerPlan}" DisplayMemberPath="Label" />
             </StackPanel>
-          </CheckBox>
-          <ui:InfoBar Margin="28,4,0,4" IsClosable="False" Severity="Error" IsOpen="{Binding IsHomeEdition}"
-                      Title="Edição Home" Message="A edição escolhida na ISO não hospeda Área de Trabalho Remota." />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SetRemoteSignedPolicy}">
             <StackPanel>
-              <TextBlock Text="Definir a política do PowerShell como RemoteSigned" />
-              <TextBlock Style="{StaticResource WfRisk}" Text="Permite rodar scripts locais. Não é uma barreira de segurança; políticas de grupo têm prioridade." />
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Super Fetch" />
+              <ComboBox Style="{StaticResource WfCombo}" ItemsSource="{x:Static vm:SecurityViewModel.SysMainModes}"
+                        SelectedItem="{Binding SysMain}" DisplayMemberPath="Label" />
             </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableWpbt}" Content="Desativar a execução da WPBT (programas injetados pelo firmware do fabricante)" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BlockHardwareApps}" Content="Impedir o download automático de apps associados ao hardware" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BypassHardwareRequirements}">
-            <StackPanel>
-              <TextBlock Text="Instalar sem conferir TPM 2.0, Inicialização Segura e memória (experimental)" />
-              <TextBlock Style="{StaticResource WfRisk}" Text="Para computadores sem os requisitos do Windows 11. A Microsoft não garante atualizações nesse hardware." />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding PasswordsNeverExpire}" Content="Senhas das contas locais nunca expiram" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ShowCrashDetails}">
-            <StackPanel>
-              <TextBlock Text="Mostrar os detalhes técnicos na tela azul" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Código e parâmetros do erro, úteis para descobrir o driver culpado" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableStorageSense}" Content="Desativar o Sensor de Armazenamento (limpeza automática de arquivos)" />
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="SysMain (Superfetch)" />
-          <ComboBox Width="460" HorizontalAlignment="Left"
-                    ItemsSource="{x:Static vm:SecurityViewModel.SysMainModes}" SelectedItem="{Binding SysMain}" DisplayMemberPath="Label" />
-          <TextBlock Style="{StaticResource WfHint}" Margin="0,6,0,0" TextWrapping="Wrap"
-                     Text="Pré-carrega os programas mais usados. Ajuda com HD; com SSD quase não faz diferença. Dá para mudar depois no Setup Center" />
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Plano de energia" />
-          <ComboBox Width="360" HorizontalAlignment="Left"
-                    ItemsSource="{x:Static vm:SecurityViewModel.PowerPlanOptions}" SelectedItem="{Binding PowerPlan}" DisplayMemberPath="Label" />
-        </StackPanel>
-      </Border>
-
-      <!-- Sugestões e Edge -->
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Sugestões e Microsoft Edge" />
-      <Border Style="{StaticResource WfCard}">
-        <StackPanel>
-          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Sugestões de aplicativos e conteúdo" />
-          <ComboBox Width="460" HorizontalAlignment="Left" Margin="0,0,0,6"
-                    ItemsSource="{x:Static vm:SecurityViewModel.SuggestionModes}" SelectedItem="{Binding Suggestions}" DisplayMemberPath="Label" />
-          <TextBlock Style="{StaticResource WfHint}" Margin="0,0,0,10"
-                     Text="A opção completa também desliga &quot;Gerenciar dispositivos móveis&quot;; a segunda mantém esse recurso." />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding HideEdgeFirstRun}" Content="Ocultar a experiência inicial do Edge" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeStartupBoost}" Content="Desativar o Startup Boost do Edge" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeBackgroundMode}" Content="Desativar a execução do Edge em segundo plano" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeRecommendations}">
-            <StackPanel>
-              <TextBlock Text="Desativar recomendações, compras e recompensas do Edge" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Assistente de compras, Microsoft Rewards, conteúdo da nova guia, guias promocionais, Coleções e Seguir" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeTelemetry}">
-            <StackPanel>
-              <TextBlock Text="Desativar os dados de diagnóstico do Edge" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Sem dados opcionais, sem personalização por histórico, sem pedidos de comentários; envia &quot;Não rastrear&quot;" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeSidebar}" Content="Desativar a barra lateral do Edge" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeDefaultBrowserPrompt}" Content="Não pedir para o Edge ser o navegador padrão" />
-        </StackPanel>
-      </Border>
-
-      <!-- Privacidade -->
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Privacidade" />
-      <Border Style="{StaticResource WfCard}">
-        <StackPanel>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SkipPrivacyQuestions}">
-            <StackPanel>
-              <TextBlock Text="Pular as perguntas de privacidade da instalação" />
-              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
-                         Text="As respostas vêm das opções abaixo: localização, Localizar meu dispositivo, dados de diagnóstico, escrita à tinta e digitação, ofertas personalizadas. Também evita que as perguntas voltem antes da área de trabalho" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableDiagnosticData}">
-            <StackPanel>
-              <TextBlock Text="Não enviar dados de diagnóstico opcionais" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Só os dados obrigatórios continuam sendo enviados à Microsoft" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableInkingTypingImprovement}" Content="Não enviar dados de escrita à tinta e digitação" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableTailoredExperiences}">
-            <StackPanel>
-              <TextBlock Text="Desativar as experiências personalizadas" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Dicas, anúncios e recomendações baseados nos dados de diagnóstico" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFeedbackRequests}" Content="Não pedir comentários sobre o Windows" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BlockOneDriveBackup}">
-            <StackPanel>
-              <TextBlock Text="Impedir o backup automático do OneDrive" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Documentos, Imagens e Área de Trabalho ficam só no computador. Não desfaz um backup já ativo" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableTelemetryServices}">
-            <StackPanel>
-              <TextBlock Text="Desativar os serviços e tarefas de telemetria" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Serviços DiagTrack e dmwappushservice, tarefas de experiência do cliente e telemetria do PowerShell. Computadores gerenciados por Intune podem precisar do dmwappushservice" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableAdvertisingId}" Content="Desativar o ID de publicidade" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableAppLaunchTracking}" Content="Não rastrear os programas abertos (Iniciar e pesquisa)" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableLanguageListAccess}" Content="Não informar a lista de idiomas aos sites" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableOnlineSpeech}" Content="Desativar o reconhecimento de fala online" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSearchHistory}" Content="Desativar o histórico de pesquisa e a pesquisa no conteúdo da nuvem" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSearchHighlights}" Content="Desativar os destaques da pesquisa" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DenyLocation}">
-            <StackPanel>
-              <TextBlock Text="Bloquear o acesso à localização" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Mapas, clima e o fuso horário automático deixam de usar a localização" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFindMyDevice}" Content="Desativar o Localizar meu dispositivo" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableGameDvr}" Content="Desativar a gravação de jogos (Game DVR)" />
+          </controls:AdaptiveUniformGrid>
+          <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFastStartup}" Content="Desativar a inicialização rápida" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding EnableLongPaths}" Content="Ativar caminhos longos" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding EnableRemoteDesktop}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Ativar a Área de Trabalho Remota" />
+                <shared:WarnIcon Text="Abre o acesso remoto na rede local. Nunca exponha à internet" />
+              </StackPanel>
+            </CheckBox>
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SetRemoteSignedPolicy}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="PowerShell com política RemoteSigned" />
+                <shared:WarnIcon Text="Permite rodar scripts locais" />
+              </StackPanel>
+            </CheckBox>
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableWpbt}" Content="Desativar a WPBT do firmware" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BlockHardwareApps}" Content="Bloquear apps automáticos do hardware" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding PasswordsNeverExpire}" Content="Senhas locais nunca expiram" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ShowCrashDetails}" Content="Detalhes técnicos na tela azul" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableStorageSense}" Content="Desativar o Sensor de Armazenamento" />
+          </controls:AdaptiveUniformGrid>
         </StackPanel>
       </Border>
 
@@ -200,109 +113,110 @@
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Windows Update" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
-          <TextBlock Style="{StaticResource WfFieldLabel}" Text="Política de atualização" />
-          <ComboBox Width="460" HorizontalAlignment="Left" Margin="0,0,0,6"
-                    ItemsSource="{x:Static vm:SecurityViewModel.UpdatePolicies}" SelectedItem="{Binding UpdatePolicy}" DisplayMemberPath="Label" />
-          <TextBlock Style="{StaticResource WfHint}" Margin="0,0,0,6" TextWrapping="Wrap"
-                     Text="Somente segurança: as atualizações de recursos (nova versão do Windows) ficam adiadas por 365 dias" />
-          <ui:InfoBar Margin="0,0,0,6" IsClosable="False" Severity="Warning" IsOpen="{Binding IsSecurityOnlyOnHome}"
-                      Title="Edição Home" Message="O Windows Home ignora o adiamento: continua recebendo as atualizações normalmente." />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding UpdatesAsSoonAsAvailable}" IsEnabled="{Binding CanUseLatestUpdates}"
-                    Content="Receber as atualizações mais recentes assim que estiverem disponíveis" />
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding PreventUpdateAutoRestart}">
+          <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
             <StackPanel>
-              <TextBlock Text="Impedir que o Windows reinicie sozinho após as atualizações" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Com alguém conectado, o reinício espera o usuário" />
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Política de atualização" />
+              <ComboBox Style="{StaticResource WfCombo}" ItemsSource="{x:Static vm:SecurityViewModel.UpdatePolicies}"
+                        SelectedItem="{Binding UpdatePolicy}" DisplayMemberPath="Label" />
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Otimização de Entrega" />
+              <ComboBox Style="{StaticResource WfCombo}" ItemsSource="{x:Static vm:SecurityViewModel.DeliveryModes}"
+                        SelectedItem="{Binding DeliveryOptimization}" DisplayMemberPath="Label" />
+            </StackPanel>
+          </controls:AdaptiveUniformGrid>
+          <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding UpdatesAsSoonAsAvailable}" IsEnabled="{Binding CanUseLatestUpdates}"
+                      Content="Receber atualizações assim que disponíveis" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding PreventUpdateAutoRestart}" Content="Não reiniciar sozinho após atualizar" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SkipSetupUpdates}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Pular a busca de atualizações na instalação" />
+                <Border Margin="6,0,0,0" Padding="6,1" CornerRadius="4" Background="#7C3AED" VerticalAlignment="Center">
+                  <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="White" Text="BETA" />
+                </Border>
+              </StackPanel>
+            </CheckBox>
+          </controls:AdaptiveUniformGrid>
+        </StackPanel>
+      </Border>
+
+      <!-- Privacidade -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Privacidade" />
+      <Border Style="{StaticResource WfCard}">
+        <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SkipPrivacyQuestions}" Content="Pular as perguntas de privacidade" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableDiagnosticData}" Content="Não enviar diagnósticos opcionais" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableTelemetryServices}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Desativar os serviços de telemetria" />
+              <shared:WarnIcon Text="Computadores gerenciados pelo Intune podem precisar do dmwappushservice" />
             </StackPanel>
           </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding SkipSetupUpdates}">
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableInkingTypingImprovement}" Content="Não enviar dados de escrita e digitação" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableTailoredExperiences}" Content="Desativar experiências personalizadas" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableAdvertisingId}" Content="Desativar o ID de publicidade" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFeedbackRequests}" Content="Não pedir comentários" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableAppLaunchTracking}" Content="Não rastrear programas abertos" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableLanguageListAccess}" Content="Não informar idiomas aos sites" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableOnlineSpeech}" Content="Desativar a fala online" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSearchHistory}" Content="Desativar o histórico de pesquisa" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableSearchHighlights}" Content="Desativar os destaques da pesquisa" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DenyLocation}" Content="Bloquear a localização" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableFindMyDevice}" Content="Desativar o Localizar meu dispositivo" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BlockOneDriveBackup}" Content="Impedir o backup do OneDrive" />
+        </controls:AdaptiveUniformGrid>
+      </Border>
+
+      <!-- Sugestões e Edge -->
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Sugestões e Microsoft Edge" />
+      <Border Style="{StaticResource WfCard}">
+        <StackPanel>
+          <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
             <StackPanel>
-              <TextBlock Text="Pular a busca de atualizações durante a instalação (experimental)" />
-              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
-                         Text="A tela &quot;Verificando atualizações&quot; termina em segundos, sem baixar nada. O Windows Update volta ao normal no primeiro logon" />
+              <TextBlock Style="{StaticResource WfFieldLabel}" Text="Sugestões de aplicativos e conteúdo" />
+              <ComboBox Style="{StaticResource WfCombo}" ItemsSource="{x:Static vm:SecurityViewModel.SuggestionModes}"
+                        SelectedItem="{Binding Suggestions}" DisplayMemberPath="Label" />
             </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BlockDriverUpdates}">
-            <StackPanel>
-              <TextBlock Text="Impedir que o Windows Update baixe drivers" />
-              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
-                         Text="Vale desde a instalação: os drivers do backup não são trocados por versões do Windows Update. Dá para mudar depois no Setup Center" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" Margin="28,0,0,0" IsChecked="{Binding RestoreDriverUpdatesAfterSetup}" IsEnabled="{Binding BlockDriverUpdates}">
-            <StackPanel>
-              <TextBlock Text="Liberar de novo quando os programas e drivers terminarem" />
-              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
-                         Text="O Setup Center libera os drivers do Windows Update ao concluir a fila. Desmarcado, o bloqueio continua" />
-            </StackPanel>
-          </CheckBox>
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Otimização de Entrega" />
-          <ComboBox Width="460" HorizontalAlignment="Left"
-                    ItemsSource="{x:Static vm:SecurityViewModel.DeliveryModes}" SelectedItem="{Binding DeliveryOptimization}" DisplayMemberPath="Label" />
+          </controls:AdaptiveUniformGrid>
+          <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding HideEdgeFirstRun}" Content="Ocultar a primeira execução do Edge" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeDefaultBrowserPrompt}" Content="Não pedir para ser o navegador padrão" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeStartupBoost}" Content="Desativar o Startup Boost" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeBackgroundMode}" Content="Desativar o Edge em segundo plano" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeRecommendations}" Content="Desativar compras e recompensas" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeTelemetry}" Content="Desativar a telemetria do Edge" />
+            <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeSidebar}" Content="Desativar a barra lateral do Edge" />
+          </controls:AdaptiveUniformGrid>
         </StackPanel>
       </Border>
 
       <!-- Inteligência artificial -->
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Inteligência artificial" />
       <Border Style="{StaticResource WfCard}">
-        <StackPanel>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableWindowsAi}">
-            <StackPanel>
-              <TextBlock Text="Desativar a IA do Windows" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Copilot, Recall, Clique para Fazer, agente das Configurações, IA no Paint e no Bloco de Notas, acesso de apps à IA generativa" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeAi}">
-            <StackPanel>
-              <TextBlock Text="Desativar a IA do Edge" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Copilot e barra lateral, Compose, temas e pesquisa no histórico com IA, modelos locais" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableOfficeAi}">
-            <StackPanel>
-              <TextBlock Text="Desativar a IA do Office" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Copilot no Word, Excel e OneNote, experiências conectadas e treinamento de IA" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding RemoveAiExtras}">
-            <StackPanel>
-              <TextBlock Text="Remoção extra de IA" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Desativa as tarefas agendadas da IA (Recall) e oculta a página Componentes de IA nas Configurações. Para remover os aplicativos, use o Debloat" />
-            </StackPanel>
-          </CheckBox>
-        </StackPanel>
+        <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableWindowsAi}" Content="Desativar a IA do Windows" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableEdgeAi}" Content="Desativar a IA do Edge" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableOfficeAi}" Content="Desativar a IA do Office" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding RemoveAiExtras}" Content="Desativar tarefas e página de IA" />
+        </controls:AdaptiveUniformGrid>
       </Border>
 
       <!-- Jogos -->
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Jogos" />
       <Border Style="{StaticResource WfCard}">
-        <StackPanel>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingSystemResponsiveness}">
-            <StackPanel>
-              <TextBlock Text="Responsividade do sistema para jogos" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Reduz a interferência de tarefas em segundo plano no jogo ou app multimídia ativo" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingCpuPriority}">
-            <StackPanel>
-              <TextBlock Text="Prioridade de CPU para jogos" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Dá mais tempo de processador aos jogos" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingHighScheduling}">
-            <StackPanel>
-              <TextBlock Text="Categoria de agendamento alta para jogos" />
-              <TextBlock Style="{StaticResource WfHint}" Text="Os jogos recebem preferência na alocação de recursos do sistema" />
-            </StackPanel>
-          </CheckBox>
-          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ControllerHomeIgnoresXbox}">
-            <StackPanel>
-              <TextBlock Text="Botão Home do controle ignora os aplicativos Xbox" />
-              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
-                         Text="O botão Xbox/Home não abre a Game Bar nem o app Xbox, e fica livre para a Steam (Big Picture). Vale para o usuário criado" />
-            </StackPanel>
-          </CheckBox>
-        </StackPanel>
+        <controls:AdaptiveUniformGrid MaxColumns="2" MinColumnWidth="300">
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding DisableGameDvr}" Content="Desativar o Game DVR" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ControllerHomeIgnoresXbox}" Content="Botão Home do controle sem Xbox" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingSystemResponsiveness}" Content="Responsividade para jogos" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingCpuPriority}" Content="Prioridade de CPU para jogos" />
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding GamingHighScheduling}" Content="Agendamento alto para jogos" />
+        </controls:AdaptiveUniformGrid>
+      </Border>
+
+      <!-- Alertas sempre no fim da página, um por linha -->
+      <Border Style="{StaticResource WfAlertCard}" Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVis}}">
+        <ItemsControl ItemsSource="{Binding Alerts}" ItemTemplate="{StaticResource WfAlertLineTemplate}" />
       </Border>
     </StackPanel>
   </controls:PageShell>

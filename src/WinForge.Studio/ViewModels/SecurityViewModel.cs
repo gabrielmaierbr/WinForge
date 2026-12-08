@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinForge.Core.Security;
@@ -10,7 +11,7 @@ namespace WinForge.Studio.ViewModels;
 public sealed partial class SecurityViewModel : ObservableObject
 {
     private static readonly HashSet<string> NotSettings =
-        [nameof(WeakeningSummary), nameof(HasWeakening), nameof(IsHomeEdition), nameof(CanUseLatestUpdates), nameof(IsSecurityOnlyOnHome)];
+        [nameof(HasAlerts), nameof(IsHomeEdition), nameof(CanUseLatestUpdates), nameof(IsSecurityOnlyOnHome)];
 
     private readonly ProjectSession _session;
     private bool _loading;
@@ -42,7 +43,6 @@ public sealed partial class SecurityViewModel : ObservableObject
     [ObservableProperty] private bool _disableTailoredExperiences;
     [ObservableProperty] private bool _disableFeedbackRequests;
     [ObservableProperty] private bool _blockOneDriveBackup;
-    [ObservableProperty] private bool _bypassHardwareRequirements;
     [ObservableProperty] private bool _passwordsNeverExpire;
     [ObservableProperty] private bool _showCrashDetails;
     [ObservableProperty] private bool _disableStorageSense;
@@ -65,19 +65,19 @@ public sealed partial class SecurityViewModel : ObservableObject
     [ObservableProperty] private bool _skipPrivacyQuestions;
     [ObservableProperty] private bool _disableFindMyDevice;
     [ObservableProperty] private bool _skipSetupUpdates;
-    [ObservableProperty] private bool _blockDriverUpdates;
-    [ObservableProperty] private bool _restoreDriverUpdatesAfterSetup;
     [ObservableProperty] private bool _controllerHomeIgnoresXbox;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUseLatestUpdates), nameof(IsSecurityOnlyOnHome))]
     private ChoiceOption<UpdatePolicy> _updatePolicy;
 
+    /// <summary>Alertas do fim da página: um tópico por linha.</summary>
+    public ObservableCollection<string> Alerts { get; } = [];
+
     [ObservableProperty] private bool _updatesAsSoonAsAvailable;
     [ObservableProperty] private bool _preventUpdateAutoRestart;
     [ObservableProperty] private ChoiceOption<DeliveryOptimizationMode> _deliveryOptimization;
-    [ObservableProperty] private string _weakeningSummary = string.Empty;
-    [ObservableProperty] private bool _hasWeakening;
+    [ObservableProperty] private bool _hasAlerts;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSecurityOnlyOnHome))]
     private bool _isHomeEdition;
@@ -111,7 +111,7 @@ public sealed partial class SecurityViewModel : ObservableObject
 
     public static IReadOnlyList<ChoiceOption<MemoryIntegrityMode>> MemoryIntegrityModes { get; } =
     [
-        new(MemoryIntegrityMode.Preserve, "Não alterar (padrão do Windows)"),
+        new(MemoryIntegrityMode.Preserve, "Não alterar"),
         new(MemoryIntegrityMode.Enable, "Ativar"),
         new(MemoryIntegrityMode.Disable, "Desativar"),
     ];
@@ -122,32 +122,32 @@ public sealed partial class SecurityViewModel : ObservableObject
     public static IReadOnlyList<ChoiceOption<SuggestionsMode>> SuggestionModes { get; } =
     [
         new(SuggestionsMode.Preserve, "Não alterar"),
-        new(SuggestionsMode.Disable, "Desativar sugestões e instalação silenciosa de apps"),
-        new(SuggestionsMode.DisableKeepMobileDevices, "Desativar, mantendo \"Gerenciar dispositivos móveis\""),
+        new(SuggestionsMode.Disable, "Desativar"),
+        new(SuggestionsMode.DisableKeepMobileDevices, "Desativar, exceto dispositivos móveis"),
     ];
 
     public static IReadOnlyList<ChoiceOption<UpdatePolicy>> UpdatePolicies { get; } =
     [
-        new(Core.Security.UpdatePolicy.Preserve, "Normal (padrão do Windows)"),
-        new(Core.Security.UpdatePolicy.SecurityOnly, "Somente atualizações de segurança"),
-        new(Core.Security.UpdatePolicy.NotifyOnly, "Apenas avisar (baixar e instalar quando você escolher)"),
+        new(Core.Security.UpdatePolicy.Preserve, "Normal"),
+        new(Core.Security.UpdatePolicy.SecurityOnly, "Somente segurança"),
+        new(Core.Security.UpdatePolicy.NotifyOnly, "Apenas avisar"),
     ];
 
     public static IReadOnlyList<ChoiceOption<DeliveryOptimizationMode>> DeliveryModes { get; } =
     [
-        new(DeliveryOptimizationMode.Preserve, "Não alterar (padrão do Windows)"),
-        new(DeliveryOptimizationMode.LocalNetwork, "Somente PCs da rede local"),
-        new(DeliveryOptimizationMode.LocalAndInternet, "PCs da rede local e da internet"),
-        new(DeliveryOptimizationMode.Disabled, "Desativada (baixar só da Microsoft)"),
+        new(DeliveryOptimizationMode.Preserve, "Não alterar"),
+        new(DeliveryOptimizationMode.LocalNetwork, "Rede local"),
+        new(DeliveryOptimizationMode.LocalAndInternet, "Rede local e internet"),
+        new(DeliveryOptimizationMode.Disabled, "Desativada"),
     ];
 
     /// <summary>Os quatro níveis do controle deslizante do Windows; o UAC nunca é desligado.</summary>
     public static IReadOnlyList<ChoiceOption<UacLevel>> UacLevels { get; } =
     [
-        new(UacLevel.Preserve, "Não alterar (padrão do Windows)"),
+        new(UacLevel.Preserve, "Não alterar"),
         new(UacLevel.AlwaysNotify, "Sempre notificar"),
-        new(UacLevel.Default, "Notificar só quando apps tentarem fazer alterações"),
-        new(UacLevel.NoDimming, "Notificar sem escurecer a área de trabalho"),
+        new(UacLevel.Default, "Notificar alterações de apps"),
+        new(UacLevel.NoDimming, "Notificar sem escurecer a tela"),
         new(UacLevel.NeverNotify, "Nunca notificar"),
     ];
 
@@ -196,7 +196,8 @@ public sealed partial class SecurityViewModel : ObservableObject
         UpdatesAsSoonAsAvailable = UpdatesAsSoonAsAvailable && CanUseLatestUpdates,
         PreventUpdateAutoRestart = PreventUpdateAutoRestart,
         DeliveryOptimization = DeliveryOptimization.Value,
-        BypassHardwareRequirements = BypassHardwareRequirements,
+        // Mudou para a etapa 2 (Windows e idioma): mantém o que já está no projeto.
+        BypassHardwareRequirements = _session.Project.Security.BypassHardwareRequirements,
         PasswordsNeverExpire = PasswordsNeverExpire,
         ShowCrashDetails = ShowCrashDetails,
         DisableStorageSense = DisableStorageSense,
@@ -219,8 +220,9 @@ public sealed partial class SecurityViewModel : ObservableObject
         SkipPrivacyQuestions = SkipPrivacyQuestions,
         DisableFindMyDevice = DisableFindMyDevice,
         SkipSetupUpdates = SkipSetupUpdates,
-        BlockDriverUpdates = BlockDriverUpdates,
-        RestoreDriverUpdatesAfterSetup = BlockDriverUpdates && RestoreDriverUpdatesAfterSetup,
+        // Automático com backup de drivers (WinForgeProject.EffectiveSecurity); projetos antigos mantêm a escolha.
+        BlockDriverUpdates = _session.Project.Security.BlockDriverUpdates,
+        RestoreDriverUpdatesAfterSetup = _session.Project.Security.RestoreDriverUpdatesAfterSetup,
         ControllerHomeIgnoresXbox = ControllerHomeIgnoresXbox,
     };
 
@@ -266,7 +268,6 @@ public sealed partial class SecurityViewModel : ObservableObject
         UpdatesAsSoonAsAvailable = s.UpdatesAsSoonAsAvailable;
         PreventUpdateAutoRestart = s.PreventUpdateAutoRestart;
         DeliveryOptimization = DeliveryModes.First(o => o.Value == s.DeliveryOptimization);
-        BypassHardwareRequirements = s.BypassHardwareRequirements;
         PasswordsNeverExpire = s.PasswordsNeverExpire;
         ShowCrashDetails = s.ShowCrashDetails;
         DisableStorageSense = s.DisableStorageSense;
@@ -289,8 +290,6 @@ public sealed partial class SecurityViewModel : ObservableObject
         SkipPrivacyQuestions = s.SkipPrivacyQuestions;
         DisableFindMyDevice = s.DisableFindMyDevice;
         SkipSetupUpdates = s.SkipSetupUpdates;
-        BlockDriverUpdates = s.BlockDriverUpdates;
-        RestoreDriverUpdatesAfterSetup = s.RestoreDriverUpdatesAfterSetup;
         ControllerHomeIgnoresXbox = s.ControllerHomeIgnoresXbox;
         IsHomeEdition = _session.Project.Target.Edition?.StartsWith("Core", StringComparison.OrdinalIgnoreCase) == true;
         _loading = false;
@@ -299,8 +298,22 @@ public sealed partial class SecurityViewModel : ObservableObject
 
     private void Refresh(SecuritySettings s)
     {
-        var weakening = s.WeakeningChoices();
-        HasWeakening = weakening.Count > 0;
-        WeakeningSummary = string.Join("; ", weakening) + ". Você vai confirmar essas escolhas antes de gerar a ISO.";
+        Alerts.Clear();
+        foreach (var item in s.WeakeningChoices())
+        {
+            Alerts.Add(item);
+        }
+
+        if (IsHomeEdition && s.EnableRemoteDesktop)
+        {
+            Alerts.Add("A edição Home não hospeda Área de Trabalho Remota");
+        }
+
+        if (IsSecurityOnlyOnHome)
+        {
+            Alerts.Add("A edição Home ignora o adiamento das atualizações de recursos");
+        }
+
+        HasAlerts = Alerts.Count > 0;
     }
 }

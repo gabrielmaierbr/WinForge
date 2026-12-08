@@ -40,8 +40,6 @@ public sealed partial class LibraryItemViewModel(LibraryApp app) : ObservableObj
 
     public IReadOnlyList<string> WingetIds => App.WingetIds;
 
-    public const string FeatureIncludedText = "Incluído: instalado da própria ISO";
-
     public bool IsWindowsFeature => App.WindowsFeature is not null;
 
     public string Subtitle => App.Requires is { } requires ? "Requer " + (AppLibraryCatalog.All.FirstOrDefault(a => a.Id == requires)?.Name ?? requires)

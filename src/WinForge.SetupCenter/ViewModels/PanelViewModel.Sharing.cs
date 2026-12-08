@@ -30,6 +30,15 @@ public sealed partial class PanelViewModel
     public ObservableCollection<string> FreeLetters { get; } = [];
 
     [ObservableProperty] private string _newUserName = string.Empty;
+
+    partial void OnNewUserNameChanged(string value)
+    {
+        var clean = AccountsValidator.SanitizeUserName(value);
+        if (!string.Equals(clean, value, StringComparison.Ordinal))
+        {
+            NewUserName = clean;
+        }
+    }
     [ObservableProperty] private string _newUserFullName = string.Empty;
     [ObservableProperty] private string _newUserPassword = string.Empty;
     [ObservableProperty] private string _newUserConfirm = string.Empty;

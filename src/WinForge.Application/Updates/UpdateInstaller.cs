@@ -142,11 +142,19 @@ public static class UpdateInstaller
         }
     }
 
+    /// <summary>Pasta dos executáveis auxiliares (Setup Center, Drivers, Oscdimg). Nome neutro para os três idiomas.</summary>
+    public const string ToolsFolder = "Tools";
+
+    /// <summary>Nome da pasta até a 1.1.6.</summary>
+    public const string LegacyToolsFolder = "Ferramentas";
+
+    private static readonly string[] LegacyToolFiles = ["WinForge SetupCenter.exe", "WinForge Drivers.exe", "oscdimg.exe"];
+
     /// <summary>Apaga os <c>.old</c> deixados pela atualização anterior (o .exe antigo já não está em uso).</summary>
     public static int CleanupOld(string appFolder)
     {
-        var removed = 0;
-        foreach (var dir in new[] { appFolder, Path.Combine(appFolder, "Ferramentas") }.Where(Directory.Exists))
+        var removed = RemoveLegacyToolsFolder(appFolder);
+        foreach (var dir in new[] { appFolder, Path.Combine(appFolder, ToolsFolder), Path.Combine(appFolder, LegacyToolsFolder) }.Where(Directory.Exists))
         {
             foreach (var old in Directory.EnumerateFiles(dir, "*" + OldSuffix))
             {
@@ -160,6 +168,50 @@ public static class UpdateInstaller
                     // Ainda em uso (ex.: Setup Center aberto): tenta na próxima abertura.
                 }
             }
+        }
+
+        return removed;
+    }
+
+    /// <summary>
+    /// Depois de atualizar para a pasta <c>Tools</c>: apaga as cópias antigas em <c>Ferramentas</c> (só os arquivos do
+    /// WinForge) e a pasta, se ficar vazia. Arquivos em uso ficam para a próxima abertura.
+    /// </summary>
+    public static int RemoveLegacyToolsFolder(string appFolder)
+    {
+        var legacy = Path.Combine(appFolder, LegacyToolsFolder);
+        if (!Directory.Exists(legacy) || !File.Exists(Path.Combine(appFolder, ToolsFolder, LegacyToolFiles[0])))
+        {
+            return 0;
+        }
+
+        var removed = 0;
+        foreach (var file in LegacyToolFiles.Select(f => Path.Combine(legacy, f)).Concat(Directory.EnumerateFiles(legacy, "*" + OldSuffix)))
+        {
+            try
+            {
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                    removed++;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Em uso: tenta na próxima abertura.
+            }
+        }
+
+        try
+        {
+            if (!Directory.EnumerateFileSystemEntries(legacy).Any())
+            {
+                Directory.Delete(legacy);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Fica para depois.
         }
 
         return removed;

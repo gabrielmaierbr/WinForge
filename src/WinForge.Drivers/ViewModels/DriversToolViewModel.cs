@@ -7,6 +7,7 @@ using WinForge.Application.Drivers;
 using WinForge.Core.Drivers;
 using WinForge.Core.Licensing;
 using WinForge.Windows.Drivers;
+using WinForge.UserDataBackup;
 using WinForge.Windows.Security;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -50,7 +51,7 @@ public sealed partial class DriversToolViewModel(bool demo, ISnackbarService sna
 
     [ObservableProperty] private bool _isBackingUp;
 
-    [ObservableProperty] private string _inventoryText = "Clique em Listar drivers para ver os drivers de terceiros deste computador";
+    [ObservableProperty] private string _inventoryText = "Clique em Listar drivers";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BackupCommand))]

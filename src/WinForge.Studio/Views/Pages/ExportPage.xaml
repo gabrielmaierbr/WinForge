@@ -5,22 +5,14 @@
       xmlns:controls="clr-namespace:WinForge.Studio.Controls"
       xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
       Title="Revisar e exportar">
-  <controls:PageShell PreviousPageType="{x:Type pages:DriversPage}"
+  <controls:PageShell PreviousPageType="{x:Type pages:UserDataPage}"
                       Title="Revisar"
-                      Subtitle=""
                       NextPageType="{x:Type pages:BuildIsoPage}"
-                      IsFinal="True">
+                      NextLabel="Gerar ISO"
+                      NextSymbol="ArrowExportLtr24">
     <StackPanel>
 
-
-    <Border Style="{StaticResource WfCard}" Margin="0,16,0,0" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
-      <StackPanel>
-        <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="Antes de exportar" />
-        <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
-      </StackPanel>
-    </Border>
-
-    <Grid Margin="0,24,0,12">
+    <Grid Margin="0,8,0,12">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
@@ -41,6 +33,11 @@
                FontSize="12.5" TextWrapping="NoWrap" MinHeight="260" MaxHeight="520" BorderThickness="0"
                Background="Transparent" Padding="16"
                VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
+    </Border>
+
+    <!-- Alertas sempre no fim da página -->
+    <Border Style="{StaticResource WfAlertCard}" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
+      <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
     </Border>
     </StackPanel>
   </controls:PageShell>

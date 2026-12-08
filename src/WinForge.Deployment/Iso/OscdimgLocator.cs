@@ -40,10 +40,11 @@ public static class OscdimgLocator
         return File.Exists(fallback) ? fallback : null;
     }
 
-    /// <summary>Pasta do executável (vale para o .exe único) + <c>Ferramentas\oscdimg.exe</c>.</summary>
+    /// <summary>Pasta do executável (vale para o .exe único) + <c>Tools\oscdimg.exe</c> (e a pasta antiga Ferramentas).</summary>
     public static IEnumerable<string> PortableCandidates()
     {
         var baseDir = AppContext.BaseDirectory;
+        yield return Path.Combine(baseDir, "Tools", "oscdimg.exe");
         yield return Path.Combine(baseDir, "Ferramentas", "oscdimg.exe");
         yield return Path.Combine(baseDir, "oscdimg.exe");
     }

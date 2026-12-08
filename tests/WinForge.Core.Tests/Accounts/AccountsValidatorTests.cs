@@ -118,4 +118,15 @@ public class AccountsValidatorTests
 
         Assert.Empty(AccountsValidator.Validate(Predefined(account)).Issues);
     }
+
+    [Theory]
+    [InlineData("João Silva", "JoaoSilva")]
+    [InlineData("técnico.ti", "tecnico.ti")]
+    [InlineData("a@b#c$ d_e-f", "abcd_e-f")]
+    [InlineData("Ação123456789012345678", "Acao1234567890123456")]
+    [InlineData(null, "")]
+    public void SanitizeUserName_AccentsSpacesSymbols_KeepsLettersDigits(string? input, string expected)
+    {
+        Assert.Equal(expected, AccountsValidator.SanitizeUserName(input));
+    }
 }

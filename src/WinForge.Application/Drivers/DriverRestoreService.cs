@@ -14,6 +14,9 @@ public interface IDriverInstaller
 /// Controladoras de armazenamento (RST/Optane, RAID, NVMe) vão por último: trocar o driver do disco do sistema
 /// pode travar a PnP. Depois de um tempo esgotado, os restantes ficam <see cref="DriverRestoreStatus.Deferred"/>
 /// (tentados de novo depois de reiniciar), em vez de falharem um a um com 480–482.
+/// Com a lista de dispositivos com problema, controladora de armazenamento só é trocada quando há um dispositivo de
+/// armazenamento sem funcionar: o Windows já iniciou pelo disco, e trocar o driver da controladora em uso (ex.: Intel
+/// RST/VMD iaStorAVC) pode travar o próximo reinício com tela azul 0x9F (DRIVER_POWER_STATE_FAILURE).
 /// </summary>
 public static class DriverRestoreService
 {
@@ -42,6 +45,18 @@ public static class DriverRestoreService
             || package.Devices.Append(package.ClassName).Any(static d => StorageWords.Any(w => d.Contains(w, StringComparison.OrdinalIgnoreCase)));
     }
 
+    /// <summary>Mensagem do pacote de armazenamento mantido (a controladora já funciona com o driver atual).</summary>
+    public const string StorageKeptMessage = "Controladora de armazenamento já funcionando: driver atual mantido";
+
+    /// <summary>
+    /// Instalar o pacote de armazenamento? Só se algum dispositivo de armazenamento estiver com problema.
+    /// Sem a lista (<paramref name="problemDevices"/> nulo), instala como antes.
+    /// </summary>
+    public static bool ShouldInstallStorage(IReadOnlyList<ProblemDevice>? problemDevices) =>
+        problemDevices is null
+        || problemDevices.Any(static d => StorageClasses.Any(c => string.Equals(d.ClassName, c, StringComparison.OrdinalIgnoreCase))
+            || StorageWords.Any(w => d.Name.Contains(w, StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>Nome do pacote para a tela: o primeiro dispositivo; sem dispositivo, fabricante e tipo.</summary>
     public static string DisplayName(DriverBackupPackage package)
     {
@@ -66,12 +81,14 @@ public static class DriverRestoreService
         IProgress<DriverRestoreResult>? progress,
         CancellationToken cancellationToken,
         Action<DriverBackupPackage>? starting = null,
-        IReadOnlyCollection<string>? only = null)
+        IReadOnlyCollection<string>? only = null,
+        IReadOnlyList<ProblemDevice>? problemDevices = null)
     {
         ArgumentNullException.ThrowIfNull(manifest);
         ArgumentNullException.ThrowIfNull(installer);
         var results = new List<DriverRestoreResult>();
         var stalled = false;
+        var installStorage = ShouldInstallStorage(problemDevices);
         var packages = only is null ? manifest.Packages : manifest.Packages.Where(p => only.Contains(p.PublishedName, StringComparer.OrdinalIgnoreCase));
         foreach (var package in InstallOrder(packages))
         {
@@ -82,6 +99,14 @@ public static class DriverRestoreService
             {
                 result = new DriverRestoreResult(package.PublishedName, package.Folder, DriverRestoreStatus.Deferred, null,
                     "Não tentado: a instalação anterior travou. Reinicie e tente de novo.", name);
+                results.Add(result);
+                progress?.Report(result);
+                continue;
+            }
+
+            if (!installStorage && IsStorageController(package))
+            {
+                result = new DriverRestoreResult(package.PublishedName, package.Folder, DriverRestoreStatus.NotNeeded, null, StorageKeptMessage, name);
                 results.Add(result);
                 progress?.Report(result);
                 continue;

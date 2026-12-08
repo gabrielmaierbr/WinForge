@@ -6,7 +6,6 @@
       xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
       Title="ISO de origem">
   <controls:PageShell Title="ISO de origem"
-                      Subtitle="Escolha a ISO oficial do Windows"
                       NextPageType="{x:Type pages:WindowsPage}"
                       IsBusy="{Binding IsReading}">
     <StackPanel>
@@ -26,38 +25,20 @@
                  Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding InspectCommand}" />
     </Grid>
 
-    <ui:InfoBar Margin="0,16,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
-                Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
-
     <StackPanel Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Mídia" />
-      <Border Style="{StaticResource WfCard}">
-        <StackPanel>
-          <TextBlock TextWrapping="Wrap" Text="{Binding Summary}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-          <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ui:Button Content="Calcular SHA-256" Icon="{ui:SymbolIcon Shield24}" Command="{Binding ComputeHashCommand}" />
-            <TextBox Grid.Column="1" Margin="12,0,0,0" IsReadOnly="True" BorderThickness="0" Background="Transparent"
-                     VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas" Text="{Binding Sha256, Mode=OneWay}" />
-            <ui:ProgressRing Grid.Column="2" Margin="12,0,0,0" IsIndeterminate="True" Height="22" Width="22" VerticalAlignment="Center"
-                             Visibility="{Binding IsHashing, Converter={StaticResource BoolToVis}}" />
-          </Grid>
-          <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0"
-                     Text="Compare o SHA-256 com o publicado pela Microsoft na página de download para confirmar que a ISO é oficial." />
-        </StackPanel>
-      </Border>
-
-      <Border Style="{StaticResource WfCard}" Margin="0,12,0,0" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
-        <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
-      </Border>
-
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Edição que será instalada" />
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Edição do Windows" />
       <ListBox ItemsSource="{Binding Editions}" SelectedItem="{Binding SelectedEdition}" Background="Transparent" BorderThickness="0"
+               IsEnabled="{Binding UseOwnProductKey, Converter={StaticResource InverseBool}}"
                ItemContainerStyle="{StaticResource WfSelectableListItem}" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+        <ListBox.Style>
+          <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+            <Style.Triggers>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.45" />
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </ListBox.Style>
         <ListBox.ItemTemplate>
           <DataTemplate>
             <Grid>
@@ -71,12 +52,10 @@
               <StackPanel Grid.Column="1">
                 <TextBlock FontWeight="SemiBold" FontSize="14" Text="{Binding Label}" />
                 <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                  <Run Text="{Binding EditionId, Mode=OneWay}" />
-                  <Run Text=" · build " />
                   <Run Text="{Binding FullBuild, Mode=OneWay}" />
                   <Run Text=" · " />
                   <Run Text="{Binding Architecture, Mode=OneWay}" />
-                  <Run Text=" · padrão " />
+                  <Run Text=" · " />
                   <Run Text="{Binding DefaultLanguage, Mode=OneWay}" />
                 </TextBlock>
               </StackPanel>
@@ -88,22 +67,47 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
-      <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0"
-                 Text="Home não ingressa em domínio nem hospeda Área de Trabalho Remota." />
 
-      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Chave de ativação (opcional)" />
+      <Border Style="{StaticResource WfCard}" Margin="0,4,0,0">
+        <StackPanel>
+          <CheckBox Content="Colocar meu código de ativação" IsChecked="{Binding UseOwnProductKey}" />
+          <StackPanel Margin="28,10,0,0" Visibility="{Binding UseOwnProductKey, Converter={StaticResource BoolToVis}}">
+            <ui:TextBox Width="420" HorizontalAlignment="Left" MaxLength="29" CharacterCasing="Upper" ClearButtonEnabled="False"
+                        FontFamily="Cascadia Mono, Consolas" PlaceholderText="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" Icon="{ui:SymbolIcon Key24}"
+                        Text="{Binding ProductKey, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Margin="0,8,0,0" FontSize="12" Text="{Binding ProductKeyError}" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                       Visibility="{Binding HasProductKeyError, Converter={StaticResource BoolToVis}}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Style="{StaticResource WfSectionTitle}" Text="Mídia" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
-          <ui:TextBox Width="420" HorizontalAlignment="Left" MaxLength="29" CharacterCasing="Upper" ClearButtonEnabled="False"
-                      FontFamily="Cascadia Mono, Consolas" PlaceholderText="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" Icon="{ui:SymbolIcon Key24}"
-                      Text="{Binding ProductKey, UpdateSourceTrigger=PropertyChanged}" />
-          <TextBlock Margin="0,8,0,0" FontSize="12" Text="{Binding ProductKeyError}" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                     Visibility="{Binding HasProductKeyError, Converter={StaticResource BoolToVis}}" />
-          <TextBlock Style="{StaticResource WfHint}" Margin="0,8,0,0" TextWrapping="Wrap"
-                     Text="Sem chave, a edição escolhida é instalada com a chave genérica da Microsoft e fica sem ativar" />
+          <TextBlock TextWrapping="Wrap" Text="{Binding Summary}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+          <Grid Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:Button Content="Calcular SHA-256" Icon="{ui:SymbolIcon Shield24}" Command="{Binding ComputeHashCommand}"
+                       ToolTip="Compare com o SHA-256 publicado pela Microsoft" />
+            <TextBox Grid.Column="1" Margin="12,0,0,0" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                     VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas" Text="{Binding Sha256, Mode=OneWay}" />
+            <ui:ProgressRing Grid.Column="2" Margin="12,0,0,0" IsIndeterminate="True" Height="22" Width="22" VerticalAlignment="Center"
+                             Visibility="{Binding IsHashing, Converter={StaticResource BoolToVis}}" />
+          </Grid>
         </StackPanel>
       </Border>
     </StackPanel>
+
+    <!-- Alertas sempre no fim da página -->
+    <Border Style="{StaticResource WfAlertCard}" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
+      <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
+    </Border>
+    <ui:InfoBar Margin="0,16,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
+                Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
     </StackPanel>
   </controls:PageShell>
 </Page>

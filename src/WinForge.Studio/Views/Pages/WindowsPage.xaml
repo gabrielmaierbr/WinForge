@@ -5,10 +5,10 @@
       xmlns:controls="clr-namespace:WinForge.Studio.Controls"
       xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
       xmlns:vm="clr-namespace:WinForge.Studio.ViewModels"
+      xmlns:shared="clr-namespace:WinForge.Shared"
       Title="Windows e idioma">
   <controls:PageShell PreviousPageType="{x:Type pages:IsoSourcePage}"
                       Title="Windows e idioma"
-                      Subtitle=""
                       NextPageType="{x:Type pages:AccountsPage}">
     <StackPanel>
 
@@ -17,8 +17,8 @@
     <Border Style="{StaticResource WfCard}">
       <StackPanel>
         <ui:ToggleSwitch IsChecked="{Binding LocaleCustom}"
-                         OffContent="Preservar — não alterar idioma, região e teclado"
-                         OnContent="Definir idioma, região e teclado" />
+                         OffContent="Não alterar"
+                         OnContent="Personalizar" />
         <Grid Margin="0,18,0,0" IsEnabled="{Binding LocaleCustom}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -40,11 +40,11 @@
             <ComboBox ItemsSource="{Binding Regions}" SelectedItem="{Binding Region}" DisplayMemberPath="DisplayName" />
           </StackPanel>
           <StackPanel Grid.Row="2" Grid.Column="0">
-            <TextBlock Style="{StaticResource WfFieldLabel}" Text="Formatos regionais (data, moeda)" />
+            <TextBlock Style="{StaticResource WfFieldLabel}" Text="Formatos regionais" />
             <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding UserLocale}" DisplayMemberPath="DisplayName" />
           </StackPanel>
           <StackPanel Grid.Row="2" Grid.Column="2">
-            <TextBlock Style="{StaticResource WfFieldLabel}" Text="Localidade do sistema (programas não Unicode)" />
+            <TextBlock Style="{StaticResource WfFieldLabel}" Text="Localidade do sistema" />
             <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding SystemLocale}" DisplayMemberPath="DisplayName" />
           </StackPanel>
         </Grid>
@@ -82,56 +82,13 @@
       </StackPanel>
     </Border>
 
-    <!-- Nome do computador -->
-    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Nome do computador" />
-    <Border Style="{StaticResource WfCard}">
-      <StackPanel>
-        <RadioButton GroupName="ComputerName" IsChecked="{Binding IsNameRandom}" Content="Aleatório - Definido pelo Windows" />
-        <RadioButton GroupName="ComputerName" IsChecked="{Binding IsNameManual}" Margin="0,6,0,0" Content="Definir nome" />
-        <ui:TextBox Margin="28,8,0,0" Width="320" HorizontalAlignment="Left" MaxLength="15"
-                    PlaceholderText="SeuNome-PC" IsEnabled="{Binding IsNameManual}"
-                    Text="{Binding ComputerName, UpdateSourceTrigger=PropertyChanged}" />
-        <TextBlock Style="{StaticResource WfHint}" Margin="28,6,0,0"
-                   Text="Até 15 caracteres: letras sem acento, números e hífen." />
-      </StackPanel>
-    </Border>
-
-    <!-- Domínio -->
-    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Domínio" />
-    <Border Style="{StaticResource WfCard}">
-      <StackPanel>
-        <ui:InfoBar Margin="0,0,0,12" IsClosable="False" Severity="Informational" IsOpen="{Binding IsHomeEdition}"
-                    Title="Indisponível na edição Home" Message="Para ingressar em domínio, escolha a edição Pro ou superior em ISO de origem." />
-        <StackPanel IsEnabled="{Binding CanJoinDomain}">
-        <RadioButton GroupName="DomainJoin" IsChecked="{Binding JoinDomainLater}" Content="Não entrar ou configurar depois" />
-        <RadioButton GroupName="DomainJoin" Margin="0,6,0,0" IsChecked="{Binding JoinDomainNow}" Content="Configurar agora" />
-        <StackPanel Margin="28,4,0,0" Visibility="{Binding JoinDomainNow, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Domínio" />
-          <ui:TextBox Width="420" HorizontalAlignment="Left" ClearButtonEnabled="False"
-                      Text="{Binding DomainName, UpdateSourceTrigger=PropertyChanged}" />
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Conta existente no domínio" />
-          <ui:TextBox Width="420" HorizontalAlignment="Left" ClearButtonEnabled="False"
-                      Text="{Binding DomainAccount, UpdateSourceTrigger=PropertyChanged}" />
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Senha" />
-          <!-- Grid com largura fixa: o PasswordBox do WPF UI ignora Width direto. -->
-          <Grid Width="420" HorizontalAlignment="Left">
-            <ui:PasswordBox ClearButtonEnabled="False"
-                            Password="{Binding DomainPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-          </Grid>
-          <TextBlock Style="{StaticResource WfHint}" Margin="0,10,0,0" TextWrapping="Wrap"
-                     Text="Na instalação o computador precisa estar no cabo da rede do domínio" />
-        </StackPanel>
-        </StackPanel>
-      </StackPanel>
-    </Border>
-
     <!-- Fuso -->
     <TextBlock Style="{StaticResource WfSectionTitle}" Text="Fuso horário" />
     <Border Style="{StaticResource WfCard}">
       <StackPanel>
         <ui:ToggleSwitch IsChecked="{Binding TimeZoneCustom}"
-                         OffContent="Automático — o Windows define o fuso"
-                         OnContent="Escolher o fuso horário" />
+                         OffContent="Automático"
+                         OnContent="Escolher" />
         <Grid Margin="0,14,0,0" Width="560" HorizontalAlignment="Left">
           <ComboBox IsEnabled="{Binding TimeZoneCustom}"
                     ItemsSource="{Binding TimeZones}" SelectedItem="{Binding TimeZone}" DisplayMemberPath="DisplayName" />
@@ -142,30 +99,27 @@
       </StackPanel>
     </Border>
 
+    <!-- Nome do computador -->
+    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Nome do computador" />
+    <Border Style="{StaticResource WfCard}">
+      <StackPanel>
+        <RadioButton GroupName="ComputerName" IsChecked="{Binding IsNameRandom}" Content="Aleatório" />
+        <RadioButton GroupName="ComputerName" IsChecked="{Binding IsNameManual}" Margin="0,6,0,0" Content="Definir nome" />
+        <ui:TextBox Margin="28,8,0,0" Width="320" HorizontalAlignment="Left" MaxLength="15"
+                    PlaceholderText="SeuNome-PC" IsEnabled="{Binding IsNameManual}"
+                    Text="{Binding ComputerName, UpdateSourceTrigger=PropertyChanged}" />
+      </StackPanel>
+    </Border>
+
     <!-- Wi-Fi -->
     <TextBlock Style="{StaticResource WfSectionTitle}" Text="Wi-Fi" />
     <Border Style="{StaticResource WfCard}">
       <StackPanel>
-        <RadioButton GroupName="Wifi" IsChecked="{Binding IsWifiDefault}">
-          <StackPanel>
-            <TextBlock FontWeight="SemiBold" Text="Padrão" />
-            <TextBlock Style="{StaticResource WfHint}" Text="O Windows oferecerá para escolher uma rede" />
-          </StackPanel>
-        </RadioButton>
-        <RadioButton GroupName="Wifi" Margin="0,12,0,0" IsChecked="{Binding IsWifiSkip}">
-          <StackPanel>
-            <TextBlock FontWeight="SemiBold" Text="Pular configuração" />
-            <TextBlock Style="{StaticResource WfHint}" Text="O Windows vai ignorar a escolha do Wi-Fi" />
-          </StackPanel>
-        </RadioButton>
-        <RadioButton GroupName="Wifi" Margin="0,12,0,0" IsChecked="{Binding IsWifiConfigure}">
-          <StackPanel>
-            <TextBlock FontWeight="SemiBold" Text="Configurar Wi-Fi" />
-            <TextBlock Style="{StaticResource WfHint}" Text="Conecta nesta rede durante a instalação" />
-          </StackPanel>
-        </RadioButton>
+        <RadioButton GroupName="Wifi" IsChecked="{Binding IsWifiDefault}" Content="Escolher na instalação" />
+        <RadioButton GroupName="Wifi" Margin="0,6,0,0" IsChecked="{Binding IsWifiSkip}" Content="Pular" />
+        <RadioButton GroupName="Wifi" Margin="0,6,0,0" IsChecked="{Binding IsWifiConfigure}" Content="Conectar a esta rede" />
         <StackPanel Margin="28,4,0,0" Visibility="{Binding IsWifiConfigure, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Nome da rede (SSID)" />
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Nome da rede" />
           <ui:TextBox Width="420" HorizontalAlignment="Left" ClearButtonEnabled="False" MaxLength="32"
                       Text="{Binding WifiSsid, UpdateSourceTrigger=PropertyChanged}" />
           <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Criptografia" />
@@ -179,15 +133,60 @@
                               Password="{Binding WifiPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             </Grid>
           </StackPanel>
-          <CheckBox Margin="0,12,0,0" IsChecked="{Binding WifiHidden}" Content="Rede oculta (não transmite o nome)" />
+          <CheckBox Margin="0,12,0,0" IsChecked="{Binding WifiHidden}" Content="Rede oculta" />
         </StackPanel>
       </StackPanel>
     </Border>
 
-    <!-- Problemas -->
-    <Border Style="{StaticResource WfCard}" Margin="0,24,0,0" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
+    <!-- Domínio -->
+    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Domínio" />
+    <Border Style="{StaticResource WfCard}">
+      <StackPanel>
+        <StackPanel IsEnabled="{Binding CanJoinDomain}">
+        <RadioButton GroupName="DomainJoin" IsChecked="{Binding JoinDomainLater}" Content="Não ingressar" />
+        <RadioButton GroupName="DomainJoin" Margin="0,6,0,0" IsChecked="{Binding JoinDomainNow}">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="Ingressar na instalação" />
+            <shared:WarnIcon Text="O computador precisa estar no cabo da rede do domínio durante a instalação" />
+          </StackPanel>
+        </RadioButton>
+        <StackPanel Margin="28,4,0,0" Visibility="{Binding JoinDomainNow, Converter={StaticResource BoolToVis}}">
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Domínio" />
+          <ui:TextBox Width="420" HorizontalAlignment="Left" ClearButtonEnabled="False"
+                      Text="{Binding DomainName, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Conta do domínio" />
+          <ui:TextBox Width="420" HorizontalAlignment="Left" ClearButtonEnabled="False"
+                      Text="{Binding DomainAccount, UpdateSourceTrigger=PropertyChanged}" />
+          <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,10,0,6" Text="Senha" />
+          <!-- Grid com largura fixa: o PasswordBox do WPF UI ignora Width direto. -->
+          <Grid Width="420" HorizontalAlignment="Left">
+            <ui:PasswordBox ClearButtonEnabled="False"
+                            Password="{Binding DomainPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+          </Grid>
+        </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Instalação -->
+    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Instalação" />
+    <Border Style="{StaticResource WfCard}">
+      <CheckBox IsChecked="{Binding BypassHardwareRequirements}">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Text="Ignorar restrição de TPM 2.0, Inicialização Segura e RAM" />
+          <Border Margin="6,0,0,0" Padding="6,1" CornerRadius="4" Background="#7C3AED" VerticalAlignment="Center">
+            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="White" Text="BETA" />
+          </Border>
+          <shared:WarnIcon Text="A Microsoft não garante atualizações em hardware sem os requisitos" />
+        </StackPanel>
+      </CheckBox>
+    </Border>
+
+    <!-- Alertas sempre no fim da página -->
+    <Border Style="{StaticResource WfAlertCard}" Visibility="{Binding HasIssues, Converter={StaticResource BoolToVis}}">
       <ItemsControl ItemsSource="{Binding Issues}" ItemTemplate="{StaticResource WfIssueTemplate}" />
     </Border>
+    <ui:InfoBar Margin="0,12,0,0" IsClosable="False" Severity="Error" IsOpen="{Binding HasNextBlocked}" Title="{Binding NextBlocked}" />
     </StackPanel>
   </controls:PageShell>
 </Page>

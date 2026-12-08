@@ -72,24 +72,24 @@ if errorlevel 1 goto :fail
 rem Nomes finais sem ponto no meio (o executavel unico nao depende do nome do arquivo)
 move /y "%OUT%\WinForge.Studio.exe" "%OUT%\WinForge Studio.exe" >nul
 if errorlevel 1 goto :fail
-rem O Setup Center so e usado depois de formatar: fica em Ferramentas, junto do Oscdimg
-mkdir "%OUT%\Ferramentas" >nul 2>&1
-move /y "%OUT%\WinForge.SetupCenter.exe" "%OUT%\Ferramentas\WinForge SetupCenter.exe" >nul
+rem O Setup Center so e usado depois de formatar: fica em Tools, junto do Oscdimg
+mkdir "%OUT%\Tools" >nul 2>&1
+move /y "%OUT%\WinForge.SetupCenter.exe" "%OUT%\Tools\WinForge SetupCenter.exe" >nul
 if errorlevel 1 goto :fail
 rem Ferramenta avulsa de drivers (backup e instalação), para levar num pendrive
-move /y "%OUT%\WinForge.Drivers.exe" "%OUT%\Ferramentas\WinForge Drivers.exe" >nul
+move /y "%OUT%\WinForge.Drivers.exe" "%OUT%\Tools\WinForge Drivers.exe" >nul
 if errorlevel 1 goto :fail
 
-rem Oscdimg portatil em dist\Ferramentas (copiado do ADK desta maquina, se houver)
+rem Oscdimg portatil em dist\Tools (copiado do ADK desta maquina, se houver)
 set "KITS="
 for /f "tokens=2,*" %%a in ('"%SystemRoot%\System32\reg.exe" query "HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows Kits\Installed Roots" /v KitsRoot10 2^>nul ^| "%SystemRoot%\System32\findstr.exe" KitsRoot10') do set "KITS=%%b"
 if not defined KITS set "KITS=%ProgramFiles(x86)%\Windows Kits\10\"
 set "OSCDIMG=%KITS%Assessment and Deployment Kit\Deployment Tools\amd64\Oscdimg\oscdimg.exe"
 if exist "%OSCDIMG%" (
-  copy /y "%OSCDIMG%" "%OUT%\Ferramentas\oscdimg.exe" >nul
-  echo Oscdimg copiado para "%OUT%\Ferramentas\oscdimg.exe"
+  copy /y "%OSCDIMG%" "%OUT%\Tools\oscdimg.exe" >nul
+  echo Oscdimg copiado para "%OUT%\Tools\oscdimg.exe"
 ) else (
-  echo [AVISO] ADK nao encontrado: coloque oscdimg.exe em "%OUT%\Ferramentas" manualmente.
+  echo [AVISO] ADK nao encontrado: coloque oscdimg.exe em "%OUT%\Tools" manualmente.
 )
 
 rem Zip para o Release do GitHub: release\WinForge-<versao>-win-x64.zip
@@ -102,12 +102,12 @@ if not exist "%REL%" mkdir "%REL%"
 if exist "%ZIP%" del /q "%ZIP%"
 rem A GPL v3 acompanha os executáveis
 copy /y "%~dp0LICENSE" "%OUT%\LICENSE" >nul
-set "ZIPITEMS="WinForge Studio.exe" Ferramentas LICENSE"
+set "ZIPITEMS="WinForge Studio.exe" Tools LICENSE"
 "%SystemRoot%\System32\tar.exe" -a -c -f "%ZIP%" -C "%OUT%" %ZIPITEMS%
 if errorlevel 1 goto :fail
 
 echo.
-echo Pronto: "%OUT%\WinForge Studio.exe" e "%OUT%\Ferramentas\WinForge SetupCenter.exe"
+echo Pronto: "%OUT%\WinForge Studio.exe" e "%OUT%\Tools\WinForge SetupCenter.exe"
 echo Release: "%ZIP%"
 dir /b /s "%OUT%"
 exit /b 0

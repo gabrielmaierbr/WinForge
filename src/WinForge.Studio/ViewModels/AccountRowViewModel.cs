@@ -46,6 +46,15 @@ public sealed partial class AccountRowViewModel : ObservableObject
 
     public bool CanChooseGroup => !IsFirst;
 
+    partial void OnUserNameChanged(string value)
+    {
+        var clean = AccountsValidator.SanitizeUserName(value);
+        if (!string.Equals(clean, value, StringComparison.Ordinal))
+        {
+            UserName = clean;
+        }
+    }
+
     partial void OnPasswordChanged(string value)
     {
         if (value.Length == 0)

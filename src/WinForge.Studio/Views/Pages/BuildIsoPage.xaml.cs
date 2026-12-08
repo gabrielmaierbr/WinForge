@@ -1,3 +1,4 @@
+using System.Windows;
 using System.Windows.Controls;
 using Wpf.Ui.Abstractions.Controls;
 using WinForge.Studio.ViewModels;
@@ -22,4 +23,8 @@ public partial class BuildIsoPage : Page, INavigableView<BuildIsoViewModel>, INa
     }
 
     public Task OnNavigatedFromAsync() => Task.CompletedTask;
+
+    private void OnCreateUsbClick(object sender, RoutedEventArgs e) => (Window.GetWindow(this) as MainWindow)?.NavigateTo(typeof(UsbPage));
+
+    private void OnFinishClick(object sender, RoutedEventArgs e) => (Window.GetWindow(this) as MainWindow)?.NavigateTo(typeof(HomePage));
 }

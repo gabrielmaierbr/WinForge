@@ -7,16 +7,13 @@
       xmlns:vm="clr-namespace:WinForge.Studio.ViewModels"
       Title="Drivers">
   <controls:PageShell Title="Drivers"
-                      Subtitle=""
-                      NextPageType="{x:Type pages:ExportPage}"
+                      NextPageType="{x:Type pages:UserDataPage}"
                       PreviousPageType="{x:Type pages:ApplicationsPage}"
                       IsBusy="{Binding IsBusy}">
     <StackPanel>
-      <ui:InfoBar Margin="0,4,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
-                  Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
 
       <!-- Backup deste computador -->
-      <Grid Margin="0,16,0,12">
+      <Grid Margin="0,0,0,12">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
@@ -26,7 +23,7 @@
       </Grid>
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
-          <TextBlock TextWrapping="Wrap" Text="{Binding InventorySummary, TargetNullValue='Clique em Listar drivers para ver os drivers de terceiros instalados neste computador.'}" />
+          <TextBlock TextWrapping="Wrap" Text="{Binding InventorySummary, TargetNullValue='Clique em Listar drivers'}" />
           <StackPanel Margin="0,12,0,0" Visibility="{Binding IsListing, Converter={StaticResource BoolToVis}}">
             <TextBlock Style="{StaticResource WfHint}" Text="Listando os drivers deste computador" />
             <ProgressBar Margin="0,6,0,0" IsIndeterminate="True" />
@@ -82,8 +79,8 @@
       <TextBlock Style="{StaticResource WfSectionTitle}" Text="Levar backups na ISO" />
       <Border Style="{StaticResource WfCard}">
         <StackPanel>
-          <TextBlock TextWrapping="Wrap" Text="Depois de instalar o Windows, o Setup Center oferece restaurar os drivers do backup deste computador. Leve um backup por computador" />
-          <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding IncludedBackups}">
+          <TextBlock Style="{StaticResource WfHint}" Text="Um backup por computador" />
+          <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding IncludedBackups}">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
                 <Grid Margin="0,6,0,0">
@@ -104,12 +101,16 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <StackPanel Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-            <ui:Button Margin="0,0,8,0" Content="Usar o backup que acabei de fazer" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding UseLastBackupCommand}"
+            <ui:Button Margin="0,0,8,0" Content="Usar o último backup" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding UseLastBackupCommand}"
                        Visibility="{Binding CanUseLastBackup, Converter={StaticResource BoolToVis}}" />
             <ui:Button Appearance="Primary" Content="Adicionar backup" Icon="{ui:SymbolIcon FolderAdd24}" Command="{Binding ChooseBackupCommand}" />
           </StackPanel>
         </StackPanel>
       </Border>
+
+      <!-- Alertas sempre no fim da página -->
+      <ui:InfoBar Margin="0,24,0,0" IsClosable="False" IsOpen="{Binding HasStatus}"
+                  Title="{Binding Status.Title}" Message="{Binding Status.Message}" Severity="{Binding Status.Severity}" />
     </StackPanel>
   </controls:PageShell>
 </Page>

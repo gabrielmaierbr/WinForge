@@ -25,7 +25,7 @@ public sealed class SecurityFeatureHandler : IFeatureHandler
     {
         ArgumentNullException.ThrowIfNull(context);
         ApplyBypass(context);
-        var (edits, steps) = SecurityPlanner.Plan(context.Project.Security);
+        var (edits, steps) = SecurityPlanner.Plan(context.Project.EffectiveSecurity());
 
         if (edits.Count == 0 && steps.Count == 0)
         {

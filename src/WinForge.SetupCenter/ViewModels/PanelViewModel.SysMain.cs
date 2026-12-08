@@ -63,7 +63,7 @@ public sealed partial class PanelViewModel
         }
         catch (Exception ex) when (ex is InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception)
         {
-            ShowSysMain("Não foi possível ler o SysMain: " + ex.Message, "error");
+            ShowSysMain("Não foi possível ler o Super Fetch: " + ex.Message, "error");
         }
     }
 
@@ -72,12 +72,12 @@ public sealed partial class PanelViewModel
     {
         if (SysMainWanted == SysMainEnabled)
         {
-            ShowSysMain(SysMainEnabled ? "O SysMain já está ligado." : "O SysMain já está desligado.", "muted");
+            ShowSysMain(SysMainEnabled ? "O Super Fetch já está ligado." : "O Super Fetch já está desligado.", "muted");
             return;
         }
 
         IsSystemBusy = true;
-        await Queue.EnsureRestorePointAsync(SysMainWanted ? "ligar o SysMain" : "desligar o SysMain").ConfigureAwait(true);
+        await Queue.EnsureRestorePointAsync(SysMainWanted ? "ligar o Super Fetch" : "desligar o Super Fetch").ConfigureAwait(true);
         try
         {
             var r = await _system!.SetSysMainAsync(SysMainWanted, CancellationToken.None).ConfigureAwait(true);

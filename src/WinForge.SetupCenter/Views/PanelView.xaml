@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-             xmlns:vm="clr-namespace:WinForge.SetupCenter.ViewModels">
+             xmlns:vm="clr-namespace:WinForge.SetupCenter.ViewModels"
+             xmlns:shared="clr-namespace:WinForge.Shared">
   <UserControl.Resources>
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Margin" Value="0,0,0,12" />
@@ -178,20 +179,6 @@
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsOverview, Converter={StaticResource BoolToVis}}">
           <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Visão geral" />
 
-          <Border Style="{StaticResource Card}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-                  Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVis}}">
-            <ItemsControl ItemsSource="{Binding Warnings}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                  <StackPanel Orientation="Horizontal" Margin="0,3">
-                    <ui:SymbolIcon Symbol="Warning24" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
-                    <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                  </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </Border>
-
           <Border Style="{StaticResource Card}" Visibility="{Binding RestorePoint.HasChanges, Converter={StaticResource BoolToVis}}">
             <StackPanel>
               <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -234,7 +221,8 @@
                 <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" Text="{Binding Membership}" />
                 <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" Text="{Binding WindowsText}" />
                 <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding ActivationText}" />
-                <ui:Button HorizontalAlignment="Right" Margin="0,12,0,0" Content="Ingressar em domínio" Command="{Binding ShowSectionCommand}" CommandParameter="domain" />
+                <ui:Button HorizontalAlignment="Right" Margin="0,12,0,0" Content="Ingressar em domínio" Command="{Binding ShowSectionCommand}" CommandParameter="domain"
+                           Visibility="{Binding IsDomainJoined, Converter={StaticResource InverseBoolToVis}}" />
               </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,6,12">
@@ -294,6 +282,21 @@
               </DockPanel>
             </Border>
           </UniformGrid>
+
+          <!-- Alertas sempre no fim da página -->
+          <Border Style="{StaticResource Card}" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
+                  Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVis}}">
+            <ItemsControl ItemsSource="{Binding Warnings}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" Margin="0,3">
+                    <ui:SymbolIcon Symbol="Warning24" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                    <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
         </StackPanel>
 
         <!-- Aplicativos -->
@@ -348,7 +351,7 @@
         <!-- Rede -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsNetwork, Converter={StaticResource BoolToVis}}">
           <Grid>
-            <TextBlock Style="{StaticResource PageTitle}" Text="Rede" />
+            <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Rede" />
             <ui:Button HorizontalAlignment="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReloadNetworkCommand}" />
           </Grid>
           <Border Height="16" />
@@ -492,17 +495,15 @@
             </StackPanel>
           </Border>
 
-          <Border Style="{StaticResource Card}">
+          <Border Style="{StaticResource Card}" Visibility="{Binding IsDomainJoined, Converter={StaticResource InverseBoolToVis}}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Ingressar em um domínio" />
               <TextBlock Style="{StaticResource Field}" Text="Domínio" />
               <ui:TextBox ClearButtonEnabled="False" Text="{Binding DomainName, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBlock Style="{StaticResource Field}" Text="Conta existente no domínio" />
+              <TextBlock Style="{StaticResource Field}" Text="Conta do domínio" />
               <ui:TextBox ClearButtonEnabled="False" Text="{Binding DomainAccount, UpdateSourceTrigger=PropertyChanged}" />
               <TextBlock Style="{StaticResource Field}" Text="Senha" />
               <ui:PasswordBox ClearButtonEnabled="False" Password="{Binding DomainPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-              <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0"
-                         Text="A conta precisa ter permissão para adicionar computadores ao domínio. A senha não é salva." />
               <TextBlock Style="{StaticResource Message}" Tag="{Binding DomainMessageKind}" Text="{Binding DomainMessage}"
                          Visibility="{Binding HasDomainMessage, Converter={StaticResource BoolToVis}}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -561,7 +562,7 @@
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Novo usuário" />
               <TextBlock Style="{StaticResource Field}" Text="Nome de usuário" />
-              <ui:TextBox Width="420" HorizontalAlignment="Left" ClearButtonEnabled="False" Text="{Binding NewUserName, UpdateSourceTrigger=PropertyChanged}" />
+              <ui:TextBox Width="420" HorizontalAlignment="Left" ClearButtonEnabled="False" shared:TextMask.Kind="UserName" Text="{Binding NewUserName, UpdateSourceTrigger=PropertyChanged}" />
               <TextBlock Style="{StaticResource Field}" Text="Nome completo (opcional)" />
               <ui:TextBox Width="420" HorizontalAlignment="Left" ClearButtonEnabled="False" Text="{Binding NewUserFullName, UpdateSourceTrigger=PropertyChanged}" />
               <TextBlock Style="{StaticResource Field}" Text="Senha" />
@@ -723,7 +724,6 @@
                 <ui:PasswordBox ClearButtonEnabled="False" Password="{Binding DrivePassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
               </Grid>
               </StackPanel>
-              <TextBlock Style="{StaticResource Body}" Margin="0,10,0,0" Text="A unidade aparece no Explorador depois de sair e entrar de novo" />
               <TextBlock Style="{StaticResource Message}" Tag="{Binding DrivesMessageKind}" Text="{Binding DrivesMessage}"
                          Visibility="{Binding HasDrivesMessage, Converter={StaticResource BoolToVis}}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -742,9 +742,7 @@
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Controle de jogos" />
-              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap"
-                         Text="O botão Xbox/Home do controle pode deixar de abrir a Game Bar e o app Xbox, ficando livre para a Steam (Big Picture). Vale para o usuário conectado" />
-              <CheckBox Margin="0,10,0,0" Content="Botão Home do controle ignora os aplicativos Xbox" IsChecked="{Binding ControllerHomeIgnoresXbox}" />
+              <CheckBox Margin="0,10,0,0" Content="Botão Home do controle sem Xbox" IsChecked="{Binding ControllerHomeIgnoresXbox}" />
               <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding TweaksMessage}"
                          Visibility="{Binding HasTweaksMessage, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
@@ -763,7 +761,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <CheckBox Margin="0,10,0,0" Content="Criar antes de restaurar drivers ou alterar rede, nome, domínio e sistema"
+              <CheckBox Margin="0,10,0,0" Content="Criar antes de alterar o sistema"
                         IsChecked="{Binding RestorePoint.IsEnabled}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right"
                           Visibility="{Binding RestorePoint.CanEnableProtection, Converter={StaticResource BoolToVis}}">
@@ -820,7 +818,7 @@
               </TextBlock>
               <StackPanel IsEnabled="{Binding RdpAvailable}">
                 <RadioButton Margin="0,10,0,0" GroupName="Rdp" Content="Desativada" IsChecked="{Binding RdpOff}" />
-                <RadioButton Margin="0,6,0,0" GroupName="Rdp" Content="Ativada, com autenticação em nível de rede" IsChecked="{Binding RdpWanted}" />
+                <RadioButton Margin="0,6,0,0" GroupName="Rdp" Content="Ativada" IsChecked="{Binding RdpWanted}" />
               </StackPanel>
               <TextBlock Style="{StaticResource Message}" Tag="{Binding RdpMessageKind}" Text="{Binding RdpMessage}"
                          Visibility="{Binding HasRdpMessage, Converter={StaticResource BoolToVis}}" />
@@ -834,9 +832,7 @@
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Style="{StaticResource CardTitle}" Text="SysMain (Superfetch)" />
-              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap"
-                         Text="Pré-carrega na memória os programas mais usados. Ajuda com HD; com SSD quase não faz diferença" />
+              <TextBlock Style="{StaticResource CardTitle}" Text="Super Fetch" />
               <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0">
                 <Run Text="Situação:" />
                 <Run Text="{Binding SysMainStatusText, Mode=OneWay}" />
@@ -844,8 +840,8 @@
               <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" Text="{Binding SysMainDisksText}" />
               <TextBlock Style="{StaticResource Body}" Margin="0,2,0,0" TextWrapping="Wrap" Text="{Binding SysMainAdvice}" />
               <StackPanel IsEnabled="{Binding SysMainAvailable}">
-                <RadioButton Margin="0,10,0,0" GroupName="SysMain" Content="Ligado" IsChecked="{Binding SysMainWanted}" />
-                <RadioButton Margin="0,6,0,0" GroupName="SysMain" Content="Desligado" IsChecked="{Binding SysMainOff}" />
+                <RadioButton Margin="0,10,0,0" GroupName="SysMain" Content="Ligado (HDD)" IsChecked="{Binding SysMainWanted}" />
+                <RadioButton Margin="0,6,0,0" GroupName="SysMain" Content="Desligado (SSD)" IsChecked="{Binding SysMainOff}" />
               </StackPanel>
               <TextBlock Style="{StaticResource Message}" Tag="{Binding SysMainMessageKind}" Text="{Binding SysMainMessage}"
                          Visibility="{Binding HasSysMainMessage, Converter={StaticResource BoolToVis}}" />
@@ -878,11 +874,11 @@
                   <ui:TextBox ClearButtonEnabled="False" Text="{Binding ProxyPort, UpdateSourceTrigger=PropertyChanged}" />
                   </StackPanel>
                 </Grid>
-                <TextBlock Style="{StaticResource Field}" Text="Não usar o proxy para (separe com ponto e vírgula)" />
+                <TextBlock Style="{StaticResource Field}" Text="Exceções (separadas por ;)" />
                 <ui:TextBox ClearButtonEnabled="False" Text="{Binding ProxyExceptions, UpdateSourceTrigger=PropertyChanged}" />
-                <CheckBox Margin="0,10,0,0" Content="Não usar o proxy para endereços locais" IsChecked="{Binding ProxyBypassLocal}" />
+                <CheckBox Margin="0,10,0,0" Content="Ignorar endereços locais" IsChecked="{Binding ProxyBypassLocal}" />
               </StackPanel>
-              <CheckBox Margin="0,10,0,0" Content="Aplicar também ao sistema (serviços e atualizações)" IsChecked="{Binding ProxySystem}" />
+              <CheckBox Margin="0,10,0,0" Content="Aplicar também ao sistema" IsChecked="{Binding ProxySystem}" />
               <TextBlock Style="{StaticResource Message}" Tag="{Binding ProxyMessageKind}" Text="{Binding ProxyMessage}"
                          Visibility="{Binding HasProxyMessage, Converter={StaticResource BoolToVis}}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -912,9 +908,7 @@
 
         <!-- Windows Update: instala tudo, repete até zerar e continua depois de cada reinício (ADR-0041) -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsUpdates, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource PageTitle}" Text="Windows Update" />
-          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" TextWrapping="Wrap"
-                     Text="Procura, baixa e instala todas as atualizações, repete até não sobrar nenhuma e continua sozinho depois de cada reinício. Experimental" />
+          <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Windows Update" />
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Atualizações" />
@@ -933,7 +927,7 @@
                          Visibility="{Binding HasUpdatesMessage, Converter={StaticResource BoolToVis}}" />
               <Border Margin="0,12,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" />
               <TextBlock FontSize="13" Margin="0,10,0,0" TextWrapping="Wrap" Text="{Binding UpdateRunText}" />
-              <CheckBox Margin="0,10,0,0" Content="Reiniciar sozinho quando for preciso e continuar depois do logon" IsChecked="{Binding AutoRebootUpdates}" />
+              <CheckBox Margin="0,10,0,0" Content="Reiniciar sozinho e continuar depois" IsChecked="{Binding AutoRebootUpdates}" />
               <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding UpdateLog}" Visibility="{Binding HasUpdateLog, Converter={StaticResource BoolToVis}}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
@@ -955,9 +949,7 @@
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Drivers pelo Windows Update" />
-              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap"
-                         Text="Bloqueado, o Windows Update não troca os drivers instalados por outras versões. Os drivers do backup e os do fabricante continuam podendo ser instalados" />
-              <CheckBox Margin="0,10,0,0" Content="Impedir que o Windows Update baixe drivers" IsChecked="{Binding DriverUpdatesBlocked}" />
+              <CheckBox Margin="0,10,0,0" Content="Impedir o Windows Update de baixar drivers" IsChecked="{Binding DriverUpdatesBlocked}" />
               <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding TweaksMessage}"
                          Visibility="{Binding HasTweaksMessage, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
@@ -966,9 +958,7 @@
 
         <!-- Atalhos e padrões: fixados e aplicativos padrão por política, no próximo logon -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsShell, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource PageTitle}" Text="Atalhos e padrões" />
-          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" TextWrapping="Wrap"
-                     Text="Fixe os programas instalados na barra de tarefas e no Iniciar e escolha os aplicativos padrão. Vale no próximo logon. Experimental" />
+          <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Atalhos e padrões" />
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Fixar programas" />
@@ -1034,7 +1024,7 @@
         <!-- Saúde do hardware: somente leitura -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsHealth, Converter={StaticResource BoolToVis}}">
           <Grid>
-            <TextBlock Style="{StaticResource PageTitle}" Text="Saúde do hardware" />
+            <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Saúde do hardware" />
             <ui:Button HorizontalAlignment="Right" Content="Ler de novo" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReadHealthCommand}" />
           </Grid>
           <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" Text="{Binding HealthText}" />
@@ -1085,8 +1075,6 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" TextWrapping="Wrap"
-                           Text="O teste abre o Diagnóstico de Memória do Windows, que reinicia o computador para testar" />
               </StackPanel>
             </DockPanel>
           </Border>
@@ -1094,23 +1082,22 @@
 
         <!-- Limpeza final -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsCleanup, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource PageTitle}" Text="Limpeza final" />
-          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16" TextWrapping="Wrap"
-                     Text="Libera espaço antes da entrega. Logs e relatórios ficam" />
+          <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Limpeza final" />
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <CheckBox Content="Instaladores dos aplicativos já instalados" IsChecked="{Binding CleanInstallersChecked}" />
               <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding CleanupText}" />
               <CheckBox Margin="0,12,0,0" Content="Arquivos temporários" IsChecked="{Binding CleanTempChecked}" />
               <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding TempText}" />
-              <CheckBox Margin="0,12,0,0" Content="Componentes antigos do Windows (substituídos por atualizações)" IsChecked="{Binding CleanComponentsChecked}" />
-              <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap"
-                         Text="Pode levar muitos minutos. As atualizações instaladas continuam podendo ser desinstaladas" />
+              <CheckBox Margin="0,12,0,0" IsChecked="{Binding CleanComponentsChecked}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Componentes antigos do Windows" />
+                  <shared:WarnIcon Text="Pode levar muitos minutos" />
+                </StackPanel>
+              </CheckBox>
               <CheckBox Margin="0,12,0,0" Content="Arquivos de resposta e scripts da instalação" IsChecked="{Binding CleanAnswerFilesChecked}" />
               <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding AnswerFilesText}" />
-              <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap"
-                         Text="Cópias do XML usado na instalação, com as senhas apenas ocultadas. Os logs da instalação ficam" />
-              <CheckBox Margin="0,12,0,0" Content="Instalação anterior do Windows (Windows.old)" IsChecked="{Binding CleanOldWindowsChecked}" IsEnabled="{Binding HasOldWindows}" />
+              <CheckBox Margin="0,12,0,0" Content="Windows.old" IsChecked="{Binding CleanOldWindowsChecked}" IsEnabled="{Binding HasOldWindows}" />
               <TextBlock Style="{StaticResource Body}" Margin="28,0,0,0" TextWrapping="Wrap" Text="{Binding OldWindowsText}" />
               <TextBlock Style="{StaticResource Body}" Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding CleanupProgress}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -1125,7 +1112,7 @@
         <!-- Diagnóstico -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsDiagnostics, Converter={StaticResource BoolToVis}}">
           <Grid>
-            <TextBlock Style="{StaticResource PageTitle}" Text="Diagnóstico" />
+            <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Diagnóstico" />
             <ui:Button HorizontalAlignment="Right" Content="Atualizar" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" />
           </Grid>
           <Border Height="16" />
@@ -1142,8 +1129,6 @@
                 </StackPanel>
                 <TextBlock FontSize="13" TextWrapping="Wrap" Text="{Binding InstallLogsText}"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                           Text="Junta num zip os logs do Windows Setup, DISM, drivers, scripts do WinForge e da fila. Arquivos de resposta nunca entram; chaves e senhas aparecem mascaradas." />
               </StackPanel>
               <ui:Button Grid.Column="1" VerticalAlignment="Center" Content="Salvar pacote de diagnóstico" Icon="{ui:SymbolIcon FolderZip24}"
                          Command="{Binding SaveInstallLogsCommand}" />
@@ -1193,7 +1178,7 @@
 
         <!-- BitLocker -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsBitLocker, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource PageTitle}" Text="BitLocker" />
+          <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="BitLocker" />
           <Border Height="16" />
 
           <ui:InfoBar Margin="0,0,0,12" IsOpen="{Binding HasBitLockerStatus, Mode=OneWay}" IsClosable="False" Severity="Warning"
@@ -1238,7 +1223,6 @@
                 <RadioButton Margin="0,10,0,0" GroupName="AutoEncryption" Content="Impedir a criptografia automática" IsChecked="{Binding PreventAutomaticEncryption}" />
                 <RadioButton Margin="0,6,0,0" GroupName="AutoEncryption" Content="Padrão do Windows" IsChecked="{Binding AllowAutomaticEncryption}" />
               </StackPanel>
-              <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" Text="Vale para o futuro: não criptografa nem descriptografa o disco" />
               <TextBlock Style="{StaticResource Message}" Tag="{Binding EncryptionMessageKind}" Text="{Binding EncryptionMessage}"
                          Visibility="{Binding HasEncryptionMessage, Converter={StaticResource BoolToVis}}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -1255,9 +1239,7 @@
 
         <!-- Conferência (só quando a ISO trouxe a lista do que foi aplicado) -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsChecks, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource PageTitle}" Text="Conferência" />
-          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16"
-                     Text="Compara o registro deste computador com os ajustes escolhidos no Studio. Conferir só lê: confere o valor gravado, não se a edição do Windows o respeita. Aplicar grava o valor que faltou." />
+          <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Conferência" />
           <Border Style="{StaticResource Card}">
             <Grid>
               <TextBlock Style="{StaticResource CardTitle}" VerticalAlignment="Center" Text="{Binding ChecksSummary}" />
@@ -1308,9 +1290,7 @@
 
         <!-- Drivers: dispositivos com problema e, se a ISO trouxe backup, restauração -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsDrivers, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource PageTitle}" Text="Drivers" />
-          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16"
-                     Text="Restaurar é opcional: nada é instalado sem você marcar e confirmar. Nenhum driver é baixado da internet." />
+          <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Drivers" />
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
@@ -1366,7 +1346,7 @@
               <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" Text="{Binding ModelText}" />
 
               <CheckBox Margin="0,14,0,0" Content="Restaurar os drivers deste backup" IsChecked="{Binding RestoreDrivers}" />
-              <CheckBox Margin="0,6,0,0" Content="Entendo que o backup é de outro modelo e quero restaurar mesmo assim"
+              <CheckBox Margin="0,6,0,0" Content="Restaurar mesmo sendo de outro modelo"
                         IsChecked="{Binding ConfirmOtherModel}"
                         Visibility="{Binding IsOtherModel, Converter={StaticResource BoolToVis}}" />
               <StackPanel Orientation="Horizontal" Margin="0,14,0,0" HorizontalAlignment="Right">
@@ -1406,9 +1386,7 @@
 
         <!-- Dados do usuário: restauração do backup feito no WinForge Drivers antes de formatar -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsData, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource PageTitle}" Text="Dados do usuário" />
-          <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16"
-                     Text="Restaure os arquivos, os favoritos e as impressoras salvos pelo WinForge Drivers antes da formatação. Só o que você marcar é restaurado, e nenhum arquivo que já existe é substituído." />
+          <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Dados do usuário" />
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
@@ -1478,14 +1456,12 @@
 
         <!-- Relatório -->
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsReport, Converter={StaticResource BoolToVis}}">
-          <TextBlock Style="{StaticResource PageTitle}" Text="Relatório" />
+          <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,16" Text="Relatório" />
           <Border Height="16" />
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Relatório de entrega" />
-              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,10" TextWrapping="Wrap"
-                         Text="Aplicativos, drivers, alterações, Windows Update, saúde do hardware e diagnóstico, em PDF para entregar ao cliente" />
-              <CheckBox Content="Ocultar identificadores (endereço MAC)" IsChecked="{Binding HideIdentifiers}" />
+              <CheckBox Content="Ocultar o endereço MAC" IsChecked="{Binding HideIdentifiers}" />
               <StackPanel Orientation="Horizontal" Margin="0,12,0,0" HorizontalAlignment="Right">
                 <ui:Button Margin="0,0,8,0" Content="Abrir pasta" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportFolderCommand}"
                            Visibility="{Binding HasReport, Converter={StaticResource BoolToVis}}" />
@@ -1499,8 +1475,6 @@
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Perfil de configuração" />
-              <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" TextWrapping="Wrap"
-                         Text="DNS, domínio, proxy, energia, impressoras e unidades de rede para repetir em outros computadores. Sem senhas, nome do computador ou IP fixo" />
               <TextBlock Style="{StaticResource Message}" Tag="{Binding ProfileMessageKind}" Text="{Binding ProfileMessage}"
                          Visibility="{Binding HasProfileMessage, Converter={StaticResource BoolToVis}}" />
               <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">

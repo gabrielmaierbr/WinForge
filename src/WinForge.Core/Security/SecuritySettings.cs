@@ -179,7 +179,7 @@ public sealed record SecuritySettings
 
         if (Uac == UacLevel.NeverNotify)
         {
-            list.Add("UAC sem avisos (programas são elevados sem perguntar)");
+            list.Add("UAC sem avisos");
         }
 
         if (MemoryIntegrity == MemoryIntegrityMode.Disable)

@@ -63,6 +63,10 @@ public sealed partial class UpdateViewModel(IToastService toast, ProjectSession 
         try
         {
             Available = await new UpdateChecker(Http).CheckAsync(Current, CancellationToken.None).ConfigureAwait(true);
+            if (Available is { } update)
+            {
+                toast.Info("Atualização disponível", $"WinForge {update.Version.ToString(3)}: clique no botão ao lado do título");
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {

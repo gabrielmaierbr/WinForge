@@ -262,12 +262,11 @@ public static partial class ProjectValidator
                 "A edição Home não hospeda Área de Trabalho Remota. Escolha outra edição ou desmarque o RDP."));
         }
 
-        var weakening = security.WeakeningChoices();
-        if (weakening.Count > 0)
+        // Um alerta por opção (uma linha cada), sem juntar tudo numa frase.
+        foreach (var choice in security.WeakeningChoices())
         {
-            issues.Add(new ValidationIssue("security.weakened", "security",
-                "Opções que reduzem a proteção: " + string.Join("; ", weakening) + ".", ValidationSeverity.Warning,
-                "Confirme que são necessárias antes de gerar a ISO."));
+            issues.Add(new ValidationIssue("security.weakened", "security", choice, ValidationSeverity.Warning,
+                "Confirme que é necessária antes de gerar a ISO."));
         }
     }
 

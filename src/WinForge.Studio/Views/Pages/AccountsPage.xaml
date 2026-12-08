@@ -2,43 +2,24 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:shared="clr-namespace:WinForge.Shared"
       xmlns:controls="clr-namespace:WinForge.Studio.Controls"
       xmlns:pages="clr-namespace:WinForge.Studio.Views.Pages"
       xmlns:vm="clr-namespace:WinForge.Studio.ViewModels"
       Title="Usuários">
   <controls:PageShell PreviousPageType="{x:Type pages:WindowsPage}"
                       Title="Usuários"
-                      Subtitle="Escolha como as contas serão criadas na instalação do Windows"
                       NextPageType="{x:Type pages:PersonalizationPage}">
     <StackPanel>
 
-    <TextBlock Style="{StaticResource WfSectionTitle}" Text="Como criar as contas" />
+    <TextBlock Style="{StaticResource WfSectionTitle}" Margin="0,0,0,12" Text="Como criar as contas" />
     <Border Style="{StaticResource WfCard}">
       <StackPanel>
-        <RadioButton GroupName="AccountMode" IsChecked="{Binding IsInteractive}">
-          <StackPanel>
-            <TextBlock FontWeight="SemiBold" Text="Padrão" />
-            <TextBlock Style="{StaticResource WfHint}" Text="O Windows pedirá por uma conta Microsoft durante a instalação" />
-          </StackPanel>
-        </RadioButton>
-        <RadioButton GroupName="AccountMode" Margin="0,12,0,0" IsChecked="{Binding IsOfflineInteractive}">
-          <StackPanel>
-            <TextBlock FontWeight="SemiBold" Text="Conta local offline" />
-            <TextBlock Style="{StaticResource WfHint}" Text="Sem conta Microsoft, conta local" />
-          </StackPanel>
-        </RadioButton>
-        <RadioButton GroupName="AccountMode" Margin="0,12,0,0" IsChecked="{Binding IsPredefined}">
-          <StackPanel>
-            <TextBlock FontWeight="SemiBold" Text="Contas predefinidas" />
-            <TextBlock Style="{StaticResource WfHint}" Text="Definir agora os usuários do computador" />
-          </StackPanel>
-        </RadioButton>
+        <RadioButton GroupName="AccountMode" IsChecked="{Binding IsInteractive}" Content="Conta Microsoft" />
+        <RadioButton GroupName="AccountMode" Margin="0,6,0,0" IsChecked="{Binding IsOfflineInteractive}" Content="Conta local" />
+        <RadioButton GroupName="AccountMode" Margin="0,6,0,0" IsChecked="{Binding IsPredefined}" Content="Definir as contas agora" />
       </StackPanel>
     </Border>
-
-    <ui:InfoBar Margin="0,16,0,0" IsOpen="True" IsClosable="False"
-                Visibility="{Binding HasMediaSummary, Converter={StaticResource BoolToVis}}"
-                Message="{Binding MediaSummary}" Severity="{Binding MediaSummarySeverity}" />
 
     <!-- Contas predefinidas -->
     <StackPanel Visibility="{Binding IsPredefined, Converter={StaticResource BoolToVis}}">
@@ -65,11 +46,11 @@
 
                 <StackPanel Grid.Row="0" Grid.Column="0">
                   <TextBlock Style="{StaticResource WfFieldLabel}" Text="Usuário" />
-                  <ui:TextBox MaxLength="20" PlaceholderText="Ex.: tecnico" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
+                  <ui:TextBox MaxLength="20" shared:TextMask.Kind="UserName" PlaceholderText="Usuário" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="2">
-                  <TextBlock Style="{StaticResource WfFieldLabel}" Text="Nome de exibição (opcional)" />
-                  <ui:TextBox PlaceholderText="Ex.: Técnico TI" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBlock Style="{StaticResource WfFieldLabel}" Text="Nome de exibição" />
+                  <ui:TextBox PlaceholderText="Seu nome" Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Row="0" Grid.Column="4">
                   <TextBlock Style="{StaticResource WfFieldLabel}" Text="Grupo" />
@@ -78,7 +59,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Row="2" Grid.Column="0">
-                  <TextBlock Style="{StaticResource WfFieldLabel}" Text="Senha (opcional)" />
+                  <TextBlock Style="{StaticResource WfFieldLabel}" Text="Senha" />
                   <ui:PasswordBox RevealButtonEnabled="True" PlaceholderText="Senha"
                                   Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
@@ -92,7 +73,7 @@
                            Visibility="{Binding PasswordMismatch, Converter={StaticResource BoolToVis}}" />
 
                 <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" IsChecked="{Binding RequirePasswordChange}" IsEnabled="{Binding HasPassword}"
-                          Content="Exigir troca de senha no primeiro logon (recomendado)" />
+                          Content="Trocar a senha no primeiro logon" />
                 <ui:Button Grid.Row="4" Grid.Column="4" HorizontalAlignment="Right" Content="Remover"
                            Icon="{ui:SymbolIcon Dismiss24}"
                            Command="{Binding DataContext.RemoveAccountCommand, RelativeSource={RelativeSource AncestorType=Page}}"
@@ -104,6 +85,11 @@
       </ItemsControl>
       <ui:Button Content="Adicionar conta" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddAccountCommand}" />
     </StackPanel>
+
+    <!-- Alertas sempre no fim da página -->
+    <ui:InfoBar Margin="0,24,0,0" IsOpen="True" IsClosable="False"
+                Visibility="{Binding HasMediaSummary, Converter={StaticResource BoolToVis}}"
+                Message="{Binding MediaSummary}" Severity="{Binding MediaSummarySeverity}" />
 
     </StackPanel>
   </controls:PageShell>

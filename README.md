@@ -29,7 +29,7 @@ WinForge is made of three desktop apps:
 
 > The original ISO is never modified. Every change to Windows is optional, starts unchecked and asks for confirmation.
 
-The interface is available in **English** and **Brazilian Portuguese**. It follows the Windows display language on first run, and you can switch at any time with the language button next to the update button in the title bar.
+The interface is available in **English**, **Spanish** and **Brazilian Portuguese**. It follows the Windows display language on first run, and you can switch at any time with the language button next to the update button in the title bar.
 
 ## Download
 
@@ -37,7 +37,7 @@ Get the `.zip` of the latest version from **[Releases](https://github.com/gabrie
 
 ```
 WinForge Studio.exe
-Ferramentas\
+Tools\
   WinForge SetupCenter.exe   (goes inside the ISO)
   WinForge Drivers.exe       (driver backup and restore)
   oscdimg.exe                (builds the ISO)

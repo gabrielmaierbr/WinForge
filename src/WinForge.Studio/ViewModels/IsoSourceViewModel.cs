@@ -7,6 +7,7 @@ using WinForge.Core.Images;
 using WinForge.Core.Project;
 using WinForge.Core.Validation;
 using WinForge.Deployment.Iso;
+using WinForge.Studio.Controls;
 using WinForge.Studio.Services;
 using Wpf.Ui.Controls;
 
@@ -16,7 +17,7 @@ namespace WinForge.Studio.ViewModels;
 /// Escolha e inspeção da ISO (somente leitura) e da edição de destino.
 /// A montagem acontece só quando o usuário clica; a ISO é desmontada ao final.
 /// </summary>
-public sealed partial class IsoSourceViewModel : ObservableObject
+public sealed partial class IsoSourceViewModel : ObservableObject, IPageNextGuard
 {
     private readonly IToastService _toast;
     private readonly ProjectSession _session;
@@ -41,6 +42,13 @@ public sealed partial class IsoSourceViewModel : ObservableObject
 
     [ObservableProperty]
     private ImageEdition? _selectedEdition;
+
+    /// <summary>
+    /// "Colocar meu código de ativação": a chave escolhe a edição na instalação, então a lista de edições fica
+    /// desativada (a chave pode ser de outra edição).
+    /// </summary>
+    [ObservableProperty]
+    private bool _useOwnProductKey;
 
     [ObservableProperty]
     private string? _sha256;
@@ -184,11 +192,74 @@ public sealed partial class IsoSourceViewModel : ObservableObject
 
     private bool CanRun() => !IsBusy;
 
+    /// <summary>Com a ISO lida, só avança com uma edição escolhida ou com um código de ativação válido.</summary>
+    public Task<bool> BeforeNextAsync()
+    {
+        if (!HasResult)
+        {
+            return Task.FromResult(true);
+        }
+
+        if (UseOwnProductKey)
+        {
+            if (ProductKey.Length == 0 || HasProductKeyError)
+            {
+                Status = new StatusMessage("Código de ativação", "Digite o código no formato XXXXX-XXXXX-XXXXX-XXXXX-XXXXX.", InfoBarSeverity.Error);
+                return Task.FromResult(false);
+            }
+        }
+        else if (SelectedEdition is null)
+        {
+            Status = new StatusMessage("Edição do Windows", "Escolha a edição ou coloque seu código de ativação.", InfoBarSeverity.Error);
+            return Task.FromResult(false);
+        }
+
+        Status = null;
+        return Task.FromResult(true);
+    }
+
+    partial void OnUseOwnProductKeyChanged(bool value)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        if (value)
+        {
+            SelectedEdition = null;
+            ClearEditionInProject();
+        }
+        else
+        {
+            ProductKey = string.Empty;
+        }
+
+        Status = null;
+    }
+
+    /// <summary>Sem edição: a chave escolhe na instalação. Mantém a arquitetura e o build da ISO.</summary>
+    private void ClearEditionInProject()
+    {
+        var first = Editions.FirstOrDefault();
+        _session.Update(p => p with
+        {
+            Target = new WindowsTarget(first?.Architecture ?? p.Target.Architecture, first?.Build ?? p.Target.Build, null),
+            SourceIso = new SourceIsoSettings(Result?.ImagePath ?? p.SourceIso.Path, null, null),
+        });
+        _session.SelectedEdition = null;
+    }
+
     partial void OnSelectedEditionChanged(ImageEdition? value)
     {
         if (_loading || value is null || Result is null)
         {
             return;
+        }
+
+        if (Status?.Title == "Edição do Windows")
+        {
+            Status = null;
         }
 
         var architecture = value.Architecture ?? TargetArchitecture.Amd64;
@@ -221,10 +292,13 @@ public sealed partial class IsoSourceViewModel : ObservableObject
         OnPropertyChanged(nameof(Summary));
         _loading = false;
 
+        // Nada marcado por padrão: só a edição salva no projeto volta escolhida.
         var savedIndex = _session.Project.SourceIso.ImageIndex;
-        SelectedEdition = Editions.FirstOrDefault(e => e.Index == savedIndex)
-            ?? Editions.FirstOrDefault(static e => e.EditionId == "Professional")
-            ?? Editions.FirstOrDefault();
+        SelectedEdition = UseOwnProductKey ? null : Editions.FirstOrDefault(e => e.Index == savedIndex);
+        if (UseOwnProductKey)
+        {
+            ClearEditionInProject();
+        }
     }
 
     private void Load()
@@ -237,6 +311,7 @@ public sealed partial class IsoSourceViewModel : ObservableObject
         Issues.Clear();
         HasIssues = false;
         SelectedEdition = null;
+        UseOwnProductKey = _session.ProductKey.Length > 0 && _session.Project.SourceIso.ImageIndex is null;
         _session.Inspection = null;
         _session.SelectedEdition = null;
         OnPropertyChanged(nameof(ProductKey));
