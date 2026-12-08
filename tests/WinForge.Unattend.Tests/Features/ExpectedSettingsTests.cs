@@ -71,7 +71,8 @@ public class ExpectedSettingsTests
                 GamingCpuPriority = true, GamingHighScheduling = true, DisableWindowsAi = true, DisableEdgeAi = true, DisableOfficeAi = true,
                 DisableDiagnosticData = true, DisableInkingTypingImprovement = true, DisableTailoredExperiences = true, DisableFeedbackRequests = true,
                 BlockOneDriveBackup = true, UpdatePolicy = UpdatePolicy.NotifyOnly, UpdatesAsSoonAsAvailable = true, PreventUpdateAutoRestart = true,
-                DeliveryOptimization = DeliveryOptimizationMode.LocalNetwork,
+                DeliveryOptimization = DeliveryOptimizationMode.LocalNetwork, Uac = UacLevel.NoDimming, SkipPrivacyQuestions = true,
+                DisableFindMyDevice = true, BlockDriverUpdates = true, ControllerHomeIgnoresXbox = true,
             }).Edits);
 
         Assert.All(ExpectedSettingsFeatureHandler.Build(all).Values, static v => Assert.Contains(v.SettingId, SettingLabels.KnownIds));

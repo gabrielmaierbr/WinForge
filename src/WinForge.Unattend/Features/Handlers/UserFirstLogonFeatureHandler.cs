@@ -96,21 +96,15 @@ public sealed class UserFirstLogonFeatureHandler : IFeatureHandler
             }
         }
 
-        sb.AppendLine("$dst = Join-Path $env:ProgramData 'WinForge\\FirstLogon'");
-        sb.AppendLine("New-Item -ItemType Directory -Force -Path $dst | Out-Null");
-        sb.AppendLine("$applyPath = Join-Path $dst 'Apply-FirstLogon.ps1'");
+        sb.Append(Scripts.UserOnceRunner.RegisterFunction);
         sb.AppendLine("$apply = @'");
         sb.AppendLine(user.ToString().TrimEnd());
         sb.AppendLine("'@");
         sb.AppendLine("""
-            Set-Content -LiteralPath $applyPath -Value $apply -Encoding UTF8
             $hive = Join-Path $env:SystemDrive 'Users\Default\NTUSER.DAT'
             & reg.exe load 'HKU\WinForgeFirstLogon' $hive | Out-Null
             try {
-              $runOnce = 'Registry::HKEY_USERS\WinForgeFirstLogon\Software\Microsoft\Windows\CurrentVersion\RunOnce'
-              if (-not (Test-Path -LiteralPath $runOnce)) { New-Item -Path $runOnce -Force | Out-Null }
-              $cmd = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $applyPath + '"'
-              New-ItemProperty -LiteralPath $runOnce -Name 'WinForgeFirstLogon' -Value $cmd -PropertyType String -Force | Out-Null
+              Register-WfUserOnce 'WinForgeFirstLogon' '50-FirstLogon.ps1' $apply
             } finally {
               [GC]::Collect()
               [GC]::WaitForPendingFinalizers()

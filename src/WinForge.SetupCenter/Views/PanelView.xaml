@@ -741,6 +741,17 @@
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="Controle de jogos" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap"
+                         Text="O botão Xbox/Home do controle pode deixar de abrir a Game Bar e o app Xbox, ficando livre para a Steam (Big Picture). Vale para o usuário conectado" />
+              <CheckBox Margin="0,10,0,0" Content="Botão Home do controle ignora os aplicativos Xbox" IsChecked="{Binding ControllerHomeIgnoresXbox}" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding TweaksMessage}"
+                         Visibility="{Binding HasTweaksMessage, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
               <TextBlock Style="{StaticResource CardTitle}" Text="Ponto de restauração" />
               <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{Binding RestorePoint.StatusText}" />
               <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding RestorePoint.NoticeText}"
@@ -939,6 +950,16 @@
                            Visibility="{Binding NeedsUpdateRestart, Converter={StaticResource BoolToVis}}" />
                 <ui:Button Appearance="Primary" Content="Instalar tudo" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding InstallUpdatesCommand}" />
               </WrapPanel>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <TextBlock Style="{StaticResource CardTitle}" Text="Drivers pelo Windows Update" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" TextWrapping="Wrap"
+                         Text="Bloqueado, o Windows Update não troca os drivers instalados por outras versões. Os drivers do backup e os do fabricante continuam podendo ser instalados" />
+              <CheckBox Margin="0,10,0,0" Content="Impedir que o Windows Update baixe drivers" IsChecked="{Binding DriverUpdatesBlocked}" />
+              <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap" Text="{Binding TweaksMessage}"
+                         Visibility="{Binding HasTweaksMessage, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
           </Border>
         </StackPanel>
@@ -1236,13 +1257,15 @@
         <StackPanel Style="{StaticResource Section}" Visibility="{Binding IsChecks, Converter={StaticResource BoolToVis}}">
           <TextBlock Style="{StaticResource PageTitle}" Text="Conferência" />
           <TextBlock Style="{StaticResource Body}" Margin="0,4,0,16"
-                     Text="Compara o registro deste computador com os ajustes escolhidos no Studio. Somente leitura: confere o valor gravado, não se a edição do Windows o respeita." />
+                     Text="Compara o registro deste computador com os ajustes escolhidos no Studio. Conferir só lê: confere o valor gravado, não se a edição do Windows o respeita. Aplicar grava o valor que faltou." />
           <Border Style="{StaticResource Card}">
             <Grid>
               <TextBlock Style="{StaticResource CardTitle}" VerticalAlignment="Center" Text="{Binding ChecksSummary}" />
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <ui:ProgressRing Margin="0,0,12,0" Width="20" Height="20" IsIndeterminate="True"
                                  Visibility="{Binding IsChecking, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Margin="0,0,8,0" Content="Aplicar todos os pendentes" Icon="{ui:SymbolIcon Wrench24}" Command="{Binding ApplyAllPendingCommand}"
+                           Visibility="{Binding HasPendingChecks, Converter={StaticResource BoolToVis}}" />
                 <ui:Button Content="Conferir de novo" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding RecheckCommand}" />
               </StackPanel>
             </Grid>
@@ -1254,7 +1277,11 @@
                   <StackPanel>
                     <Grid>
                       <TextBlock FontSize="14" Text="{Binding Label}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                      <TextBlock x:Name="Status" HorizontalAlignment="Right" Text="{Binding StatusText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock x:Name="Status" VerticalAlignment="Center" Text="{Binding StatusText}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <ui:Button Margin="12,0,0,0" Padding="10,4" Content="Aplicar" Command="{Binding DataContext.ApplyCheckCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   CommandParameter="{Binding}" Visibility="{Binding CanApply, Converter={StaticResource BoolToVis}}" />
+                      </StackPanel>
                     </Grid>
                     <TextBlock Margin="0,4,0,0" FontSize="12" TextWrapping="Wrap" Text="{Binding Details}" Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                Visibility="{Binding HasDetails, Converter={StaticResource BoolToVis}}" />
@@ -1269,6 +1296,9 @@
                   </DataTrigger>
                   <DataTrigger Binding="{Binding Kind}" Value="error">
                     <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding Kind}" Value="muted">
+                    <Setter TargetName="Status" Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
                   </DataTrigger>
                 </DataTemplate.Triggers>
               </DataTemplate>

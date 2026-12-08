@@ -73,7 +73,8 @@ public class FeatureCompilerTests
         Assert.True(result.Succeeded);
         var pe = Component(result.Document!, Passes.WindowsPE, Components.InternationalCoreWinPE);
         Assert.Equal("pt-BR", Value(pe, "SetupUILanguage", "UILanguage"));
-        Assert.Equal("0416:00010416;0409:00000409", Value(pe, "InputLocale"));
+        // Teclado dos EUA com o idioma do Windows: não instala o inglês como idioma extra.
+        Assert.Equal("0416:00010416;0416:00000409", Value(pe, "InputLocale"));
         Assert.Equal("pt-BR", Value(pe, "UserLocale"));
 
         var oobe = Component(result.Document!, Passes.OobeSystem, Components.InternationalCore);

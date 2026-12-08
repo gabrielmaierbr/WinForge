@@ -10,6 +10,8 @@ using WinForge.Core.Deployment;
 using WinForge.SetupCenter.Services;
 using WinForge.Windows.Installers;
 
+using WinForge.Windows.Security;
+
 namespace WinForge.SetupCenter.ViewModels;
 
 /// <summary>Fila visual (conceito 3): progresso real por contagem, repetir/ignorar, pausar, cancelar restantes.</summary>
@@ -166,13 +168,10 @@ public sealed partial class QueueViewModel(SetupCenterOptions options) : Observa
             // Sem aplicativos, ou aberto de novo depois da fila concluída: vai direto ao painel, sem reinstalar.
             if (Items.Count == 0 || _queue.IsFinished)
             {
+                await RetryDeferredDriversAsync().ConfigureAwait(true);
                 UpdateSummary();
                 IsFinished = true;
-                if (!options.Demo && !_taskRemoved)
-                {
-                    _taskRemoved = true;
-                    LogonTask.RemoveOwnTask();
-                }
+                FinishDeployment();
 
                 ContinueRequested?.Invoke(this, EventArgs.Empty);
                 return;
@@ -326,6 +325,32 @@ public sealed partial class QueueViewModel(SetupCenterOptions options) : Observa
         }
     }
 
+    /// <summary>
+    /// Fim da implantação (aplicativos e drivers): remove a tarefa de logon e, se a instalação pediu, libera de novo os
+    /// drivers pelo Windows Update. Com drivers esperando o reinício, a tarefa fica para tentar de novo.
+    /// </summary>
+    private void FinishDeployment()
+    {
+        if (options.Demo || _taskRemoved || DeferredDrivers.Exists(DeferredDriversPath))
+        {
+            return;
+        }
+
+        _taskRemoved = true;
+        LogonTask.RemoveOwnTask();
+        try
+        {
+            if (DriverUpdatesSetting.RestoreIfRequested())
+            {
+                LogText += $"{DateTime.Now:HH:mm:ss}  ✓ O Windows Update voltou a baixar drivers{Environment.NewLine}";
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            LogText += $"{DateTime.Now:HH:mm:ss}  ! Não foi possível liberar os drivers do Windows Update: {ex.Message}{Environment.NewLine}";
+        }
+    }
+
     private void UpdateSummary()
     {
         if (_queue is null || Items.Count == 0)
@@ -341,12 +366,7 @@ public sealed partial class QueueViewModel(SetupCenterOptions options) : Observa
 
         if (IsFinished)
         {
-            if (!options.Demo && !_taskRemoved)
-            {
-                _taskRemoved = true;
-                LogonTask.RemoveOwnTask();
-            }
-
+            FinishDeployment();
             Title = "Aplicativos instalados";
             Subtitle = _queue.State.RebootPending
                 ? "Tudo pronto. Alguns aplicativos pedem reinício do computador."

@@ -88,6 +88,7 @@ public sealed class WallpaperFeatureHandler : IFeatureHandler
         sb.AppendLine(CultureInfo.InvariantCulture, $"$lockUrl = {Q(lockScreenUrl ?? string.Empty)}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"$style = {Q(style)}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"$tile = {Q(tile)}");
+        sb.Append(Scripts.UserOnceRunner.RegisterFunction);
         sb.AppendLine("""
             $logDir = Join-Path $env:ProgramData 'WinForge\Logs'
             New-Item -ItemType Directory -Force -Path $logDir | Out-Null
@@ -142,9 +143,6 @@ public sealed class WallpaperFeatureHandler : IFeatureHandler
             Add-Type -Namespace WinForge -Name Wp -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string c, int d);'
             [WinForge.Wp]::SystemParametersInfo(20, 0, `$image, 3) | Out-Null
             "@
-              $applyPath = Join-Path $dst 'Apply-Wallpaper.ps1'
-              Set-Content -LiteralPath $applyPath -Value $apply -Encoding UTF8
-
               $hive = Join-Path $env:SystemDrive 'Users\Default\NTUSER.DAT'
               & reg.exe load 'HKU\WinForgeDefault' $hive | Out-Null
               if ($LASTEXITCODE -ne 0) { Write-WfLog "Falha ao carregar o perfil padrao: $hive" }
@@ -153,10 +151,7 @@ public sealed class WallpaperFeatureHandler : IFeatureHandler
                 New-ItemProperty -LiteralPath $desk -Name Wallpaper -Value $image -PropertyType String -Force | Out-Null
                 New-ItemProperty -LiteralPath $desk -Name WallpaperStyle -Value $style -PropertyType String -Force | Out-Null
                 New-ItemProperty -LiteralPath $desk -Name TileWallpaper -Value $tile -PropertyType String -Force | Out-Null
-                $runOnce = 'Registry::HKEY_USERS\WinForgeDefault\Software\Microsoft\Windows\CurrentVersion\RunOnce'
-                if (-not (Test-Path -LiteralPath $runOnce)) { New-Item -Path $runOnce -Force | Out-Null }
-                $cmd = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $applyPath + '"'
-                New-ItemProperty -LiteralPath $runOnce -Name 'WinForgeWallpaper' -Value $cmd -PropertyType String -Force | Out-Null
+                Register-WfUserOnce 'WinForgeDefault' '30-Wallpaper.ps1' $apply
                 Write-WfLog "Papel de parede definido para novos usuarios: $image (estilo $style)"
               } catch {
                 Write-WfLog "FALHA papel de parede - $($_.Exception.Message)"

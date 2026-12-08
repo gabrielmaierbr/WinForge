@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Localization\en.json" LogicalName="WinForge.Core.Localization.en.json" />
+    <EmbeddedResource Include="Localization\es.json" LogicalName="WinForge.Core.Localization.es.json" />
   </ItemGroup>
 
 </Project>

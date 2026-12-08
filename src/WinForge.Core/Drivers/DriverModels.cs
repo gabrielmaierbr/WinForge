@@ -82,9 +82,13 @@ public enum DriverRestoreStatus
     NotNeeded,
     Failed,
     Tampered,
+
+    /// <summary>Não instalado agora (PnP ocupada ou tempo esgotado antes): tentar de novo depois de reiniciar.</summary>
+    Deferred,
 }
 
-public sealed record DriverRestoreResult(string PublishedName, string Folder, DriverRestoreStatus Status, int? ExitCode, string? Message);
+/// <param name="Name">Nome para a tela e o relatório (dispositivo, ou fabricante e tipo); nulo nos resultados antigos.</param>
+public sealed record DriverRestoreResult(string PublishedName, string Folder, DriverRestoreStatus Status, int? ExitCode, string? Message, string? Name = null);
 
 /// <summary>Comparação simples do computador do backup com o atual (texto exato, sem maiúsculas/espaços extras).</summary>
 public static class DriverModelMatch

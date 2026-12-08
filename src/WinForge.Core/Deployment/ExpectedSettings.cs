@@ -50,6 +50,7 @@ public static class SettingLabels
         ["edge.sidebar"] = "Barra lateral do Edge desativada",
         ["edge.startupBoost"] = "Startup Boost do Edge desativado",
         ["edge.telemetry"] = "Edge sem dados de diagnóstico",
+        ["gaming.controllerHome"] = "Botão Home do controle sem aplicativos Xbox",
         ["explorer.classicMenu"] = "Menu de contexto clássico",
         ["explorer.extensions"] = "Extensões de arquivos visíveis",
         ["explorer.gallery"] = "Galeria oculta no Explorador",
@@ -63,6 +64,7 @@ public static class SettingLabels
         ["privacy.appLaunchTracking"] = "Sem rastreio de programas abertos",
         ["privacy.diagnosticData"] = "Sem dados de diagnóstico opcionais",
         ["privacy.feedback"] = "Sem pedidos de comentários",
+        ["privacy.findMyDevice"] = "Localizar meu dispositivo desativado",
         ["privacy.gameDvr"] = "Game DVR desativado",
         ["privacy.inking"] = "Sem dados de escrita e digitação",
         ["privacy.languageList"] = "Sites sem acesso à lista de idiomas",
@@ -71,6 +73,7 @@ public static class SettingLabels
         ["privacy.onlineSpeech"] = "Reconhecimento de fala online desativado",
         ["privacy.searchHighlights"] = "Destaques da pesquisa desativados",
         ["privacy.searchHistory"] = "Histórico e pesquisa na nuvem desativados",
+        ["privacy.skipQuestions"] = "Perguntas de privacidade respondidas na instalação",
         ["privacy.tailored"] = "Experiências personalizadas desativadas",
         ["privacy.telemetryServices"] = "Serviços e tarefas de telemetria desativados",
         ["search.bing"] = "Pesquisa sem resultados da web",
@@ -79,6 +82,7 @@ public static class SettingLabels
         ["security.smartAppControl"] = "Controle Inteligente de Aplicativos desativado",
         ["security.smartScreenEdge"] = "SmartScreen do Edge desativado",
         ["security.smartScreenWindows"] = "SmartScreen do Windows desativado",
+        ["security.uac"] = "Nível do Controle de Conta de Usuário",
         ["start.emptyPins"] = "Iniciar sem aplicativos fixados",
         ["start.hideRecommended"] = "Seção Recomendados oculta",
         ["system.bypassRequirements"] = "Instalação sem conferir TPM, Inicialização Segura e memória",
@@ -99,6 +103,7 @@ public static class SettingLabels
         ["update.latest"] = "Atualizações assim que disponíveis",
         ["update.noAutoRestart"] = "Sem reinício automático após atualizações",
         ["update.policy"] = "Política do Windows Update",
+        ["updates.blockDrivers"] = "Windows Update sem baixar drivers",
     };
 
     public static string For(string settingId) => Labels.TryGetValue(settingId, out var label) ? label : settingId;

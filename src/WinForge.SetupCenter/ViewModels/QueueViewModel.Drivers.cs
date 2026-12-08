@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using WinForge.Application.Drivers;
 using WinForge.Core.Deployment;
 using WinForge.Core.Drivers;
+using WinForge.Core.Text;
 using WinForge.SetupCenter.Services;
 using WinForge.Windows.Drivers;
 
@@ -122,17 +123,80 @@ public sealed partial class QueueViewModel
         }
 
         await EnsureRestorePointAsync("restaurar drivers").ConfigureAwait(true);
-        CurrentName = "Drivers do backup";
+        DriverResults = await RunDriverRestoreAsync(_offeredRoot, _offeredBackup, only: null).ConfigureAwait(true);
+        SaveDeferredDrivers(_offeredRoot, DriverResults);
+    }
+
+    private async Task<IReadOnlyList<DriverRestoreResult>> RunDriverRestoreAsync(string root, DriverBackupManifest backup, IReadOnlyCollection<string>? only)
+    {
         IDriverInstaller installer = options.Demo ? new DemoData.SimulatedDriverInstaller() : new PnputilDriverInstaller();
+        var dispatcher = System.Windows.Application.Current.Dispatcher;
         var progress = new Progress<DriverRestoreResult>(r =>
         {
-            var device = _offeredBackup.Packages.FirstOrDefault(p => p.PublishedName == r.PublishedName)?.Devices;
-            var name = device is { Count: > 0 } ? device[0] : r.PublishedName;
-            var mark = r.Status is DriverRestoreStatus.Installed or DriverRestoreStatus.RebootRequired or DriverRestoreStatus.NotNeeded ? "✓" : "✗";
-            LogText += $"{DateTime.Now:HH:mm:ss}  {mark} Driver {name}: {DriverRestoreService.StatusLabel(r.Status)}{Environment.NewLine}";
+            var mark = r.Status is DriverRestoreStatus.Installed or DriverRestoreStatus.RebootRequired or DriverRestoreStatus.NotNeeded ? "✓"
+                : r.Status == DriverRestoreStatus.Deferred ? "…" : "✗";
+            LogText += $"{DateTime.Now:HH:mm:ss}  {mark} Driver {r.Name ?? r.PublishedName}: {DriverRestoreService.StatusLabel(r.Status)}{Environment.NewLine}";
         });
-        DriverResults = await DriverRestoreService.RestoreAsync(_offeredRoot, _offeredBackup, installer, progress, CancellationToken.None).ConfigureAwait(true);
-        CurrentName = null;
+        try
+        {
+            return await DriverRestoreService.RestoreAsync(root, backup, installer, progress, CancellationToken.None,
+                starting: p => dispatcher.Invoke(() => CurrentName = $"Driver: {DriverRestoreService.DisplayName(p)}"),
+                only: only).ConfigureAwait(true);
+        }
+        finally
+        {
+            CurrentName = null;
+        }
+    }
+
+    private string? DeferredDriversPath => DeploymentRoot is null ? null : Path.Combine(DeploymentRoot, "State", DeferredDrivers.FileName);
+
+    /// <summary>Drivers que ficaram para depois do reinício: a tarefa de logon fica até eles serem tentados de novo.</summary>
+    private void SaveDeferredDrivers(string root, IReadOnlyList<DriverRestoreResult> results)
+    {
+        var names = results.Where(static r => r.Status == DriverRestoreStatus.Deferred).Select(static r => r.PublishedName).ToList();
+        if (names.Count == 0 || DeferredDriversPath is not { } path || options.Demo)
+        {
+            return;
+        }
+
+        DeferredDrivers.Save(path, new DeferredDrivers(root, names, DateTime.UtcNow));
+        LogText += $"{DateTime.Now:HH:mm:ss}  … {Plural.Count(names.Count, "driver ficou", "drivers ficaram")} para depois do reinício; o Setup Center tenta de novo ao entrar.{Environment.NewLine}";
+    }
+
+    /// <summary>Depois de reiniciar: tenta de novo os drivers pendentes do backup (uma vez) e libera o fim da implantação.</summary>
+    private async Task RetryDeferredDriversAsync()
+    {
+        if (DeferredDriversPath is not { } path || DeferredDrivers.Load(path) is not { } pending)
+        {
+            return;
+        }
+
+        if (!DeferredDrivers.RebootedSince(pending.SavedUtc))
+        {
+            LogText += $"{DateTime.Now:HH:mm:ss}  … Drivers pendentes esperam o reinício do computador.{Environment.NewLine}";
+            return;
+        }
+
+        File.Delete(path);
+        try
+        {
+            var found = await DriverBackupFiles.FindAsync(pending.Folder, CancellationToken.None).ConfigureAwait(true);
+            var entry = found.FirstOrDefault(e => string.Equals(e.Folder, pending.Folder, StringComparison.OrdinalIgnoreCase)) ?? (found.Count > 0 ? found[0] : null);
+            if (entry is null)
+            {
+                return;
+            }
+
+            Title = "Drivers pendentes";
+            Subtitle = "Instalando os drivers que ficaram para depois do reinício.";
+            var results = await RunDriverRestoreAsync(entry.Folder, entry.Manifest, pending.Names).ConfigureAwait(true);
+            DriverResults = [.. (DriverResults ?? []).Where(r => !pending.Names.Contains(r.PublishedName, StringComparer.OrdinalIgnoreCase)), .. results];
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            LogText += $"{DateTime.Now:HH:mm:ss}  ! Drivers pendentes: {ex.Message}{Environment.NewLine}";
+        }
     }
 
     partial void OnSelectedOfferBackupChanged(DriverBackupEntry? value)

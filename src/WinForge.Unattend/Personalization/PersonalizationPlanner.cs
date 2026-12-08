@@ -89,7 +89,7 @@ public static class PersonalizationPlanner
         };
         if (searchMode is not null)
         {
-            Add("taskbar.search", DefaultUser, @"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", DWord, searchMode);
+            Add("taskbar.search", CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", DWord, searchMode);
         }
 
         if (s.AlignTaskbarLeft)

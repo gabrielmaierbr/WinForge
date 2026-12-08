@@ -20,4 +20,36 @@ public static class KeyboardLayoutCatalog
         new("0407:00000407", "Alemão (Alemanha)"),
         new("0410:00000410", "Italiano (Itália)"),
     ];
+
+    /// <summary>Código do idioma (parte antes de ":") de cada idioma de exibição do <see cref="LanguageCatalog"/>.</summary>
+    private static readonly Dictionary<string, string> LanguageIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["pt-BR"] = "0416",
+        ["pt-PT"] = "0816",
+        ["en-US"] = "0409",
+        ["en-GB"] = "0809",
+        ["es-ES"] = "0c0a",
+        ["es-MX"] = "080a",
+        ["fr-FR"] = "040c",
+        ["de-DE"] = "0407",
+        ["it-IT"] = "0410",
+    };
+
+    /// <summary>
+    /// Teclado é só o layout: cada <c>idioma:layout</c> passa a usar o idioma do Windows escolhido
+    /// (ex.: pt-BR + "Inglês (EUA) — Internacional" → <c>0416:00020409</c>). Com <c>0409:00020409</c> o Windows
+    /// instalava o inglês como idioma extra, acima do português. Idioma desconhecido: mantém como está.
+    /// </summary>
+    public static IReadOnlyList<string> WithDisplayLanguage(IReadOnlyList<string> inputLocales, string? uiLanguage)
+    {
+        ArgumentNullException.ThrowIfNull(inputLocales);
+        if (uiLanguage is null || !LanguageIds.TryGetValue(uiLanguage, out var language))
+        {
+            return inputLocales;
+        }
+
+        return [.. inputLocales
+            .Select(l => l.IndexOf(':', StringComparison.Ordinal) is var at and > 0 ? language + l[at..] : l)
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
 }

@@ -168,7 +168,7 @@ internal static class UiText
         }
 
         var translated = Localizer.T(source);
-        if (MissingLog is not null && Localizer.Current == UiLanguage.English && string.Equals(translated, source, StringComparison.Ordinal) && LooksPortuguese(source))
+        if (MissingLog is not null && Localizer.Current != UiLanguage.Portuguese && string.Equals(translated, source, StringComparison.Ordinal) && LooksPortuguese(source))
         {
             try
             {

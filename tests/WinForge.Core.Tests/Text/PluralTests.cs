@@ -17,11 +17,13 @@ public sealed class PluralTests
     public void Count_ZeroWithoutNoneText_UsesPlural() =>
         Assert.Equal("0 etapas", Plural.Count(0, "etapa", "etapas"));
 
-    [Fact]
-    public void Localization_NoKeyOrValueWithPluralMarkers()
+    [Theory]
+    [InlineData("en.json")]
+    [InlineData("es.json")]
+    public void Localization_NoKeyOrValueWithPluralMarkers(string file)
     {
         using var stream = typeof(Translator).Assembly.GetManifestResourceStream(
-            typeof(Translator).Assembly.GetManifestResourceNames().Single(static n => n.EndsWith("en.json", StringComparison.Ordinal)))!;
+            typeof(Translator).Assembly.GetManifestResourceNames().Single(n => n.EndsWith(file, StringComparison.Ordinal)))!;
         using var doc = System.Text.Json.JsonDocument.Parse(stream);
         string[] markers = ["(s)", "(es)", "(ns)", "(ões)", "(is)"];
         var offenders = doc.RootElement.EnumerateObject()

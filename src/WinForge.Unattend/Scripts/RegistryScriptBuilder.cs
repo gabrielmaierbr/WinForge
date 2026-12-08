@@ -8,8 +8,8 @@ namespace WinForge.Unattend.Scripts;
 /// Script do specialize que grava valores de registro planejados (perfil padrão carregado
 /// temporariamente, HKLM, tela de logon) e passos fixos. ASCII; log por valor.
 /// Valores <see cref="RegistryHive.CurrentUser"/> vão para um script por usuário em
-/// <c>%ProgramData%\WinForge\UserOnce</c>, chamado pelo RunOnce do perfil padrão no primeiro logon de cada
-/// usuário (HKCU dele, log em <c>%LOCALAPPDATA%\WinForge</c>), que reinicia o Explorer no fim.
+/// <c>%ProgramData%\WinForge\UserOnce</c>, executado pelo <see cref="UserOnceRunner"/> no primeiro logon de cada
+/// usuário (HKCU dele, log em <c>%LOCALAPPDATA%\WinForge</c>).
 /// </summary>
 public static class RegistryScriptBuilder
 {
@@ -29,15 +29,11 @@ public static class RegistryScriptBuilder
         if (userEdits.Count > 0)
         {
             var name = UserOnceName(logFileName);
-            sb.AppendLine("$userDir = Join-Path $env:ProgramData 'WinForge\\UserOnce'");
-            sb.AppendLine("New-Item -ItemType Directory -Force -Path $userDir | Out-Null");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"$userScript = Join-Path $userDir {Q(name + ".ps1")}");
-            sb.AppendLine(CultureInfo.InvariantCulture, $"$userRunOnceName = {Q(name)}");
+            sb.Append(UserOnceRunner.RegisterFunction);
+            sb.AppendLine(CultureInfo.InvariantCulture, $"$userPart = {Q(UserOncePart(logFileName))}");
             sb.AppendLine("$userBody = @'");
             sb.AppendLine(BuildUserScript(name, userEdits));
             sb.AppendLine("'@");
-            sb.AppendLine("Set-Content -LiteralPath $userScript -Value $userBody -Encoding UTF8");
-            sb.AppendLine("Write-WfLog \"Script por usuario gravado: $userScript\"");
             sb.AppendLine();
         }
 
@@ -55,7 +51,7 @@ public static class RegistryScriptBuilder
               LogonScreen = 'Registry::HKEY_USERS\.DEFAULT'
             }
 
-            $needsDefault = (@($edits | Where-Object { $_.Hive -eq 'DefaultUser' }).Count -gt 0) -or (Test-Path variable:userScript)
+            $needsDefault = (@($edits | Where-Object { $_.Hive -eq 'DefaultUser' }).Count -gt 0) -or (Test-Path variable:userPart)
             if ($needsDefault) {
               $hive = Join-Path $env:SystemDrive 'Users\Default\NTUSER.DAT'
               & reg.exe load 'HKU\WinForgeDefault' $hive | Out-Null
@@ -81,13 +77,10 @@ public static class RegistryScriptBuilder
                   Write-WfLog ("FALHA {0}: {1}\{2}\{3} - {4}" -f $e.Id, $e.Hive, $e.Key, $e.Name, $_.Exception.Message)
                 }
               }
-              if (Test-Path variable:userScript) {
-                # RunOnce no perfil padrao: roda uma vez no primeiro logon de cada novo usuario.
-                $runOnce = 'Registry::HKEY_USERS\WinForgeDefault\Software\Microsoft\Windows\CurrentVersion\RunOnce'
-                if (-not (Test-Path -LiteralPath $runOnce)) { New-Item -Path $runOnce -Force | Out-Null }
-                $cmd = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $userScript + '"'
-                New-ItemProperty -LiteralPath $runOnce -Name $userRunOnceName -Value $cmd -PropertyType String -Force | Out-Null
-                Write-WfLog "RunOnce do perfil padrao: $userRunOnceName"
+              if (Test-Path variable:userPart) {
+                # Parte do primeiro logon de cada novo usuario (executadas em sequencia por um unico RunOnce).
+                Register-WfUserOnce 'WinForgeDefault' $userPart $userBody
+                Write-WfLog "Primeiro logon do usuario: $userPart"
               }
             } finally {
               if ($needsDefault) {
@@ -192,6 +185,14 @@ public static class RegistryScriptBuilder
     }
 
     /// <summary>Nome do script/RunOnce por usuário a partir do log (ex.: "Personalization.log" → "WinForgePersonalization").</summary>
+    /// <summary>Nome da parte do primeiro logon (a ordem do prefixo é a ordem de execução).</summary>
+    public static string UserOncePart(string logFileName) => logFileName switch
+    {
+        "Personalization.log" => UserOnceRunner.PersonalizationPart,
+        "Security.log" => UserOnceRunner.SecurityPart,
+        _ => "60-" + UserOnceName(logFileName) + ".ps1",
+    };
+
     public static string UserOnceName(string logFileName) =>
         "WinForge" + string.Concat(Path.GetFileNameWithoutExtension(logFileName).Where(char.IsAsciiLetterOrDigit));
 
@@ -216,8 +217,9 @@ public static class RegistryScriptBuilder
             foreach ($e in $edits) {
               try {
                 if ($e.Name -eq '' -and $e.Kind -ne 'DWord') {
-                  & reg.exe add ('HKCU\' + $e.Key) /ve /d $e.Value /f | Out-Null
-                  if ($LASTEXITCODE -ne 0) { throw "reg.exe codigo $LASTEXITCODE" }
+                  # Padrao (vazio inclusive) pela API: o Windows PowerShell nao repassa '' ao reg.exe ("/d /f" gravava "/f").
+                  $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($e.Key)
+                  try { $k.SetValue('', [string]$e.Value, [Microsoft.Win32.RegistryValueKind]::String) } finally { $k.Dispose() }
                 } else {
                   $path = Join-Path 'Registry::HKEY_CURRENT_USER' $e.Key
                   if (-not (Test-Path -LiteralPath $path)) { New-Item -Path $path -Force | Out-Null }
@@ -231,9 +233,6 @@ public static class RegistryScriptBuilder
                 Write-WfLog ("FALHA {0}: HKCU\{1}\{2} - {3}" -f $e.Id, $e.Key, $e.Name, $_.Exception.Message)
               }
             }
-            # Tema, menu classico e galeria so aparecem depois que o Explorer reler o registro (ele reabre sozinho).
-            Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId } | Stop-Process -Force
-            Write-WfLog 'Explorer reiniciado'
             """);
         return sb.ToString().Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
     }

@@ -7,7 +7,7 @@ namespace WinForge.Shared;
 
 /// <summary>
 /// Menu do botão de idioma na barra de título (Studio, Setup Center e Drivers). Cada idioma aparece no próprio idioma
-/// (Português (Brasil), English), sem tradução: quem não lê o idioma atual ainda acha o seu. A escolha vale na hora e
+/// (English, Español, Português (Brasil)), sem tradução: quem não lê o idioma atual ainda acha o seu. A escolha vale na hora e
 /// fica salva para os três apps.
 /// </summary>
 internal static class LanguageMenu
@@ -16,7 +16,7 @@ internal static class LanguageMenu
     {
         var menu = new ContextMenu { PlacementTarget = target, Placement = PlacementMode.Bottom };
         UiText.SetSkip(menu, true);
-        foreach (var (language, label) in new[] { (UiLanguage.Portuguese, "Português (Brasil)"), (UiLanguage.English, "English") })
+        foreach (var (language, label) in new[] { (UiLanguage.English, "English"), (UiLanguage.Spanish, "Español"), (UiLanguage.Portuguese, "Português (Brasil)") })
         {
             var item = new MenuItem
             {

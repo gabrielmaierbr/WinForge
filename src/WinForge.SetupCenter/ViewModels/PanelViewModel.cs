@@ -161,6 +161,7 @@ public sealed partial class PanelViewModel : ObservableObject
     {
         await LoadDriverBackupAsync().ConfigureAwait(true);
         await LoadChecksAsync().ConfigureAwait(true);
+        LoadTweaks();
         ResumeUpdatesIfAsked();
         // A consulta ao Windows Update só lê: as pendências já aparecem na visão geral.
         var scan = IsInstallingUpdates ? Task.CompletedTask : ScanUpdatesAsync();

@@ -179,9 +179,10 @@ public sealed partial class PanelViewModel
             DriverRestoreStatus.Installed => "ok",
             DriverRestoreStatus.RebootRequired => "warn",
             DriverRestoreStatus.NotNeeded => "muted",
+            DriverRestoreStatus.Deferred => "warn",
             _ => "error",
         };
         var text = DriverRestoreService.StatusLabel(r.Status) + (r.Message is { Length: > 0 } m ? $" — {m}" : string.Empty);
-        return new DriverResultRow(r, device ?? r.PublishedName, text, kind);
+        return new DriverResultRow(r, r.Name ?? device ?? r.PublishedName, text, kind);
     }
 }

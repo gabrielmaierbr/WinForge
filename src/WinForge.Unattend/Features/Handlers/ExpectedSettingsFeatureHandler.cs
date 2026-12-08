@@ -7,7 +7,8 @@ namespace WinForge.Unattend.Features.Handlers;
 
 /// <summary>
 /// Grava <c>expected-settings.json</c> com os valores de registro de Personalização e Segurança, para o
-/// Setup Center conferir o que foi aplicado. Valores de RunOnce ficam de fora (o Windows os apaga ao rodar).
+/// Setup Center conferir o que foi aplicado. Valores de RunOnce ficam de fora (o Windows os apaga ao rodar), assim como
+/// os ajustes temporários da instalação (<see cref="TemporarySettingIds"/>), que o próprio WinForge desfaz depois.
 /// </summary>
 public sealed class ExpectedSettingsFeatureHandler : IFeatureHandler
 {
@@ -17,6 +18,10 @@ public sealed class ExpectedSettingsFeatureHandler : IFeatureHandler
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
+
+    /// <summary>Ajustes que valem só durante a instalação: o valor esperado some de propósito.</summary>
+    public static IReadOnlySet<string> TemporarySettingIds { get; } =
+        new HashSet<string>(["updates.skipSetup", "updates.blockDriversDuringSetup"], StringComparer.Ordinal);
 
     public string Id => "expectedSettings";
 
@@ -37,7 +42,7 @@ public sealed class ExpectedSettingsFeatureHandler : IFeatureHandler
         ArgumentNullException.ThrowIfNull(edits);
         var values = new List<ExpectedValue>();
         var index = new Dictionary<(ExpectedHive, string, string), int>();
-        foreach (var e in edits.Where(static e => !e.Key.EndsWith(@"\RunOnce", StringComparison.OrdinalIgnoreCase)))
+        foreach (var e in edits.Where(static e => !e.Key.EndsWith(@"\RunOnce", StringComparison.OrdinalIgnoreCase) && !TemporarySettingIds.Contains(e.SettingId)))
         {
             var hive = e.Hive switch
             {

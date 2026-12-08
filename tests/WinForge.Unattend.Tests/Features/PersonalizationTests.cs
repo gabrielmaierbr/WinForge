@@ -37,7 +37,8 @@ public class PersonalizationTests
 
         Assert.Equal("SearchboxTaskbarMode", edit.Name);
         Assert.Equal(expected, edit.Value);
-        Assert.Equal(RegistryHive.DefaultUser, edit.Hive);
+        // O Windows reescreve a pesquisa no primeiro logon: vai no HKCU do usuário (primeiro logon), como no Schneegans.
+        Assert.Equal(RegistryHive.CurrentUser, edit.Hive);
     }
 
     [Fact]

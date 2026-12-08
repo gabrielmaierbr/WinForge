@@ -96,6 +96,23 @@ public static class SecurityPlanner
             Add("updates.skipSetup", Machine, wuPolicy + @"\AU", "UseWUServer", DWord, "1");
         }
 
+        if (s.BlockDriverUpdates)
+        {
+            // Base: Winhance "updates-driver-controls". Com liberação ao fim, o id é temporário (fora da Conferência).
+            var id = s.RestoreDriverUpdatesAfterSetup ? "updates.blockDriversDuringSetup" : "updates.blockDrivers";
+            Add(id, Machine, @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", DWord, "1");
+            Add(id, Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching", "SearchOrderConfig", DWord, "0");
+            if (s.RestoreDriverUpdatesAfterSetup)
+            {
+                Add(id, Machine, @"SOFTWARE\WinForge", "RestoreDriverUpdates", DWord, "1");
+            }
+        }
+
+        if (s.ControllerHomeIgnoresXbox)
+        {
+            Add("gaming.controllerHome", CurrentUser, @"Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", DWord, "0");
+        }
+
         if (s.MemoryIntegrity != MemoryIntegrityMode.Preserve)
         {
             const string hvci = @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
@@ -151,7 +168,9 @@ public static class SecurityPlanner
                 "SubscribedContent-353698Enabled", "SystemPaneSuggestionsEnabled",
             })
             {
+                // Perfil padrão (vale desde a criação) e de novo no primeiro logon: o Windows recria alguns ao criar o perfil.
                 Add("content.suggestions", DefaultUser, Cdm, name, DWord, "0");
+                Add("content.suggestions", CurrentUser, Cdm, name, DWord, "0");
             }
 
             if (s.Suggestions == SuggestionsMode.Disable)
@@ -388,7 +407,7 @@ public static class SecurityPlanner
 
         if (s.DisableLanguageListAccess)
         {
-            add("privacy.languageList", DefaultUser, @"Control Panel\International\User Profile", "HttpAcceptLanguageOptOut", DWord, "1");
+            add("privacy.languageList", CurrentUser, @"Control Panel\International\User Profile", "HttpAcceptLanguageOptOut", DWord, "1");
         }
 
         if (s.DisableOnlineSpeech)

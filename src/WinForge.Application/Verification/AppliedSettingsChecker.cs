@@ -11,15 +11,26 @@ public interface IRegistryReader
     object? Read(ExpectedHive hive, string key, string name);
 }
 
+/// <summary>Grava um valor esperado (Setup Center, "Aplicar"): HKCU do usuário conectado, HKLM ou a tela de logon.</summary>
+public interface IRegistryWriter
+{
+    void Write(ExpectedValue value);
+}
+
 public enum CheckStatus
 {
     Applied,
     Partial,
     NotApplied,
+
+    /// <summary>Nada diferente, mas algum valor não pôde ser lido (chave protegida pelo Windows, ex.: WTDS do SmartScreen).</summary>
+    Unverifiable,
 }
 
 /// <summary>Resultado de um ajuste (vários valores de registro). <see cref="Problems"/> diz o que não confere.</summary>
-public sealed record SettingCheck(string SettingId, string Label, CheckStatus Status, int Total, IReadOnlyList<string> Problems);
+/// <param name="Pending">Valores legíveis que não conferem (o que o botão Aplicar grava).</param>
+public sealed record SettingCheck(string SettingId, string Label, CheckStatus Status, int Total, IReadOnlyList<string> Problems,
+    IReadOnlyList<ExpectedValue>? Pending = null);
 
 /// <summary>
 /// Confere, somente leitura, se os valores de <c>expected-settings.json</c> estão no registro. Confere o valor
@@ -53,6 +64,8 @@ public static class AppliedSettingsChecker
         foreach (var group in manifest.Values.GroupBy(static v => v.SettingId))
         {
             var problems = new List<string>();
+            var pending = new List<ExpectedValue>();
+            var unreadable = 0;
             var total = 0;
             foreach (var v in group)
             {
@@ -64,22 +77,28 @@ public static class AppliedSettingsChecker
                 }
                 catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
                 {
-                    problems.Add($"{Where(v)}: sem permissão para ler");
+                    problems.Add($"{Where(v)}: o Windows não deixa ler (protegido)");
+                    unreadable++;
                     continue;
                 }
 
                 if (actual is null)
                 {
                     problems.Add($"{Where(v)}: ausente (esperado {Show(v.Value)})");
+                    pending.Add(v);
                 }
                 else if (!Matches(v, actual))
                 {
                     problems.Add($"{Where(v)}: {Show(Format(actual))} (esperado {Show(v.Value)})");
+                    pending.Add(v);
                 }
             }
 
-            var status = problems.Count == 0 ? CheckStatus.Applied : problems.Count == total ? CheckStatus.NotApplied : CheckStatus.Partial;
-            checks.Add(new SettingCheck(group.Key, SettingLabels.For(group.Key), status, total, problems));
+            var status = problems.Count == 0 ? CheckStatus.Applied
+                : pending.Count == 0 ? CheckStatus.Unverifiable
+                : pending.Count + unreadable == total ? CheckStatus.NotApplied
+                : CheckStatus.Partial;
+            checks.Add(new SettingCheck(group.Key, SettingLabels.For(group.Key), status, total, problems, pending));
         }
 
         return checks;

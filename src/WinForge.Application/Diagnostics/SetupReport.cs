@@ -114,11 +114,11 @@ public static class SetupReportBuilder
             sb.AppendLine();
             sb.AppendLine("## Drivers restaurados");
             sb.AppendLine();
-            sb.AppendLine("| Pacote | Resultado | Código | Observação |");
-            sb.AppendLine("|---|---|---|---|");
+            sb.AppendLine("| Driver | Pacote | Resultado | Código | Observação |");
+            sb.AppendLine("|---|---|---|---|---|");
             foreach (var d in drivers)
             {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"| {d.PublishedName} | {DriverRestoreService.StatusLabel(d.Status)} | {d.ExitCode?.ToString(CultureInfo.InvariantCulture) ?? "—"} | {Cell(d.Message ?? string.Empty)} |");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"| {Cell(d.Name ?? d.PublishedName)} | {d.PublishedName} | {DriverRestoreService.StatusLabel(d.Status)} | {d.ExitCode?.ToString(CultureInfo.InvariantCulture) ?? "—"} | {Cell(d.Message ?? string.Empty)} |");
             }
         }
 

@@ -15,9 +15,11 @@ using WinForge.Core.Text;
 namespace WinForge.SetupCenter.ViewModels;
 
 /// <summary>Ajuste conferido. <see cref="Kind"/>: ok, warn, error.</summary>
-public sealed record SettingCheckRow(string Label, string StatusText, string Kind, string Details)
+public sealed record SettingCheckRow(string Label, string StatusText, string Kind, string Details, IReadOnlyList<ExpectedValue>? Pending = null)
 {
     public bool HasDetails => Details.Length > 0;
+
+    public bool CanApply => Pending is { Count: > 0 };
 }
 
 /// <summary>Dispositivo com problema. <see cref="Kind"/> da cobertura: ok, muted, warn.</summary>
@@ -34,6 +36,8 @@ public sealed partial class PanelViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RecheckCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCheckCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyAllPendingCommand))]
     private bool _isChecking;
 
     [ObservableProperty]
@@ -100,15 +104,18 @@ public sealed partial class PanelViewModel
                 {
                     CheckStatus.Applied => ("Aplicado", "ok"),
                     CheckStatus.Partial => ($"Em parte ({r.Total - r.Problems.Count} de {r.Total})", "warn"),
+                    CheckStatus.Unverifiable => ("Não dá para conferir", "muted"),
                     _ => ("Não aplicado", "error"),
                 };
-                Checks.Add(new SettingCheckRow(r.Label, text, kind, string.Join(Environment.NewLine, r.Problems)));
+                Checks.Add(new SettingCheckRow(r.Label, text, kind, string.Join(Environment.NewLine, r.Problems), r.Pending ?? []));
             }
 
             var applied = results.Count(static r => r.Status == CheckStatus.Applied);
             ChecksSummary = applied == results.Count
                 ? $"Todos os {results.Count} ajustes escolhidos no Studio estão gravados"
                 : $"{applied} de {results.Count} ajustes estão gravados";
+            OnPropertyChanged(nameof(HasPendingChecks));
+            ApplyAllPendingCommand.NotifyCanExecuteChanged();
         }
         finally
         {
@@ -117,6 +124,65 @@ public sealed partial class PanelViewModel
     }
 
     private bool CanRecheck() => !IsChecking;
+
+    public bool HasPendingChecks => Checks.Any(static c => c.CanApply);
+
+    /// <summary>Grava os valores que faltaram de um ajuste e confere de novo.</summary>
+    [RelayCommand(CanExecute = nameof(CanRecheck))]
+    private Task ApplyCheckAsync(SettingCheckRow? row) =>
+        row is null ? Task.CompletedTask : ApplyValuesAsync(row.Pending ?? []);
+
+    [RelayCommand(CanExecute = nameof(CanApplyAllPending))]
+    private Task ApplyAllPendingAsync() =>
+        ApplyValuesAsync([.. Checks.SelectMany(static c => c.Pending ?? [])]);
+
+    private bool CanApplyAllPending() => !IsChecking && HasPendingChecks;
+
+    private async Task ApplyValuesAsync(IReadOnlyList<ExpectedValue> values)
+    {
+        if (values.Count == 0)
+        {
+            return;
+        }
+
+        IsChecking = true;
+        var failed = new List<string>();
+        try
+        {
+            if (Queue.IsDemo)
+            {
+                await Task.Delay(300).ConfigureAwait(true);
+            }
+            else
+            {
+                var writer = new WindowsRegistryWriter();
+                await Task.Run(() =>
+                {
+                    foreach (var v in values)
+                    {
+                        try
+                        {
+                            writer.Write(v);
+                        }
+                        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException or FormatException or OverflowException)
+                        {
+                            failed.Add($@"{v.Key}\{v.Name}:{ex.Message}");
+                        }
+                    }
+                }).ConfigureAwait(true);
+            }
+        }
+        finally
+        {
+            IsChecking = false;
+        }
+
+        await RecheckAsync().ConfigureAwait(true);
+        if (failed.Count > 0)
+        {
+            ChecksSummary += " · " + Plural.Count(failed.Count, "valor não pôde ser gravado", "valores não puderam ser gravados");
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanScanDevices))]
     private async Task ScanDevicesAsync()

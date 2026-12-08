@@ -222,6 +222,20 @@
                          Text="A tela &quot;Verificando atualizações&quot; termina em segundos, sem baixar nada. O Windows Update volta ao normal no primeiro logon" />
             </StackPanel>
           </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding BlockDriverUpdates}">
+            <StackPanel>
+              <TextBlock Text="Impedir que o Windows Update baixe drivers" />
+              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
+                         Text="Vale desde a instalação: os drivers do backup não são trocados por versões do Windows Update. Dá para mudar depois no Setup Center" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" Margin="28,0,0,0" IsChecked="{Binding RestoreDriverUpdatesAfterSetup}" IsEnabled="{Binding BlockDriverUpdates}">
+            <StackPanel>
+              <TextBlock Text="Liberar de novo quando os programas e drivers terminarem" />
+              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
+                         Text="O Setup Center libera os drivers do Windows Update ao concluir a fila. Desmarcado, o bloqueio continua" />
+            </StackPanel>
+          </CheckBox>
           <TextBlock Style="{StaticResource WfFieldLabel}" Margin="0,12,0,6" Text="Otimização de Entrega" />
           <ComboBox Width="460" HorizontalAlignment="Left"
                     ItemsSource="{x:Static vm:SecurityViewModel.DeliveryModes}" SelectedItem="{Binding DeliveryOptimization}" DisplayMemberPath="Label" />
@@ -279,6 +293,13 @@
             <StackPanel>
               <TextBlock Text="Categoria de agendamento alta para jogos" />
               <TextBlock Style="{StaticResource WfHint}" Text="Os jogos recebem preferência na alocação de recursos do sistema" />
+            </StackPanel>
+          </CheckBox>
+          <CheckBox Style="{StaticResource WfOption}" IsChecked="{Binding ControllerHomeIgnoresXbox}">
+            <StackPanel>
+              <TextBlock Text="Botão Home do controle ignora os aplicativos Xbox" />
+              <TextBlock Style="{StaticResource WfHint}" TextWrapping="Wrap"
+                         Text="O botão Xbox/Home não abre a Game Bar nem o app Xbox, e fica livre para a Steam (Big Picture). Vale para o usuário criado" />
             </StackPanel>
           </CheckBox>
         </StackPanel>

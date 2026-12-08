@@ -139,6 +139,18 @@ public sealed record SecuritySettings
     /// </summary>
     public bool SkipSetupUpdates { get; init; }
 
+    /// <summary>
+    /// O Windows Update não baixa drivers (política ExcludeWUDriversInQualityUpdate e "Configurações de instalação
+    /// de dispositivo" em Não). Vale desde a instalação, para os drivers do backup não serem trocados.
+    /// </summary>
+    public bool BlockDriverUpdates { get; init; }
+
+    /// <summary>Com <see cref="BlockDriverUpdates"/>: o Setup Center libera de novo quando a fila e os drivers terminarem.</summary>
+    public bool RestoreDriverUpdatesAfterSetup { get; init; }
+
+    /// <summary>Botão Xbox/Home do controle não abre a Game Bar nem apps Xbox (fica para a Steam).</summary>
+    public bool ControllerHomeIgnoresXbox { get; init; }
+
     public bool IsEmpty => this == None;
 
     /// <summary>Opções escolhidas que reduzem a proteção (exigem aviso e confirmação na revisão).</summary>

@@ -65,6 +65,9 @@ public sealed partial class SecurityViewModel : ObservableObject
     [ObservableProperty] private bool _skipPrivacyQuestions;
     [ObservableProperty] private bool _disableFindMyDevice;
     [ObservableProperty] private bool _skipSetupUpdates;
+    [ObservableProperty] private bool _blockDriverUpdates;
+    [ObservableProperty] private bool _restoreDriverUpdatesAfterSetup;
+    [ObservableProperty] private bool _controllerHomeIgnoresXbox;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUseLatestUpdates), nameof(IsSecurityOnlyOnHome))]
@@ -216,6 +219,9 @@ public sealed partial class SecurityViewModel : ObservableObject
         SkipPrivacyQuestions = SkipPrivacyQuestions,
         DisableFindMyDevice = DisableFindMyDevice,
         SkipSetupUpdates = SkipSetupUpdates,
+        BlockDriverUpdates = BlockDriverUpdates,
+        RestoreDriverUpdatesAfterSetup = BlockDriverUpdates && RestoreDriverUpdatesAfterSetup,
+        ControllerHomeIgnoresXbox = ControllerHomeIgnoresXbox,
     };
 
     private void Push()
@@ -283,6 +289,9 @@ public sealed partial class SecurityViewModel : ObservableObject
         SkipPrivacyQuestions = s.SkipPrivacyQuestions;
         DisableFindMyDevice = s.DisableFindMyDevice;
         SkipSetupUpdates = s.SkipSetupUpdates;
+        BlockDriverUpdates = s.BlockDriverUpdates;
+        RestoreDriverUpdatesAfterSetup = s.RestoreDriverUpdatesAfterSetup;
+        ControllerHomeIgnoresXbox = s.ControllerHomeIgnoresXbox;
         IsHomeEdition = _session.Project.Target.Edition?.StartsWith("Core", StringComparison.OrdinalIgnoreCase) == true;
         _loading = false;
         Refresh(s);

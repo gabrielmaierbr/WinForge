@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using WinForge.Core.Catalogs;
 using WinForge.Core.Features;
 using WinForge.Core.Project;
 using WinForge.Unattend.Xml;
@@ -33,7 +34,7 @@ public sealed class LocaleFeatureHandler : IFeatureHandler
 
     private static void Write(XElement component, LocaleSettings locale)
     {
-        XmlPath.SetValue(component, string.Join(';', locale.InputLocales), "InputLocale");
+        XmlPath.SetValue(component, string.Join(';', KeyboardLayoutCatalog.WithDisplayLanguage(locale.InputLocales, locale.UiLanguage)), "InputLocale");
         XmlPath.SetValue(component, locale.SystemLocale!, "SystemLocale");
         XmlPath.SetValue(component, locale.UiLanguage!, "UILanguage");
         XmlPath.SetValue(component, locale.UserLocale!, "UserLocale");

@@ -179,7 +179,7 @@ public sealed class PnputilDriverInstaller : IDriverInstaller
     {
         var pnputil = Path.Combine(Environment.SystemDirectory, "pnputil.exe");
         var result = await ProcessRunner.RunAsync(pnputil, ["/add-driver", Path.Combine(packageFolder, "*.inf"), "/subdirs", "/install"],
-            null, TimeSpan.FromMinutes(10), cancellationToken).ConfigureAwait(false);
+            null, TimeSpan.FromMinutes(5), cancellationToken).ConfigureAwait(false);
         return (result.ExitCode, result.StandardOutput + result.StandardError);
     }
 }

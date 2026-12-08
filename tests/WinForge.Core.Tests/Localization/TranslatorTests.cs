@@ -52,11 +52,50 @@ public class TranslatorTests
     public void English_LogsPluralsAndNestedValues(string pt, string en) =>
         Assert.Equal(en, Localizer.English.Translate(pt));
 
-    /// <summary>Cada {n} do original aparece na tradução (nada de valor perdido ou índice inventado).</summary>
     [Fact]
-    public void EnglishDictionary_PlaceholdersMatch()
+    public void Localizer_SpanishDictionary_LoadsAndTranslatesUi()
     {
-        using var stream = typeof(Localizer).Assembly.GetManifestResourceStream("WinForge.Core.Localization.en.json")!;
+        var es = Localizer.Spanish;
+        Assert.True(es.Count > 1000);
+        Assert.Equal("Generar ISO", es.Translate("Gerar ISO"));
+        Assert.Equal("Aplicaciones en la cola: 2 (10 MB)", es.Translate("Aplicativos na fila: 2 (10 MB)"));
+        Assert.Equal("12:30:05  → Instalando Google Chrome…", es.Translate("12:30:05  → Instalando Google Chrome…"));
+    }
+
+    /// <summary>O espanhol cobre exatamente os mesmos textos que o inglês.</summary>
+    [Fact]
+    public void SpanishDictionary_SameKeysAsEnglish()
+    {
+        var en = ReadDictionary("en");
+        var es = ReadDictionary("es");
+        Assert.Empty(en.Keys.Except(es.Keys));
+        Assert.Empty(es.Keys.Except(en.Keys));
+    }
+
+    [Theory]
+    [InlineData("es", UiLanguage.Spanish)]
+    [InlineData("es-MX", UiLanguage.Spanish)]
+    [InlineData("en", UiLanguage.English)]
+    [InlineData("pt-BR", UiLanguage.Portuguese)]
+    public void Parse_CodeRoundTrips(string code, UiLanguage expected)
+    {
+        Assert.Equal(expected, Localizer.Parse(code));
+        Assert.Equal(expected, Localizer.Parse(Localizer.Code(expected)));
+    }
+
+    private static Dictionary<string, string> ReadDictionary(string code)
+    {
+        using var stream = typeof(Localizer).Assembly.GetManifestResourceStream($"WinForge.Core.Localization.{code}.json")!;
+        return System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
+    }
+
+    /// <summary>Cada {n} do original aparece na tradução (nada de valor perdido ou índice inventado).</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es")]
+    public void Dictionary_PlaceholdersMatch(string code)
+    {
+        using var stream = typeof(Localizer).Assembly.GetManifestResourceStream($"WinForge.Core.Localization.{code}.json")!;
         var entries = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
         foreach (var (pt, en) in entries)
         {
@@ -71,8 +110,10 @@ public class TranslatorTests
     [InlineData("pt-BR", UiLanguage.Portuguese)]
     [InlineData("pt-PT", UiLanguage.Portuguese)]
     [InlineData("en-US", UiLanguage.English)]
-    [InlineData("es-ES", UiLanguage.English)]
-    public void FromCulture_PortugueseOrEnglish(string culture, UiLanguage expected) =>
+    [InlineData("es-ES", UiLanguage.Spanish)]
+    [InlineData("es-MX", UiLanguage.Spanish)]
+    [InlineData("fr-FR", UiLanguage.English)]
+    public void FromCulture_PortugueseSpanishOrEnglish(string culture, UiLanguage expected) =>
         Assert.Equal(expected, Localizer.FromCulture(CultureInfo.GetCultureInfo(culture)));
 
     [Fact]
@@ -87,6 +128,8 @@ public class TranslatorTests
             Assert.Equal(UiLanguage.English, Localizer.Startup());
             File.WriteAllText(file, "pt-BR");
             Assert.Equal(UiLanguage.Portuguese, Localizer.Startup());
+            File.WriteAllText(file, "es");
+            Assert.Equal(UiLanguage.Spanish, Localizer.Startup());
         }
         finally
         {

@@ -51,6 +51,39 @@ public sealed class AppliedSettingsCheckerTests : IDisposable
         Assert.Contains("ausente", start.Problems[0], StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Check_UnreadableOnly_UnverifiableWithoutPending()
+    {
+        var manifest = new ExpectedSettingsManifest(1, [Value("security.smartScreenWindows", "Enabled", "dWord", "0")]);
+
+        var check = Assert.Single(AppliedSettingsChecker.Check(manifest, new ThrowingRegistry()));
+
+        Assert.Equal(CheckStatus.Unverifiable, check.Status);
+        Assert.Empty(check.Pending!);
+        Assert.Contains("protegido", check.Problems[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Check_MissingValues_ListedAsPendingToApply()
+    {
+        var manifest = new ExpectedSettingsManifest(1,
+        [
+            Value("update.noAutoRestart", "AUOptions", "dWord", "4"),
+            Value("update.noAutoRestart", "NoAutoRebootWithLoggedOnUsers", "dWord", "1"),
+        ]);
+        var reader = new FakeRegistry(new() { [@"Machine|SOFTWARE\Teste|NoAutoRebootWithLoggedOnUsers"] = 1 });
+
+        var check = Assert.Single(AppliedSettingsChecker.Check(manifest, reader));
+
+        Assert.Equal(CheckStatus.Partial, check.Status);
+        Assert.Equal("AUOptions", Assert.Single(check.Pending!).Name);
+    }
+
+    private sealed class ThrowingRegistry : IRegistryReader
+    {
+        public object? Read(ExpectedHive hive, string key, string name) => throw new UnauthorizedAccessException("negado");
+    }
+
     [Theory]
     [InlineData("dWord", "4294967295", -1, true)]
     [InlineData("dWord", "0", 1, false)]

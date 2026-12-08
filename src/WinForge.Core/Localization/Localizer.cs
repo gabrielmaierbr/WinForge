@@ -7,15 +7,17 @@ public enum UiLanguage
 {
     Portuguese,
     English,
+    Spanish,
 }
 
 /// <summary>
 /// Idioma atual da interface dos três aplicativos. Começa pelo idioma do Windows (português → Português (Brasil),
-/// qualquer outro → English) e respeita a escolha salva em <c>%LOCALAPPDATA%\WinForge\language.txt</c>.
+/// espanhol → Español, qualquer outro → English) e respeita a escolha salva em <c>%LOCALAPPDATA%\WinForge\language.txt</c>.
 /// </summary>
 public static class Localizer
 {
-    private static readonly Lazy<Translator> EnglishTranslator = new(LoadEnglish);
+    private static readonly Lazy<Translator> EnglishTranslator = new(() => LoadDictionary("en"));
+    private static readonly Lazy<Translator> SpanishTranslator = new(() => LoadDictionary("es"));
 
     public static UiLanguage Current { get; private set; } = UiLanguage.Portuguese;
 
@@ -24,11 +26,18 @@ public static class Localizer
 
     public static Translator English => EnglishTranslator.Value;
 
+    public static Translator Spanish => SpanishTranslator.Value;
+
     public static string PreferenceFile { get; set; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinForge", "language.txt");
 
     /// <summary>Texto no idioma atual (o português é o original).</summary>
-    public static string T(string? text) => Current == UiLanguage.English ? English.Translate(text) : text ?? string.Empty;
+    public static string T(string? text) => Current switch
+    {
+        UiLanguage.English => English.Translate(text),
+        UiLanguage.Spanish => Spanish.Translate(text),
+        _ => text ?? string.Empty,
+    };
 
     /// <summary>Formata um modelo em português e traduz o resultado.</summary>
     public static string F(string template, params object?[] args) =>
@@ -37,15 +46,26 @@ public static class Localizer
     public static UiLanguage FromCulture(CultureInfo culture)
     {
         ArgumentNullException.ThrowIfNull(culture);
-        return culture.TwoLetterISOLanguageName.Equals("pt", StringComparison.OrdinalIgnoreCase) ? UiLanguage.Portuguese : UiLanguage.English;
+        return culture.TwoLetterISOLanguageName.ToLowerInvariant() switch
+        {
+            "pt" => UiLanguage.Portuguese,
+            "es" => UiLanguage.Spanish,
+            _ => UiLanguage.English,
+        };
     }
 
-    public static string Code(UiLanguage language) => language == UiLanguage.English ? "en" : "pt-BR";
+    public static string Code(UiLanguage language) => language switch
+    {
+        UiLanguage.English => "en",
+        UiLanguage.Spanish => "es",
+        _ => "pt-BR",
+    };
 
     public static UiLanguage? Parse(string? code) => code?.Trim().ToLowerInvariant() switch
     {
         "pt-br" or "pt" => UiLanguage.Portuguese,
         "en" or "en-us" => UiLanguage.English,
+        "es" or "es-es" or "es-419" or "es-mx" => UiLanguage.Spanish,
         _ => null,
     };
 
@@ -93,9 +113,9 @@ public static class Localizer
         Use(language);
     }
 
-    private static Translator LoadEnglish()
+    private static Translator LoadDictionary(string code)
     {
-        using var stream = typeof(Localizer).Assembly.GetManifestResourceStream("WinForge.Core.Localization.en.json");
+        using var stream = typeof(Localizer).Assembly.GetManifestResourceStream($"WinForge.Core.Localization.{code}.json");
         return stream is null ? new Translator(new Dictionary<string, string>()) : Translator.Load(stream);
     }
 }

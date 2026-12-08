@@ -54,7 +54,9 @@ public class SecurityTests
 
         Assert.DoesNotContain(keep, static e => e.Name == "DisableWindowsConsumerFeatures");
         Assert.Contains(full, static e => e.Name == "DisableWindowsConsumerFeatures");
-        Assert.All(keep, static e => Assert.Equal(RegistryHive.DefaultUser, e.Hive));
+        // Perfil padrão (novos usuários) e de novo no primeiro logon: o Windows liga ContentDeliveryAllowed ao criar o perfil.
+        Assert.All(keep, static e => Assert.Contains(e.Hive, new[] { RegistryHive.DefaultUser, RegistryHive.CurrentUser }));
+        Assert.Equal(keep.Count(static e => e.Hive == RegistryHive.DefaultUser), keep.Count(static e => e.Hive == RegistryHive.CurrentUser));
     }
 
     [Fact]
