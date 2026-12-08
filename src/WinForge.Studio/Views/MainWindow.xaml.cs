@@ -67,11 +67,24 @@ public partial class MainWindow : FluentWindow
         panel.Children.Add(text);
         panel.Children.Add(ring);
         item.Content = panel;
-        source.PropertyChanged += (_, _) =>
+        void Update()
         {
             var busy = isBusy();
             ring.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             item.ToolTip = busy ? "Em andamento" : null;
+        }
+
+        // Aviso vindo de outra thread (progresso de tarefa em segundo plano): atualiza pela thread da interface.
+        source.PropertyChanged += (_, _) =>
+        {
+            if (ring.Dispatcher.CheckAccess())
+            {
+                Update();
+            }
+            else
+            {
+                ring.Dispatcher.BeginInvoke(Update);
+            }
         };
     }
 

@@ -328,7 +328,10 @@ public sealed partial class BuildIsoViewModel : ObservableObject, IDisposable
         LastOutput = null;
         try
         {
-            var result = await Task.Run(() => _pipeline.BuildAsync(request, new Progress<IsoBuildProgress>(OnProgress), _cts.Token)).ConfigureAwait(true);
+            // Criado aqui, na thread da interface: dentro do Task.Run o Progress avisaria numa thread do pool
+            // e a tela (anel da etapa, textos) seria tocada fora da thread dela.
+            var progress = new Progress<IsoBuildProgress>(OnProgress);
+            var result = await Task.Run(() => _pipeline.BuildAsync(request, progress, _cts.Token)).ConfigureAwait(true);
             LastOutput = result.OutputFile;
             HasBuilt = true;
             Status = null;
