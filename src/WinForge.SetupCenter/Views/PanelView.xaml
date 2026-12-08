@@ -157,7 +157,7 @@
       </Grid.RowDefinitions>
       <Border Margin="4,0,0,12" Padding="10,4" CornerRadius="10" HorizontalAlignment="Left"
               Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-              Visibility="{Binding Queue.IsDemo, Converter={StaticResource BoolToVis}}">
+              Visibility="{Binding Queue.IsDemo, Converter={x:Static shared:DemoBadgeConverter.Instance}}">
         <TextBlock FontSize="12" Text="Modo demonstração" />
       </Border>
       <ListBox x:Name="Nav" Grid.Row="1" ScrollViewer.CanContentScroll="False" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}" SelectionChanged="OnSectionChanged" Background="Transparent" BorderThickness="0"

@@ -117,6 +117,18 @@ public sealed partial class Translator
             return any ? string.Join('\n', lines) : null;
         }
 
+        // Linha de log com hora ("07:40:11  ✓ …"): a hora sai antes dos modelos, senão um modelo curto
+        // como "{0} de {1}" engoliria a linha inteira.
+        var clock = LogClockRegex().Match(text);
+        if (clock.Success && clock.Length < text.Length)
+        {
+            var rest = TranslateCore(text[clock.Length..], depth);
+            if (rest is not null)
+            {
+                return text[..clock.Length] + rest;
+            }
+        }
+
         if (depth > 2)
         {
             return null;
@@ -232,6 +244,9 @@ public sealed partial class Translator
 
         return false;
     }
+
+    [GeneratedRegex(@"^\d{1,2}:\d{2}(:\d{2})?\s+")]
+    private static partial Regex LogClockRegex();
 
     [GeneratedRegex(@"\{\d+\}")]
     private static partial Regex HoleRegex();

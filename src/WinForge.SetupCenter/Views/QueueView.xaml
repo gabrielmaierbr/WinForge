@@ -1,7 +1,7 @@
 <UserControl x:Class="WinForge.SetupCenter.Views.QueueView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" xmlns:shared="clr-namespace:WinForge.Shared">
   <!-- Fila enxuta: aplicativo atual, progresso geral e prévia do log; cabe com qualquer quantidade de apps. -->
   <Grid Margin="32,12,32,28">
     <Grid.RowDefinitions>
@@ -16,7 +16,7 @@
     <StackPanel>
       <Border Margin="0,0,0,12" Padding="10,4" CornerRadius="10" HorizontalAlignment="Left"
               Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-              Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
+              Visibility="{Binding IsDemo, Converter={x:Static shared:DemoBadgeConverter.Instance}}">
         <TextBlock FontSize="12" Text="Modo demonstração — nada é instalado" />
       </Border>
       <TextBlock FontSize="28" FontWeight="SemiBold" Text="{Binding Title}" />

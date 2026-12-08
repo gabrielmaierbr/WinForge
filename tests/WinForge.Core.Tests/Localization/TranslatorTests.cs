@@ -38,6 +38,8 @@ public class TranslatorTests
         Assert.Equal("English", en.Translate("Inglês"));
         Assert.Equal("Feedback Hub", en.Translate("Hub de Comentários"));
         Assert.Equal("Apps in the queue: 2 (10 MB)", en.Translate("Aplicativos na fila: 2 (10 MB)"));
+        Assert.Equal("07:40:11  ✓ Restore point: Created at 07:40, before you restore drivers",
+            en.Translate("07:40:11  ✓ Ponto de restauração: Criado às 07:40, antes de restaurar drivers"));
     }
 
     [Theory]

@@ -45,7 +45,8 @@ internal static class UiText
         }
 
         _installed = true;
-        Localizer.Use(Localizer.Startup());
+        // --lang en|es|pt (prints do site): idioma só nesta abertura, sem salvar a preferência.
+        Localizer.Use(Localizer.Parse(LaunchArgs.Value("--lang")) ?? Localizer.Startup());
         // O Loaded só chega a quem tem handler na instância; o SizeChanged chega a todo TextBlock no primeiro layout
         // (inclusive dentro de templates, dicas e menus).
         EventManager.RegisterClassHandler(typeof(TextBlock), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnFirstLayout));
