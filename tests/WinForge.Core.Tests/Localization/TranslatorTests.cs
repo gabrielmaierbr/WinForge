@@ -49,6 +49,8 @@ public class TranslatorTests
     [InlineData("Simulado: usuário ana criado", "Simulated: user ana created")]
     [InlineData("Simulado: usuário ana criado como administrador.", "Simulated: user ana created as administrator.")]
     [InlineData("Nome do computador: aleatório", "Computer name: random")]
+    [InlineData("2 atualizações disponíveis · última instalada em 26/11/2026 · reinício pendente", "2 updates available · last installed on 26/11/2026 · restart pending")]
+    [InlineData("A ISO está num disco removível (E:). Recomendado copiá-la para o PC antes: esse disco não poderá ser usado para criar o pendrive de instalação. Copiar a ISO para uma pasta do PC agora?", "The ISO is on a removable drive (E:). Copying it to the PC first is recommended: that drive can't be used to create the installation USB drive. Copy the ISO to a folder on the PC now?")]
     [InlineData("TPM: Ativado\r\nInicialização segura: Ativada", "TPM: Activated\r\nSecure Boot: Enabled")]
     [InlineData("20:06:50  → Instalando Vulkan Runtimes…\r\n20:06:50  ✓ Vulkan Runtimes instalado\r\n", "20:06:50  → Installing Vulkan Runtimes…\r\n20:06:50  ✓ Vulkan Runtimes installed\r\n")]
     public void English_LogsPluralsAndNestedValues(string pt, string en) =>

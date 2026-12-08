@@ -14,11 +14,13 @@ public sealed partial class UsbViewModel : ObservableObject
 {
     private readonly IDialogService _dialogs;
     private readonly IToastService _toast;
+    private readonly ProjectSession _session;
 
-    public UsbViewModel(IDialogService dialogs, IToastService toast)
+    public UsbViewModel(IDialogService dialogs, IToastService toast, ProjectSession session)
     {
         _dialogs = dialogs;
         _toast = toast;
+        _session = session;
     }
 
     public ObservableCollection<UsbDisk> UsbDisks { get; } = [];
@@ -77,8 +79,10 @@ public sealed partial class UsbViewModel : ObservableObject
     public bool UsbIdle => !IsWritingUsb;
 
     public string? UsbProblem => SelectedUsbDisk is { } disk && UsbIsoPath is { } iso && File.Exists(iso)
-        ? UsbMedia.Problem(disk, new FileInfo(iso).Length, iso)
-        : null;
+        ? UsbMedia.Problem(disk, new FileInfo(iso).Length, iso, _session.Project.SourceIso.Path)
+        : SelectedUsbDisk is { } d && UsbMedia.Holds(d, _session.Project.SourceIso.Path)
+            ? UsbMedia.Problem(d, 0, null, _session.Project.SourceIso.Path)
+            : null;
 
     public bool HasUsbProblem => UsbProblem is not null;
 
@@ -104,6 +108,11 @@ public sealed partial class UsbViewModel : ObservableObject
     /// <summary>Lista os pendrives na primeira visita à tela.</summary>
     public void ListUsbOnce()
     {
+        // A ISO de origem pode ter mudado desde a última visita.
+        OnPropertyChanged(nameof(UsbProblem));
+        OnPropertyChanged(nameof(HasUsbProblem));
+        WriteUsbCommand.NotifyCanExecuteChanged();
+
         if (!_usbListed && RefreshUsbCommand.CanExecute(null))
         {
             _usbListed = true;

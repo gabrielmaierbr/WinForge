@@ -123,9 +123,111 @@ public sealed partial class IsoSourceViewModel : ObservableObject, IPageNextGuar
             return;
         }
 
+        if (RemovableDrive(path) is { } drive
+            && _dialogs.Confirm("ISO num disco removível",
+                $"A ISO está num disco removível ({drive}). Recomendado copiá-la para o PC antes: esse disco não poderá ser usado para criar o pendrive de instalação. Copiar a ISO para uma pasta do PC agora?"))
+        {
+            Status = null;
+            var copied = await CopyToPcAsync(path).ConfigureAwait(true);
+            if (copied is null && Status is not null)
+            {
+                // A cópia falhou: mostra o motivo e deixa escolher de novo.
+                return;
+            }
+
+            path = copied ?? path;
+        }
+
         IsoPath = path;
         Sha256 = null;
         await InspectAsync().ConfigureAwait(true);
+        if (RemovableDrive(path) is { } still && Status is null)
+        {
+            Status = new StatusMessage("ISO num disco removível",
+                $"Esse disco ({still}) não poderá ser usado para criar o pendrive de instalação.", InfoBarSeverity.Warning);
+        }
+    }
+
+    /// <summary>Letra da unidade (ex.: "E:") quando o arquivo está num disco removível, como um pendrive.</summary>
+    private static string? RemovableDrive(string path)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(Path.GetFullPath(path));
+            return string.IsNullOrEmpty(root) || root.StartsWith(@"\\", StringComparison.Ordinal)
+                ? null
+                : new DriveInfo(root).DriveType == DriveType.Removable ? root.TrimEnd('\\') : null;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Copia a ISO para uma pasta escolhida no PC. Nulo quando cancelado ou quando a cópia falha.</summary>
+    private async Task<string?> CopyToPcAsync(string source)
+    {
+        var folder = _dialogs.OpenFolder("Pasta do PC para a ISO");
+        if (folder is null)
+        {
+            return null;
+        }
+
+        if (RemovableDrive(folder) is not null)
+        {
+            Status = new StatusMessage("ISO não copiada", "Escolha uma pasta do PC, não de um disco removível.", InfoBarSeverity.Warning);
+            return null;
+        }
+
+        var name = Path.GetFileName(source);
+        var target = Path.Combine(folder, name);
+        if (string.Equals(Path.GetFullPath(target), Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase)
+            || (File.Exists(target) && !_dialogs.Confirm("Arquivo existente", $"Já existe \"{name}\". Substituir?")))
+        {
+            return null;
+        }
+
+        IsBusy = true;
+        IsReading = true;
+        Status = new StatusMessage("Copiando a ISO", $"Copiando {name} para {folder}.", InfoBarSeverity.Informational);
+        try
+        {
+            var length = new FileInfo(source).Length;
+            if (new DriveInfo(Path.GetPathRoot(target)!).AvailableFreeSpace < length)
+            {
+                Status = new StatusMessage("ISO não copiada", "Não há espaço livre suficiente nessa pasta.", InfoBarSeverity.Error);
+                return null;
+            }
+
+            await using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, useAsync: true))
+            await using (var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20, useAsync: true))
+            {
+                await input.CopyToAsync(output, 1 << 20).ConfigureAwait(true);
+            }
+
+            Status = null;
+            _toast.Success("ISO copiada", target);
+            return target;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            try
+            {
+                File.Delete(target);
+            }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            {
+                // Sobra parcial: o usuário pode apagar.
+            }
+
+            Status = new StatusMessage("ISO não copiada", ex.Message, InfoBarSeverity.Error);
+            return null;
+        }
+        finally
+        {
+            IsBusy = false;
+            IsReading = false;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]

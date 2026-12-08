@@ -57,7 +57,7 @@ public static class UsbMedia
     public static long PartitionBytes(long diskBytes) => Math.Min(diskBytes, MaxFat32PartitionBytes);
 
     /// <summary>Motivo para não usar o disco, ou nulo quando ele serve.</summary>
-    public static string? Problem(UsbDisk disk, long isoBytes, string? isoPath)
+    public static string? Problem(UsbDisk disk, long isoBytes, string? isoPath, string? sourceIsoPath = null)
     {
         ArgumentNullException.ThrowIfNull(disk);
         if (disk.SizeBytes < MinimumDiskBytes)
@@ -71,13 +71,25 @@ public static class UsbMedia
             return $"A ISO precisa de {FormatSize(needed)} e o pendrive comporta {FormatSize(PartitionBytes(disk.SizeBytes))}";
         }
 
-        if (isoPath is { Length: >= 2 } && isoPath[1] == ':'
-            && disk.Letters.Any(l => l.Length > 0 && char.ToUpperInvariant(l[0]) == char.ToUpperInvariant(isoPath[0])))
+        if (Holds(disk, isoPath))
         {
             return "A ISO está neste pendrive. Copie-a para outro disco antes";
         }
 
+        if (Holds(disk, sourceIsoPath))
+        {
+            return "A ISO de origem está neste pendrive. Ele não pode ser apagado: use outro pendrive ou copie a ISO para o PC";
+        }
+
         return null;
+    }
+
+    /// <summary>O caminho fica numa das unidades do disco (compara a letra).</summary>
+    public static bool Holds(UsbDisk disk, string? path)
+    {
+        ArgumentNullException.ThrowIfNull(disk);
+        return path is { Length: >= 2 } && path[1] == ':'
+            && disk.Letters.Any(l => l.Length > 0 && char.ToUpperInvariant(l[0]) == char.ToUpperInvariant(path[0]));
     }
 
     /// <summary>Saída do script de listagem: objeto único ou lista com number, name, size, letters.</summary>

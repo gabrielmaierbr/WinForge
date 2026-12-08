@@ -56,6 +56,8 @@ public sealed class BootstrapAclTests
         }
 
         info.Environment["WF_ROOT"] = root;
+        // Rodando dentro do PowerShell 7 (CI), o PSModulePath herdado faz o 5.1 falhar ao carregar Get-Acl.
+        info.Environment.Remove("PSModulePath");
         using var p = Process.Start(info)!;
         var stdout = p.StandardOutput.ReadToEndAsync();
         var stderr = p.StandardError.ReadToEnd();

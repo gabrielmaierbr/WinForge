@@ -33,6 +33,14 @@ public class UsbMediaTests
         Assert.Contains("neste pendrive", UsbMedia.Problem(Disk(32 * Gb, "E:"), 7 * Gb, @"e:\win.iso"), StringComparison.Ordinal);
 
     [Fact]
+    public void Problem_SourceIsoOnSameUsb_Blocks() =>
+        Assert.Contains("ISO de origem", UsbMedia.Problem(Disk(32 * Gb, "F:"), 7 * Gb, @"D:\out\WinForge.iso", @"f:\Win11.iso"), StringComparison.Ordinal);
+
+    [Fact]
+    public void Problem_SourceIsoOnOtherDisk_IsNull() =>
+        Assert.Null(UsbMedia.Problem(Disk(32 * Gb, "F:"), 7 * Gb, @"D:\out\WinForge.iso", @"C:\ISOs\Win11.iso"));
+
+    [Fact]
     public void PartitionBytes_LargeDisk_CapsAtFat32Limit()
     {
         Assert.Equal(UsbMedia.MaxFat32PartitionBytes, UsbMedia.PartitionBytes(256 * Gb));

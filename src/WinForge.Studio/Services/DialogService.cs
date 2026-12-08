@@ -1,5 +1,6 @@
 using System.Windows;
 using Microsoft.Win32;
+using WinForge.Core.Localization;
 
 namespace WinForge.Studio.Services;
 
@@ -7,7 +8,7 @@ public sealed class DialogService : IDialogService
 {
     public string? OpenFile(string filter, string title)
     {
-        var dialog = new OpenFileDialog { Filter = filter, Title = title, CheckFileExists = true, Multiselect = false };
+        var dialog = new OpenFileDialog { Filter = filter, Title = Localizer.T(title), CheckFileExists = true, Multiselect = false };
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
 
@@ -16,7 +17,7 @@ public sealed class DialogService : IDialogService
         var dialog = new SaveFileDialog
         {
             Filter = filter,
-            Title = title,
+            Title = Localizer.T(title),
             FileName = defaultFileName,
             OverwritePrompt = true,
             AddExtension = true,
@@ -26,10 +27,10 @@ public sealed class DialogService : IDialogService
 
     public string? OpenFolder(string title)
     {
-        var dialog = new OpenFolderDialog { Title = title, Multiselect = false };
+        var dialog = new OpenFolderDialog { Title = Localizer.T(title), Multiselect = false };
         return dialog.ShowDialog() == true ? dialog.FolderName : null;
     }
 
     public bool Confirm(string title, string message) =>
-        MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        MessageBox.Show(Localizer.T(message), Localizer.T(title), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 }

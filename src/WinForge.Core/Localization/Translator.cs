@@ -134,6 +134,25 @@ public sealed partial class Translator
             return null;
         }
 
+        // Partes com " · " que se traduzem todas: cada uma por si, senão um modelo curto como
+        // "{0} em {1}" engoliria a linha e deixaria o resto sem tradução.
+        if (text.Contains(" · ", StringComparison.Ordinal))
+        {
+            var pieces = text.Split(" · ");
+            var translated = new string[pieces.Length];
+            var all = true;
+            for (var i = 0; i < pieces.Length && all; i++)
+            {
+                translated[i] = pieces[i].Length == 0 || !HasLetter(pieces[i]) ? pieces[i] : TranslateCore(pieces[i], depth)!;
+                all = translated[i] is not null;
+            }
+
+            if (all)
+            {
+                return string.Join(" · ", translated);
+            }
+        }
+
         foreach (var (pattern, template, _) in _patterns)
         {
             var match = pattern.Match(text);
