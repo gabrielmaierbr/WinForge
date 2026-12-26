@@ -8,8 +8,17 @@ public static class TimeZoneCatalog
 {
     public static IReadOnlyList<CatalogOption> GetWindowsTimeZones() =>
         [.. TimeZoneInfo.GetSystemTimeZones()
-            .Where(static tz => TimeZoneInfo.TryConvertWindowsIdToIanaId(tz.Id, out _))
+            .Where(static tz => IsWindowsId(tz.Id))
             .OrderBy(static tz => tz.BaseUtcOffset)
             .ThenBy(static tz => tz.DisplayName, StringComparer.CurrentCulture)
             .Select(static tz => new CatalogOption(tz.Id, tz.DisplayName))];
+
+    /// <summary>
+    /// ID de fuso do Windows. Fusos novos (ex.: <c>Alberta Standard Time</c>) chegam pelo Windows Update antes de
+    /// terem par IANA: valem quando este Windows os conhece.
+    /// </summary>
+    public static bool IsWindowsId(string id) =>
+        TimeZoneInfo.TryConvertWindowsIdToIanaId(id, out _)
+        || (!id.Contains('/', StringComparison.Ordinal)
+            && TimeZoneInfo.GetSystemTimeZones().Any(tz => string.Equals(tz.Id, id, StringComparison.OrdinalIgnoreCase)));
 }

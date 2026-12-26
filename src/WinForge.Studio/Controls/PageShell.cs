@@ -50,6 +50,16 @@ public class PageShell : ContentControl
         set => SetValue(IsBusyProperty, value);
     }
 
+    /// <summary>A página está terminando o que precisa antes de avançar: "Próxima etapa" travado.</summary>
+    public static readonly DependencyProperty IsAdvancingProperty =
+        DependencyProperty.Register(nameof(IsAdvancing), typeof(bool), typeof(PageShell), new PropertyMetadata(false));
+
+    public bool IsAdvancing
+    {
+        get => (bool)GetValue(IsAdvancingProperty);
+        set => SetValue(IsAdvancingProperty, value);
+    }
+
     private Button? _nextButton;
     private Button? _previousButton;
 
@@ -140,10 +150,10 @@ public class PageShell : ContentControl
 
     private async void OnNextClick(object sender, RoutedEventArgs e)
     {
-        if (DataContext is IPageNextGuard guard && _nextButton is { } next)
+        if (DataContext is IPageNextGuard guard)
         {
             // Botão travado enquanto a página termina o que precisa (ex.: downloads); avança só se der certo.
-            next.IsEnabled = false;
+            IsAdvancing = true;
             try
             {
                 if (!await guard.BeforeNextAsync().ConfigureAwait(true))
@@ -153,7 +163,7 @@ public class PageShell : ContentControl
             }
             finally
             {
-                next.IsEnabled = true;
+                IsAdvancing = false;
             }
         }
 

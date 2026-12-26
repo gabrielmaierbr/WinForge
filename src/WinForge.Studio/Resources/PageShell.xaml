@@ -1,7 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                    xmlns:controls="clr-namespace:WinForge.Studio.Controls">
+                    xmlns:controls="clr-namespace:WinForge.Studio.Controls"
+                    xmlns:services="clr-namespace:WinForge.Studio.Services">
 
   <Style TargetType="controls:PageShell">
     <Setter Property="Focusable" Value="False" />
@@ -66,6 +67,14 @@
               </MultiTrigger.Conditions>
               <Setter TargetName="Footer" Property="Visibility" Value="Collapsed" />
             </MultiTrigger>
+            <Trigger Property="IsAdvancing" Value="True">
+              <Setter TargetName="PART_Next" Property="IsEnabled" Value="False" />
+            </Trigger>
+            <!-- Tarefa em andamento: nem volta nem avança até terminar. -->
+            <DataTrigger Binding="{Binding IsLocked, Source={x:Static services:NavigationLock.Current}}" Value="True">
+              <Setter TargetName="PART_Next" Property="IsEnabled" Value="False" />
+              <Setter TargetName="PART_Previous" Property="IsEnabled" Value="False" />
+            </DataTrigger>
             <Trigger Property="IsFinal" Value="True">
               <Setter TargetName="PART_Next" Property="Content" Value="Finalizar" />
               <Setter TargetName="PART_Next" Property="Icon" Value="{ui:SymbolIcon Checkmark24}" />

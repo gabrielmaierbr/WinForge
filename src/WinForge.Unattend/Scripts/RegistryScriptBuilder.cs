@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using WinForge.Core.Personalization;
 using WinForge.Unattend.Personalization;
 
 namespace WinForge.Unattend.Scripts;
@@ -97,6 +98,18 @@ public static class RegistryScriptBuilder
 
                 $lnk = Join-Path $env:PUBLIC 'Desktop\Microsoft Edge.lnk'
                 if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force; Write-WfLog 'Atalho do Edge removido da area de trabalho publica' }
+                """);
+        }
+
+        if (steps.Contains(ScriptStep.CreateBlankIcon))
+        {
+            sb.AppendLine(CultureInfo.InvariantCulture, $"\r\n$blankIcon = Join-Path $env:SystemRoot {Q(BlankIcon.FileName)}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"$blankIconData = {Q(BlankIcon.Base64)}");
+            sb.AppendLine("""
+                try {
+                  if (-not (Test-Path -LiteralPath $blankIcon)) { [IO.File]::WriteAllBytes($blankIcon, [Convert]::FromBase64String($blankIconData)) }
+                  Write-WfLog "Icone transparente dos atalhos: $blankIcon"
+                } catch { Write-WfLog "FALHA icone transparente: $($_.Exception.Message)" }
                 """);
         }
 

@@ -154,6 +154,8 @@ public static class SecurityPlanner
         if (s.BlockHardwareApps)
         {
             Add("system.hardwareApps", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Device Metadata", "PreventDeviceMetadataFromNetwork", DWord, "1");
+            // Coinstaladores: programas do fabricante que rodam junto com a instalação do driver (como no unattend-generator).
+            Add("system.hardwareApps", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer", "DisableCoInstallers", DWord, "1");
         }
 
         if (s.Suggestions != SuggestionsMode.Preserve)

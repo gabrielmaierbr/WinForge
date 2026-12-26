@@ -54,15 +54,44 @@ public class PersonalizationTests
     }
 
     [Fact]
-    public void Plan_SetaDeAtalho_IconeVazioExpandString()
+    public void Plan_SetaDeAtalho_IconeTransparenteProprio()
     {
         var edit = Assert.Single(PersonalizationPlanner.Plan(new PersonalizationSettings { RemoveShortcutArrow = true }));
 
         Assert.Equal(RegistryHive.Machine, edit.Hive);
         Assert.Equal(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons", edit.Key);
         Assert.Equal("29", edit.Name);
-        Assert.Equal(RegistryValueKind.ExpandText, edit.Kind);
-        Assert.Contains("'ExpandText' { 'ExpandString' }", PersonalizationScriptBuilder.Build([edit], false), StringComparison.Ordinal);
+        Assert.Equal(RegistryValueKind.Text, edit.Kind);
+        Assert.Equal(@"C:\Windows\blank.ico", edit.Value);
+        var script = PersonalizationScriptBuilder.Build([edit], false);
+        Assert.Contains(BlankIcon.Base64, script, StringComparison.Ordinal);
+        Assert.Contains("Join-Path $env:SystemRoot 'blank.ico'", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Build_SemSetaDeAtalho_NaoCriaIcone()
+    {
+        var edits = PersonalizationPlanner.Plan(new PersonalizationSettings { ShowFileExtensions = true });
+
+        Assert.DoesNotContain("blank.ico", PersonalizationScriptBuilder.Build(edits, true), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BlankIcon_ArquivoIco_Png256ComAlfa()
+    {
+        var bytes = Convert.FromBase64String(BlankIcon.Base64);
+
+        Assert.Equal([0, 0, 1, 0, 1, 0, 0, 0], bytes[..8]);
+        Assert.Equal(bytes.Length - 22, BitConverter.ToInt32(bytes, 14));
+        Assert.Equal([0x89, 0x50, 0x4E, 0x47], bytes[22..26]);
+    }
+
+    [Fact]
+    public void Plan_AppsDoHardware_MetadadosECoinstaladores()
+    {
+        var (edits, _) = SecurityPlanner.Plan(new WinForge.Core.Security.SecuritySettings { BlockHardwareApps = true });
+
+        Assert.Equal(["PreventDeviceMetadataFromNetwork", "DisableCoInstallers"], edits.Select(static e => e.Name));
     }
 
     [Fact]

@@ -54,9 +54,9 @@ public static class PersonalizationPlanner
 
         if (s.RemoveShortcutArrow)
         {
-            // Ícone 29 (sobreposição de atalho) trocado pelo ícone vazio do shell32. Gravado no specialize, antes do primeiro logon.
-            Add("desktop.shortcutArrow", Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons", "29", ExpandText,
-                @"%SystemRoot%\System32\shell32.dll,-50");
+            // Ícone 29 (sobreposição de atalho) trocado por um ícone transparente próprio, criado pelo mesmo script no
+            // specialize, antes do primeiro logon (mesmo resultado do Winhance).
+            Add(BlankIcon.SettingId, Machine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons", "29", Text, BlankIcon.RegistryPath);
         }
 
         if (s.HideStartRecommended)

@@ -6,6 +6,9 @@ public enum ScriptStep
     RemoveEdgeDesktopShortcut,
     EnableRemoteDesktopFirewallRules,
 
+    /// <summary>Cria <c>%SystemRoot%\blank.ico</c>, usado no lugar da seta dos atalhos.</summary>
+    CreateBlankIcon,
+
     /// <summary>DiagTrack e dmwappushservice desativados; tarefas agendadas de telemetria desativadas.</summary>
     DisableTelemetryServices,
 

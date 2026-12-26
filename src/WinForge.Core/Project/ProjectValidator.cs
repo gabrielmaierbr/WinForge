@@ -234,7 +234,7 @@ public static partial class ProjectValidator
         {
             issues.Add(Error("computer.timeZone.empty", field, "Escolha um fuso horário."));
         }
-        else if (!TimeZoneInfo.TryConvertWindowsIdToIanaId(settings.Id, out _))
+        else if (!Catalogs.TimeZoneCatalog.IsWindowsId(settings.Id))
         {
             issues.Add(Error("computer.timeZone.unknown", field,
                 $"'{settings.Id}' não é um ID de fuso do Windows (ex.: E. South America Standard Time)."));

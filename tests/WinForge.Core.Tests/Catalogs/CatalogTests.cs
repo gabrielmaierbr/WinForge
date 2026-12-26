@@ -49,6 +49,17 @@ public class CatalogTests
     }
 
     [Fact]
+    public void TimeZones_TodosOsFusosDesteWindowsAparecem() =>
+        Assert.Equal(TimeZoneInfo.GetSystemTimeZones().Count, TimeZoneCatalog.GetWindowsTimeZones().Count);
+
+    [Theory]
+    [InlineData("E. South America Standard Time", true)]
+    [InlineData("America/Sao_Paulo", false)]
+    [InlineData("Fuso Inventado", false)]
+    public void TimeZones_IsWindowsId_RecusaIanaEDesconhecido(string id, bool expected) =>
+        Assert.Equal(expected, TimeZoneCatalog.IsWindowsId(id));
+
+    [Fact]
     public void TimeZones_ContainBrasiliaAndOnlyValidWindowsIds()
     {
         var zones = TimeZoneCatalog.GetWindowsTimeZones();

@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Win32;
 using WinForge.Application.Verification;
 using WinForge.Core.Deployment;
+using WinForge.Core.Personalization;
 
 namespace WinForge.Windows.Recovery;
 
@@ -14,6 +15,16 @@ public sealed class WindowsRegistryWriter : IRegistryWriter
     public void Write(ExpectedValue value)
     {
         ArgumentNullException.ThrowIfNull(value);
+        if (value.SettingId == BlankIcon.SettingId && string.Equals(value.Value, BlankIcon.RegistryPath, StringComparison.OrdinalIgnoreCase))
+        {
+            // A seta dos atalhos aponta para um arquivo: sem ele, o valor sozinho não adianta.
+            var icon = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), BlankIcon.FileName);
+            if (!File.Exists(icon))
+            {
+                File.WriteAllBytes(icon, Convert.FromBase64String(BlankIcon.Base64));
+            }
+        }
+
         using var baseKey = value.Hive switch
         {
             ExpectedHive.Machine => RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, RegistryView.Registry64),

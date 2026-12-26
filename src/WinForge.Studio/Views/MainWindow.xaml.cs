@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Controls;
+using WinForge.Studio.Services;
 using WinForge.Studio.Views.Pages;
 
 namespace WinForge.Studio.Views;
@@ -31,6 +32,8 @@ public partial class MainWindow : FluentWindow
         navigationService.SetNavigationControl(RootNavigation);
         snackbarService.SetSnackbarPresenter(SnackbarPresenter);
         Loaded += (_, _) => RootNavigation.Navigate(typeof(HomePage));
+        // Rede de segurança: qualquer caminho que tente trocar de tela durante uma tarefa é cancelado.
+        RootNavigation.Navigating += (_, e) => e.Cancel |= NavigationLock.Current.IsLocked;
         RootNavigation.Navigated += (_, e) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => ScrollToTop(e.Page as DependencyObject));
 
         // Tarefa demorada em andamento: indicador ao lado do nome da aba, visível de qualquer tela.
@@ -50,8 +53,30 @@ public partial class MainWindow : FluentWindow
         };
     }
 
-    /// <summary>Troca o texto da aba por texto + anel de progresso, mostrado enquanto <paramref name="isBusy"/> for verdadeiro.</summary>
-    private static void TrackBusy(NavigationViewItem item, System.ComponentModel.INotifyPropertyChanged source, Func<bool> isBusy)
+    private readonly List<(NavigationViewItem Item, Func<bool> IsBusy)> _tasks = [];
+
+    /// <summary>Com uma tarefa em andamento, só a aba dela fica ativa: não dá para voltar nem avançar antes de acabar.</summary>
+    private void UpdateNavigationLock()
+    {
+        var busy = _tasks.Where(static t => t.IsBusy()).Select(static t => t.Item).ToList();
+        var locked = busy.Count > 0;
+        if (NavigationLock.Current.IsLocked == locked)
+        {
+            return;
+        }
+
+        NavigationLock.Current.IsLocked = locked;
+        foreach (var item in RootNavigation.MenuItems.OfType<NavigationViewItem>())
+        {
+            item.IsEnabled = !locked || busy.Contains(item);
+        }
+    }
+
+    /// <summary>
+    /// Troca o texto da aba por texto + anel de progresso, mostrado enquanto <paramref name="isBusy"/> for verdadeiro,
+    /// e trava a navegação nesse período.
+    /// </summary>
+    private void TrackBusy(NavigationViewItem item, System.ComponentModel.INotifyPropertyChanged source, Func<bool> isBusy)
     {
         var text = new System.Windows.Controls.TextBlock { Text = item.Content as string ?? string.Empty, VerticalAlignment = VerticalAlignment.Center };
         var ring = new ProgressRing
@@ -67,11 +92,13 @@ public partial class MainWindow : FluentWindow
         panel.Children.Add(text);
         panel.Children.Add(ring);
         item.Content = panel;
+        _tasks.Add((item, isBusy));
         void Update()
         {
             var busy = isBusy();
             ring.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
             item.ToolTip = busy ? "Em andamento" : null;
+            UpdateNavigationLock();
         }
 
         // Aviso vindo de outra thread (progresso de tarefa em segundo plano): atualiza pela thread da interface.
